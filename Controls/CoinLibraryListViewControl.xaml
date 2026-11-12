@@ -192,7 +192,7 @@
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="models:CoinDisplay">
                     <UserControl >
-                        <Grid AutomationProperties.Name="{x:Bind ApiId}">
+                        <Grid AutomationProperties.Name="{x:Bind ApiId}"  Opacity="{x:Bind converters:Functions.TrueToOpacity(IsMissingFromSource, 0.6), Mode=OneWay}"   >
                             <SwipeControl x:Name="CoinListHoverSwipeContainer" >
                                 <Grid>
                                     <Grid VerticalAlignment="Center" Margin="0">
@@ -208,7 +208,7 @@
                                             <ColumnDefinition Width="0.20*"/>
                                             <ColumnDefinition Width="70"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed" />
+                                        <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed"/>
                                         <Border Grid.Column="0" Margin="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch">
                                             <Image Stretch="UniformToFill" Margin="10,5,0,5">
                                                 <Image.Source>
@@ -218,8 +218,32 @@
                                         </Border>
                                         <Border Grid.Column="1" Margin="10" VerticalAlignment="Center" >
                                             <RelativePanel>
-                                                <TextBlock Name="txtName" Text="{Binding Name}" FontWeight="Bold" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" TextWrapping="Wrap" />
-                                                <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="Wrap" RelativePanel.Below="txtName" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}"/>
+                                                <TextBlock Name="txtName" Text="{Binding Name}" 
+                                                           Foreground="{x:Bind converters:Functions.MissingForeground(IsMissingFromSource), Mode=OneWay}" 
+                                                           FontWeight="Bold" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" TextWrapping="Wrap" />
+
+                                                <Border x:Name="warningBadge" l:Uids.Uid="LibraryLV_Warning" 
+                                                        Width="18"
+                                                        Height="18"
+                                                        CornerRadius="9"
+                                                        Background="#FFD966"
+                                                        Opacity="0.9"
+                                                        RelativePanel.Below="txtName"
+                                                        RelativePanel.AlignLeftWith="txtName"
+                                                        Margin="0,0,4,0"
+                                                        IsHitTestVisible="True"
+                                                        Canvas.ZIndex="0"
+                                                        Visibility="{x:Bind converters:Functions.TrueToVisible(IsMissingFromSource), Mode=OneWay}">
+                                                    <TextBlock Text="!" ToolTipService.ToolTip="test" IsHitTestVisible="False"
+                                                       Foreground="Black"
+                                                       FontSize="16"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                                </Border>
+
+
+                                                <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="Wrap" RelativePanel.Below="txtName" RelativePanel.RightOf="warningBadge" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}"/>
                                                 <TextBlock Name="txtNote" Text="{Binding Note}" TextWrapping="Wrap" RelativePanel.Below="txtName" RelativePanel.RightOf="txtSymbol" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" Margin="5,0,0,0"/>
                                             </RelativePanel>
                                         </Border>

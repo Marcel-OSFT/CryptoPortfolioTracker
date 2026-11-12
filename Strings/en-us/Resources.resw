@@ -1581,4 +1581,10 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="CoinDialog_SearchBoxHeader.Text" xml:space="preserve">
     <value>Find a coin</value>
   </data>
+  <data name="LibraryLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
+    <value>This coin no longer receives updates. The 'more options' menu on the right allows you to remove the coin, provided there is no transaction history.</value>
+  </data>
+  <data name="AssetsLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
+    <value>This coin no longer receives updates. Because there is a transaction history, the coin remains visible.</value>
+  </data>
 </root>

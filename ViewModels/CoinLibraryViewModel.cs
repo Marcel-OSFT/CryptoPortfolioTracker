@@ -517,8 +517,10 @@ public partial class CoinLibraryViewModel : BaseViewModel
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
-            : list.OrderByDescending(currentSortFunc).ToList();
+            ? list.OrderBy(c => c.IsMissingFromSource)
+                    .ThenBy(currentSortFunc).ToList()
+            : list.OrderBy(c => c.IsMissingFromSource)
+                    .ThenByDescending(currentSortFunc).ToList();
 
         CoinsList = new ObservableCollection<CoinDisplay>(sorted);
         CoinsCount = CoinsList.Count;

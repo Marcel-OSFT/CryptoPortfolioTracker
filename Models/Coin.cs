@@ -48,6 +48,10 @@ public partial class Coin : BaseModel
     public string Note { get; set; } = string.Empty;
     public bool IsAsset { get; set; }
 
+    [NotMapped] public bool IsMissingFromSource { get; set; }
+    [NotMapped] public bool CanBeRemovedFromLibrary => IsMissingFromSource && !IsAsset;
+    [NotMapped] public DateTime LastUpdateTimeStamp { get; set; }
+
 
     public static Coin Empty()
         => new Coin

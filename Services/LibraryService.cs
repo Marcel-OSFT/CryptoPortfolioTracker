@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Controls;
 using CryptoPortfolioTracker.Dialogs;
@@ -13,11 +6,20 @@ using CryptoPortfolioTracker.Helpers;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.ViewModels;
+using Flurl.Http;
 using LanguageExt;
 using LanguageExt.Common;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Polly;
+using Polly.Retry;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using CoinGeckoClient = CoinGeckoFluentApi.Client.CoinGeckoClient;
 using Exception = System.Exception;
 
@@ -47,6 +49,7 @@ public interface ILibraryService
 
 public partial class LibraryService : ObservableObject, ILibraryService
 {
+    private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(LibraryService).Name.PadRight(22));
     private readonly IMessenger _messenger;
     public ObservableCollection<Coin> ListCoins { get; set; } = new();
     private readonly IAppState _appState;
@@ -255,7 +258,7 @@ public partial class LibraryService : ObservableObject, ILibraryService
         {
             //coinList = await context.Coins.OrderBy(x => x.Rank).ToListAsync();
             coinList = await context.Coins
-                .AsNoTracking()
+                //.AsNoTracking()
                 .Include(x => x.PriceLevels)
                 .Include(x => x.Narrative)
                 .OrderBy(x => x.Rank)
@@ -296,114 +299,248 @@ public partial class LibraryService : ObservableObject, ILibraryService
         return _result;
     }
 
+    //public async Task<Result<List<CoinList>>> GetCoinListFromGecko()
+    //{
+    //    var Retries = 0;
+
+    //    var tokenSource2 = new CancellationTokenSource();
+    //    var cancellationToken = tokenSource2.Token;
+
+    //    var strategy = new ResiliencePipelineBuilder().AddRetry(new()
+    //    {
+    //        ShouldHandle = new PredicateBuilder().Handle<Exception>(),
+    //        MaxRetryAttempts = 8,
+    //        Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
+    //        OnRetry = args =>
+    //        {
+    //            var exception = args.Outcome.Exception!;
+    //            Retries++;
+    //            return default;
+    //        }
+    //    }).Build();
+
+    //    List<CoinList>? coinList = null;
+
+    //    using var httpClient = new HttpClient();
+    //    httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
+    //    var serializerSettings = new JsonSerializerSettings();
+
+    //    var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
+
+    //    while (!cancellationToken.IsCancellationRequested)
+    //    {
+    //        try
+    //        {
+    //            await strategy.ExecuteAsync(async token =>
+    //            {
+    //                coinList = await coinsClient.Coins.List.GetAsync<List<CoinList>>(token);
+
+    //            }, cancellationToken);
+    //        }
+    //        catch (System.Exception ex)
+    //        {
+    //            return new Result<List<CoinList>>(ex);
+    //        }
+    //        finally
+    //        {
+    //            tokenSource2.Cancel();
+    //            tokenSource2.Dispose();
+    //        }
+    //    }
+    //    return coinList ?? new List<CoinList>();
+    //}
+
     public async Task<Result<List<CoinList>>> GetCoinListFromGecko()
     {
-        var Retries = 0;
+        var retries = 0;
 
-        var tokenSource2 = new CancellationTokenSource();
-        var cancellationToken = tokenSource2.Token;
-
-        var strategy = new ResiliencePipelineBuilder().AddRetry(new()
-        {
-            ShouldHandle = new PredicateBuilder().Handle<Exception>(),
-            MaxRetryAttempts = 8,
-            Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
-            OnRetry = args =>
+        var strategy = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
             {
-                var exception = args.Outcome.Exception!;
-                Retries++;
-                return default;
-            }
-        }).Build();
-
-        List<CoinList>? coinList = null;
+                ShouldHandle = new PredicateBuilder()
+                    .Handle<FlurlHttpException>(ex =>
+                        ex.StatusCode == 408 ||
+                        ex.StatusCode == 429 ||
+                        (ex.StatusCode >= 500))
+                    .Handle<HttpRequestException>()
+                    .Handle<TaskCanceledException>(),
+                MaxRetryAttempts = 8,
+                Delay = TimeSpan.FromSeconds(15),
+                UseJitter = true,
+                BackoffType = DelayBackoffType.Constant,
+                OnRetry = args =>
+                {
+                    var exception = args.Outcome.Exception!;
+                    retries++;
+                    Logger.Warning(exception, "Getting Coin List; retry {RetryAttempt}",
+                        retries);
+                    return default;
+                }
+            })
+            .Build();
 
         using var httpClient = new HttpClient();
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
-        var serializerSettings = new JsonSerializerSettings();
 
+        var serializerSettings = new JsonSerializerSettings();
         var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
 
-        while (!cancellationToken.IsCancellationRequested)
+        try
         {
-            try
-            {
-                await strategy.ExecuteAsync(async token =>
-                {
-                    coinList = await coinsClient.Coins.List.GetAsync<List<CoinList>>(token);
+            using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
 
-                }, cancellationToken);
-            }
-            catch (System.Exception ex)
+            var coinList = await strategy.ExecuteAsync(async token =>
             {
-                return new Result<List<CoinList>>(ex);
-            }
-            finally
-            {
-                tokenSource2.Cancel();
-                tokenSource2.Dispose();
-            }
+                return await coinsClient.Coins.List
+                    .GetAsync<List<CoinList>>(token);
+            }, cts.Token);
+
+            return new Result<List<CoinList>>(coinList);
         }
-        return coinList ?? new List<CoinList>();
+        catch (FlurlHttpException ex) when (ex.StatusCode == 404)
+        {
+            Logger.Warning(ex, "Coin list request returned 404");
+            return new Result<List<CoinList>>(ex);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Getting Coin List failed after retries");
+            return new Result<List<CoinList>>(ex);
+        }
     }
+
+    //public async Task<Result<CoinFullDataById>> GetCoinDetails(string coinId)
+    //{
+    //    var Retries = 0;
+    //    if (coinId == null || coinId == "") { return new Result<CoinFullDataById>(); }
+
+    //    var tokenSource2 = new CancellationTokenSource();
+    //    var cancellationToken = tokenSource2.Token;
+
+    //    var strategy = new ResiliencePipelineBuilder().AddRetry(new()
+    //    {
+    //        ShouldHandle = new PredicateBuilder().Handle<Exception>(),
+    //        MaxRetryAttempts = 8,
+    //        Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
+    //        OnRetry = args =>
+    //        {
+    //            var exception = args.Outcome.Exception!;
+    //            Retries++;
+    //            if (Retries > 0)
+    //            {
+    //                MainPage.Current.DispatcherQueue.TryEnqueue(() =>
+    //                {
+    //                    _messenger.Send(new ShowBePatienceMessage());
+    //                });
+
+    //            }
+    //            return default;
+    //        }
+    //    }).Build();
+
+    //    CoinFullDataById? coinFullDataById = null;
+
+    //    using var httpClient = new HttpClient();
+    //    httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
+    //    var serializerSettings = new JsonSerializerSettings();
+
+    //    var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
+
+    //    while (!cancellationToken.IsCancellationRequested)
+    //    {
+    //        try
+    //        {
+    //            await strategy.ExecuteAsync(async token =>
+    //            {
+    //                coinFullDataById = await coinsClient.Coins[coinId].GetAsync<CoinFullDataById>(token);
+    //            }, cancellationToken);
+    //        }
+    //        catch (System.Exception ex)
+    //        {
+    //            return new Result<CoinFullDataById>(ex);
+    //        }
+    //        finally
+    //        {
+    //            tokenSource2.Cancel();
+    //            tokenSource2.Dispose();
+    //        }
+    //    }
+    //    return coinFullDataById ?? new CoinFullDataById();
+    //}
 
     public async Task<Result<CoinFullDataById>> GetCoinDetails(string coinId)
     {
-        var Retries = 0;
-        if (coinId == null || coinId == "") { return new Result<CoinFullDataById>(); }
-
-        var tokenSource2 = new CancellationTokenSource();
-        var cancellationToken = tokenSource2.Token;
-
-        var strategy = new ResiliencePipelineBuilder().AddRetry(new()
+        if (string.IsNullOrWhiteSpace(coinId))
         {
-            ShouldHandle = new PredicateBuilder().Handle<Exception>(),
-            MaxRetryAttempts = 8,
-            Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
-            OnRetry = args =>
-            {
-                var exception = args.Outcome.Exception!;
-                Retries++;
-                if (Retries > 0)
-                {
-                    MainPage.Current.DispatcherQueue.TryEnqueue(() =>
-                    {
-                        _messenger.Send(new ShowBePatienceMessage());
-                    });
-                    
-                }
-                return default;
-            }
-        }).Build();
+            return new Result<CoinFullDataById>();
+        }
 
-        CoinFullDataById? coinFullDataById = null;
+        var retries = 0;
+
+        var strategy = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
+            {
+                ShouldHandle = new PredicateBuilder()
+                    .Handle<FlurlHttpException>(ex =>
+                        ex.StatusCode == 408 ||
+                        ex.StatusCode == 429 ||
+                        (ex.StatusCode >= 500))
+                    .Handle<HttpRequestException>()
+                    .Handle<TaskCanceledException>(),
+                MaxRetryAttempts = 8,
+                Delay = TimeSpan.FromSeconds(15),
+                UseJitter = true,
+                BackoffType = DelayBackoffType.Constant,
+                OnRetry = args =>
+                {
+                    var exception = args.Outcome.Exception!;
+                    retries++;
+
+                    if (retries > 0)
+                    {
+                        MainPage.Current.DispatcherQueue.TryEnqueue(() =>
+                        {
+                            _messenger.Send(new ShowBePatienceMessage());
+                        });
+                    }
+
+                    Logger.Warning(exception,
+                        "Getting Coin Details; retry {RetryAttempt}",
+                        retries);
+
+                    return default;
+                }
+            })
+            .Build();
 
         using var httpClient = new HttpClient();
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
-        var serializerSettings = new JsonSerializerSettings();
 
+        var serializerSettings = new JsonSerializerSettings();
         var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
 
-        while (!cancellationToken.IsCancellationRequested)
+        try
         {
-            try
+            using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+
+            var coinFullDataById = await strategy.ExecuteAsync(async token =>
             {
-                await strategy.ExecuteAsync(async token =>
-                {
-                    coinFullDataById = await coinsClient.Coins[coinId].GetAsync<CoinFullDataById>(token);
-                }, cancellationToken);
-            }
-            catch (System.Exception ex)
-            {
-                return new Result<CoinFullDataById>(ex);
-            }
-            finally
-            {
-                tokenSource2.Cancel();
-                tokenSource2.Dispose();
-            }
+                return await coinsClient.Coins[coinId]
+                    .GetAsync<CoinFullDataById>(token);
+            }, cts.Token);
+
+            return new Result<CoinFullDataById>(coinFullDataById);
         }
-        return coinFullDataById ?? new CoinFullDataById();
+        catch (FlurlHttpException ex) when (ex.StatusCode == 404)
+        {
+            Logger.Warning(ex, "Coin details request returned 404 for coinId {CoinId}", coinId);
+            return new Result<CoinFullDataById>(ex);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Getting Coin Details failed after retries ({0})", coinId);
+            return new Result<CoinFullDataById>(ex);
+        }
     }
 
     public async Task<Result<bool>> UpdateNote(Coin coin, string note)

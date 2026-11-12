@@ -2,9 +2,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
 using CryptoPortfolioTracker.Models;
+using Flurl.Http;
 using LanguageExt.Common;
 using Newtonsoft.Json;
 using Polly;
+using Polly.Retry;
 
 namespace CryptoPortfolioTracker.Services
 {
@@ -24,6 +26,7 @@ namespace CryptoPortfolioTracker.Services
 
     public sealed class ExchangeRateService : IExchangeRateService, INotifyPropertyChanged
     {
+        private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(ExchangeRateService).Name.PadRight(22));
         private readonly List<DailyExchangeRate> _dailyExchangeRates = new();
         private readonly Dictionary<int, double> _dailyExchangeRateLookup = new();
         private readonly IMessenger _messenger;
@@ -70,66 +73,132 @@ namespace CryptoPortfolioTracker.Services
 
         public string LastUpdatedDisplay => LastUpdated == default ? "Not updated yet" : LastUpdated.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss");
 
-       
+
+
+        //public async Task<Result<double>> RefreshAsync()
+        //{
+        //    var tokenSource2 = new CancellationTokenSource();
+        //    var cancellationToken = tokenSource2.Token;
+
+        //    using var httpClient = new HttpClient();
+        //    httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
+
+        //    var Retries = 0;
+
+        //    var strategy = new ResiliencePipelineBuilder().AddRetry(new()
+        //    {
+        //        ShouldHandle = new PredicateBuilder().Handle<Exception>(),
+        //        MaxRetryAttempts = 8,
+        //        Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
+        //        OnRetry = args =>
+        //        {
+        //            var exception = args.Outcome.Exception!;
+        //            Retries++;
+        //            return default;
+        //        }
+        //    }).Build();
+
+        //    CoinGeckoExchangeRatesResponse exchangeRates = new();
+
+        //    var serializerSettings = new JsonSerializerSettings();
+
+        //    var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
+
+        //    while (!cancellationToken.IsCancellationRequested)
+        //    {
+        //        try
+        //        {
+        //            await strategy.ExecuteAsync(async token =>
+        //            {
+        //                exchangeRates = await coinsClient.ExchangeRates.GetAsync<CoinGeckoExchangeRatesResponse>(token);
+
+        //            }, cancellationToken);
+
+        //        }
+        //        catch (System.Exception ex)
+        //        {
+        //            return new Result<double>(ex);
+        //        }
+        //        finally
+        //        {
+        //            tokenSource2.Cancel();
+        //            tokenSource2.Dispose();
+        //        }
+        //    }
+
+        //    var usdRate = exchangeRates.Rates["usd"].Value;
+        //    var eurRate = exchangeRates.Rates["eur"].Value;
+
+        //    EurUsdRate = usdRate / eurRate;  // ~1.1204
+        //    LastUpdated = DateTimeOffset.UtcNow;
+
+        //    return new Result<double>(EurUsdRate);
+        //}
 
         public async Task<Result<double>> RefreshAsync()
         {
-            var tokenSource2 = new CancellationTokenSource();
-            var cancellationToken = tokenSource2.Token;
+            var retries = 0;
+
+            var strategy = new ResiliencePipelineBuilder()
+                .AddRetry(new RetryStrategyOptions
+                {
+                    ShouldHandle = new PredicateBuilder()
+                        .Handle<FlurlHttpException>(ex =>
+                            ex.StatusCode == 408 ||
+                            ex.StatusCode == 429 ||
+                            (ex.StatusCode >= 500))
+                        .Handle<HttpRequestException>()
+                        .Handle<TaskCanceledException>(),
+                    MaxRetryAttempts = 8,
+                    Delay = TimeSpan.FromSeconds(15),
+                    UseJitter = true,
+                    BackoffType = DelayBackoffType.Constant,
+                    OnRetry = args =>
+                    {
+                        var exception = args.Outcome.Exception!;
+                        retries++;
+                        Logger.Warning(exception,
+                            "Getting Exchange Rates; retry {RetryAttempt}",
+                            retries);
+                        return default;
+                    }
+                })
+                .Build();
 
             using var httpClient = new HttpClient();
             httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
 
-            var Retries = 0;
-
-            var strategy = new ResiliencePipelineBuilder().AddRetry(new()
-            {
-                ShouldHandle = new PredicateBuilder().Handle<Exception>(),
-                MaxRetryAttempts = 8,
-                Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
-                OnRetry = args =>
-                {
-                    var exception = args.Outcome.Exception!;
-                    Retries++;
-                    return default;
-                }
-            }).Build();
-
-            CoinGeckoExchangeRatesResponse exchangeRates = new();
-
             var serializerSettings = new JsonSerializerSettings();
-
             var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
 
-            while (!cancellationToken.IsCancellationRequested)
+            try
             {
-                try
-                {
-                    await strategy.ExecuteAsync(async token =>
-                    {
-                        exchangeRates = await coinsClient.ExchangeRates.GetAsync<CoinGeckoExchangeRatesResponse>(token);
+                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
 
-                    }, cancellationToken);
-                   
-                }
-                catch (System.Exception ex)
+                var exchangeRates = await strategy.ExecuteAsync(async token =>
                 {
-                    return new Result<double>(ex);
-                }
-                finally
-                {
-                    tokenSource2.Cancel();
-                    tokenSource2.Dispose();
-                }
+                    return await coinsClient.ExchangeRates
+                        .GetAsync<CoinGeckoExchangeRatesResponse>(token);
+                }, cts.Token);
+
+                var usdRate = exchangeRates.Rates["usd"].Value;
+                var eurRate = exchangeRates.Rates["eur"].Value;
+
+                EurUsdRate = usdRate / eurRate; // ~1.1204
+                LastUpdated = DateTimeOffset.UtcNow;
+
+                return new Result<double>(EurUsdRate);
             }
-
-            var usdRate = exchangeRates.Rates["usd"].Value;
-            var eurRate = exchangeRates.Rates["eur"].Value;
-
-            EurUsdRate = usdRate / eurRate;  // ~1.1204
-            LastUpdated = DateTimeOffset.UtcNow;
-
-            return new Result<double>(EurUsdRate);
+            catch (FlurlHttpException ex) when (ex.StatusCode == 404)
+            {
+                Logger.Warning(ex, "Exchange rate request returned 404");
+                return new Result<double>(ex);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning(ex, "Getting Exchange Rates failed after retries");
+                return new Result<double>(ex);
+            }
         }
 
         public async Task CopyExchangeRatesMarketChartIfNeeded()

@@ -42,5 +42,7 @@ public partial class CoinDisplay : BaseModel
     [ObservableProperty] private string note = string.Empty;
     [ObservableProperty] private bool isAsset;
 
+    [ObservableProperty] private bool isMissingFromSource;
+    private bool canBeRemovedFromLibrary => IsMissingFromSource && !IsAsset;
 
 }

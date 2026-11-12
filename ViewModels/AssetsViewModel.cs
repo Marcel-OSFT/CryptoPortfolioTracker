@@ -21,6 +21,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Windows.Devices.Sms;
 using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
@@ -578,8 +579,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                 .ToList();
        
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
-            : list.OrderByDescending(currentSortFunc).ToList();
+            ? list.OrderBy(c => c.Coin.IsMissingFromSource)
+                    .ThenBy(currentSortFunc).ToList()
+            : list.OrderBy(c => c.Coin.IsMissingFromSource)
+                    .ThenByDescending(currentSortFunc).ToList();
 
         ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(sorted);
     }
@@ -616,6 +619,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                 existingItem.Coin.Price = item.Coin.Price;
                 existingItem.Coin.Change1Month = item.Coin.Change1Month;
                 existingItem.Coin.Change24Hr = item.Coin.Change24Hr;
+                existingItem.Coin.IsMissingFromSource = item.Coin.IsMissingFromSource;
 
                 existingItem.MarketValue = item.MarketValue;
                 existingItem.ProfitLoss = item.ProfitLoss;
@@ -626,8 +630,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
 
         var copy = new List<AssetTotalsDisplay>(ListAssetTotals);
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? copy.OrderBy(currentSortFunc).ToList()
-            : copy.OrderByDescending(currentSortFunc).ToList();
+            ? copy.OrderBy(c => c.Coin.IsMissingFromSource)
+                    .ThenBy(currentSortFunc).ToList()
+            : copy.OrderBy(c => c.Coin.IsMissingFromSource)
+                    .ThenByDescending(currentSortFunc).ToList();
 
         CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id);
     }

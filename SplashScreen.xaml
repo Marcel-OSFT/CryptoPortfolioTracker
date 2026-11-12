@@ -10,13 +10,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid RequestedTheme="Dark" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid RequestedTheme="Dark" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" BorderThickness="0">
         <!--<Image Source="Assets\Splash_Image_1000x565.jpg" VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.5"/>-->
 
-        <controls:HomePageHeaderImage
-            Height="300"
-            Opacity="1"
-            VerticalAlignment="Top"
+        <controls:HomePageHeaderImage  Height="300"  Opacity="1"  VerticalAlignment="Top"
             />
         <StackPanel VerticalAlignment="Bottom">
             <TextBlock Name="title" Text="Crypto Portfolio Tracker" FontSize="22"

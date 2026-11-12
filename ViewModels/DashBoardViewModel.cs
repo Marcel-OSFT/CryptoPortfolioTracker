@@ -94,7 +94,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
                                 IDialogService dialogService) : base(appSettings, dialogService, messenger)
     {
         Current = this;
-        Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(AssetsViewModel).Name.PadRight(22));
+        Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(DashboardViewModel).Name.PadRight(22));
 
         messenger.Register<UpdateDashboardMessage>(this);
         messenger.Register<UpdateProgressValueMessage>(this);

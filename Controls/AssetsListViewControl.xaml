@@ -255,7 +255,7 @@
             <ListView.ItemTemplate>
             <DataTemplate x:DataType="models:AssetTotalsDisplay" >
                 <UserControl>
-                    <Grid >
+                        <Grid Opacity="{x:Bind converters:Functions.TrueToOpacity(Coin.IsMissingFromSource, 0.6), Mode=OneWay}">
                         <SwipeControl x:Name="AssetsListHoverSwipeContainer" >
                             <Grid >
                                 <Grid Name="theGrid"  x:FieldModifier="public"  VerticalAlignment="Center" Margin="2,3,0,5" HorizontalAlignment="Stretch">
@@ -272,7 +272,7 @@
                                         <ColumnDefinition Width="0.18*"/>
                                         <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed" />
+                                    <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed"/>
                                     <Border Grid.Column="0" Margin="0,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch">
                                         <Image Stretch="UniformToFill" Margin="10,5,0,5">
                                             <Image.Source>
@@ -281,14 +281,41 @@
                                             </Image.Source>
                                         </Image>
                                     </Border>
+ 
+                                    
                                     <Border Grid.Column="1" Margin="10,0,0,0"  VerticalAlignment="Center" >
                                         <RelativePanel >
-                                            <!--TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed" /-->
-                                            <TextBlock Name="txtName" Text="{Binding Coin.Name}" FontWeight="Bold"  FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" />
-                                            <TextBlock Name="txtNote" Text="{Binding Coin.Note}" TextWrapping="Wrap" RelativePanel.Below="txtName" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" Margin="0,0,0,0"/>
+                                            <TextBlock Name="txtName" Text="{Binding Coin.Name}" FontWeight="Bold"  FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" 
+                                                Foreground="{x:Bind converters:Functions.MissingForeground(Coin.IsMissingFromSource), Mode=OneWay}"/>
+                                            <Border x:Name="warningBadge" l:Uids.Uid="AssetsLV_Warning" 
+                                                Width="18"
+                                                Height="18"
+                                                CornerRadius="9"
+                                                Background="#FFD966"
+                                                Opacity="0.9"
+                                                RelativePanel.Below="txtName"
+                                                RelativePanel.AlignLeftWith="txtName"
+                                                Margin="0,0,4,0"
+                                                IsHitTestVisible="True"
+                                                Canvas.ZIndex="0"
+                                                Visibility="{x:Bind converters:Functions.TrueToVisible(Coin.IsMissingFromSource), Mode=OneWay}">
+                                                <TextBlock Text="!" ToolTipService.ToolTip="test" IsHitTestVisible="False"
+                                                   Foreground="Black"
+                                                   FontSize="12"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Name="txtNote" Text="{Binding Coin.Note}" TextWrapping="Wrap" RelativePanel.Below="txtName" RelativePanel.RightOf="warningBadge"
+                                                           FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" Margin="0,0,0,0"/>
                                         </RelativePanel>
                                     </Border>
 
+ 
+                                    
+                                    
+                                    
+                                    
                                     <Border Grid.Column="2"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch">
                                        <RelativePanel HorizontalAlignment="Right">
                                                 <TextBlock Name="txtQty"  Text="{x:Bind converters:Functions.FormatQuantityToString(Qty,'{0:0.########}'), Mode=OneWay}" 

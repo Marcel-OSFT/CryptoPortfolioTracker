@@ -1578,4 +1578,10 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="CoinDialog_SearchBoxHeader.Text" xml:space="preserve">
     <value>Vind een munt</value>
   </data>
+  <data name="LibraryLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Deze coin ontvangt geen updates meer. Het 'meer opties'-menu aan de rechterkant geeft u de mogelijkheid om de coin te verwijderen als er geen transactiegeschiedenis is.</value>
+  </data>
+  <data name="AssetsLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Deze coin ontvangt geen updates meer. Omdat er een transactiegeschiedenis is blijft de coin zichtbaar.</value>
+  </data>
 </root>

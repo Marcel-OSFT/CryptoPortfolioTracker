@@ -662,11 +662,42 @@ public class Functions
 
         return (double)value < 0 ? redColor : greenColor;
     }
-    
+
     public static double TrueToOpacityOne(bool value)
     {
         return (bool)value ? 1.0 : 0.2;
     }
+    public static double TrueToOpacity(bool value, double opacity)
+    {
+        return (bool)value ? opacity : 1.0;
+    }
+
+    public static SolidColorBrush MissingForeground(bool value)
+    {
+        var isMissing = value is bool b && b;
+
+        if (Application.Current is not null)
+        {
+            var isDark = _settings.AppTheme == ElementTheme.Dark;
+
+            if (isMissing)
+            {
+                return isDark
+                    ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 180, 180, 180))
+                    : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 110, 110, 110));
+            }
+
+            return isDark
+                ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 230, 230, 230))
+                : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 20, 20, 20));
+        }
+
+        return isMissing
+            ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, 140, 140, 140))
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0, 0, 0));
+    }
+
+
     public static string FormatMaxQtyA(double value)
     {
         var loc = Localizer.Get();

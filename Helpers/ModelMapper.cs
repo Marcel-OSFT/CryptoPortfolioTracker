@@ -31,6 +31,8 @@ namespace CryptoPortfolioTracker.ViewModels
                 Change24Hr = source.Change24Hr,
                 Note = source.Note ?? string.Empty,
                 IsAsset = source.IsAsset,
+                IsMissingFromSource = source.IsMissingFromSource
+
                 // intentionally do not map Assets / PriceLevels / Narrative here
             };
         }
@@ -332,6 +334,7 @@ namespace CryptoPortfolioTracker.ViewModels
                 Change24Hr = source.Change24Hr,
                 Note = source.Note,
                 IsAsset = source.IsAsset,
+                IsMissingFromSource = source.IsMissingFromSource,
                 Assets = source.Assets?
                 .Select(MapToDomain)
                 .Where(x => x != null)
