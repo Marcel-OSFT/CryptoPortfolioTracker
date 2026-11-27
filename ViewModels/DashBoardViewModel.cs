@@ -35,23 +35,9 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
     private readonly ICapitalFlowService _capitalFlowService;
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
-    //[ObservableProperty] public string portfolioName = string.Empty;
-    //[ObservableProperty] public Portfolio currentPortfolio;
-
-    //async partial void OnCurrentPortfolioChanged(Portfolio? oldValue, Portfolio newValue)
-    //{
-    //    if (oldValue is not null && newValue is not null && oldValue.Signature != newValue.Signature)
-    //    {
-    //        //await _dashboardService.CalculateIndicatorsAllCoins();
-    //        //await UpdateDashboardAsync();
-    //        //PortfolioName = newValue.Name;
-    //    }
-    //}
-
     [ObservableProperty] private string glyph = "\uEE47";
     [ObservableProperty] private string glyphPrivacy = "\uE890";
 
-    [ObservableProperty] private FullScreenMode toggleFsMode = FullScreenMode.None;
 
     partial void OnToggleFsModeChanged(FullScreenMode value)
     {
@@ -71,19 +57,8 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         ApplyPrivacyModeToControls();
     }
 
-    private void ApplyPrivacyModeToYAxis()
-    {
-        labelerYAxis = IsPrivacyMode
-            ? _ => "****"
-            : value => string.Format(
-                "{0} {1:N0}",
-                string.Equals(AppSettings.Currency, "eur", StringComparison.OrdinalIgnoreCase) ? "€" : "$",
-                value);
+    [ObservableProperty] private FullScreenMode toggleFsMode = FullScreenMode.None;
 
-        SetLabelerYAxisCapitalFlow(labelerYAxis);
-    }
-
-    
     public DashboardViewModel(IDashboardService dashboardService, 
                                 IGraphService graphService, 
                                 IPriceLevelService priceLevelService, 
@@ -112,8 +87,8 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         _graphService = graphService;
         _priceLevelService = priceLevelService;
         IsPrivacyMode = AppSettings.AreValuesMasked;
-        //CurrentPortfolio = _dashboardService.GetPortfolio();
         _capitalFlowService = capitalFlowService;
+
         NetCapitalFlow = _capitalFlowService.GetNetFlowForCurrency();
         labelerYAxis = value => string.Format("{0} {1:N0}", string.Equals(AppSettings.Currency, "eur", StringComparison.OrdinalIgnoreCase) ? "€" : "$", value);
         SetLabelerYAxisCapitalFlow(labelerYAxis);
@@ -199,43 +174,18 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         IsPrivacyMode = !IsPrivacyMode;
     }
 
-    [RelayCommand]
-    private void ToggleFullScreenMode(object mode)
+    private void ApplyPrivacyModeToYAxis()
     {
-        if (Enum.IsDefined(typeof(FullScreenMode), mode))
-        {
-            var requestedMode = (FullScreenMode)mode;
-            ToggleFsMode = ToggleFsMode == requestedMode ? FullScreenMode.None : requestedMode;
-        }
+        labelerYAxis = IsPrivacyMode
+            ? _ => "****"
+            : value => string.Format(
+                "{0} {1:N0}",
+                string.Equals(AppSettings.Currency, "eur", StringComparison.OrdinalIgnoreCase) ? "€" : "$",
+                value);
+
+        SetLabelerYAxisCapitalFlow(labelerYAxis);
     }
-
-    [RelayCommand]
-    private void PieToggleFullScreenMode(PieChartControl pie)
-    {
-        var requestedMode = FullScreenMode.None;
-
-        switch (pie.Name)
-        {
-            case "PortfolioPie":
-                {
-                    requestedMode = FullScreenMode.PiePortfolio;
-                    break;
-                }
-            case "AccountsPie":
-                {
-                    requestedMode = FullScreenMode.PieAccounts;
-                    break;
-                }
-            case "NarrativesPie":
-                {
-                    requestedMode = FullScreenMode.PieNarratives;
-                    break;
-                }
-            default: break;
-        }
-        ToggleFsMode = ToggleFsMode == requestedMode ? FullScreenMode.None : requestedMode;
-    }
-
+    
     [RelayCommand]
     public async Task ShowSettingsDialog()
     {

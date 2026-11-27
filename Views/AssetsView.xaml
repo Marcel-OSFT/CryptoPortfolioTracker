@@ -58,13 +58,22 @@
             <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="1" VerticalAlignment="Stretch">
                 <Grid Name="AssetsContent">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'132','1*',AssetsContent.XamlRoot), Mode=OneWay}"/>
+                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'150','1*',AssetsContent.XamlRoot), Mode=OneWay}"/>
                         <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'75','0',AssetsContent.XamlRoot), Mode=OneWay}"/>
                         <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.7*','0',AssetsContent.XamlRoot), Mode=OneWay}"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" x:FieldModifier="public" Margin="0,0,0,0" Grid.Row="0"  
-                        IsShowingNetInvestment="true" IsAssetsExtendedView="{Binding IsAssetsExtendedView}"    />
+
+                    <TextBlock Grid.Row="0" Grid.RowSpan="3" VerticalAlignment="Center" Margin="20,0,0,0"
+                               l:Uids.Uid="Assets_BlankInstall"
+                               Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsBlankInstall), Mode=OneWay}"
+                               />
+
+
+                    
+                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" x:FieldModifier="public" Margin="0,0,0,0" Grid.Row="0"
+                        IsShowingNetInvestment="true" 
+                        IsAssetsExtendedView="{Binding IsAssetsExtendedView}"    />
                     <controls:AssetAccountsGridViewControl x:Name="MyAssetAccountsGridViewControl" x:FieldModifier="public" Margin="0,-7,0,0" Grid.Row="1" />
                     <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public"  Margin="0,0,0,0" Grid.Row="2" />
                     <Button 

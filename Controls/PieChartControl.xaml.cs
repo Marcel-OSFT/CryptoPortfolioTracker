@@ -79,12 +79,14 @@ public partial class PieChartControl : UserControl, INotifyPropertyChanged
 
         if (newSize == 0) return;
 
-        var labelSize = Math.Round(Math.Min(Math.Max(newSize / 25, 10), 18));
+        var labelSize = Math.Round(Math.Min(Math.Max(newSize / 25, 10), 14),1);
         //var maxLabelWidth = Math.Round(Math.Min(Math.Max(newSize / 3, 100), 170));
         var truncate = Math.Round(Math.Min(Math.Max(newSize / 20, 9), 30));
 
         if (sender is PieChart pieChart && pieChart is not null)
         {
+            pieChart.TooltipTextSize = Math.Round(Math.Min(Math.Max(newSize / 25, 10), 12), 1);
+            
             if (SeriesPie == null) return;
             foreach (var series in SeriesPie)
             {

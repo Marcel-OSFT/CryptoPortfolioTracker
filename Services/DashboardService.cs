@@ -108,7 +108,7 @@ public partial class DashboardService : ObservableObject, IDashboardService
             
             var coins = await context.Assets
                 .AsNoTracking()
-                .Where(x => x.Qty > 0 && x.Coin.Change24Hr > 0)
+                .Where(x => x.Qty > 0 && x.Coin.Change24Hr > 0 && x.Coin.Narrative.Name.ToLower() != "stablecoin")
                 .Include(x => x.Coin)
                 .GroupBy(x => x.Coin) // Group by Coin
                 .ToListAsync();
@@ -135,7 +135,7 @@ public partial class DashboardService : ObservableObject, IDashboardService
 
             var coins = await context.Assets
                 .AsNoTracking()
-                .Where(x => x.Qty > 0 && x.Coin.Change24Hr < 0)
+                .Where(x => x.Qty > 0 && x.Coin.Change24Hr < 0 && x.Coin.Narrative.Name.ToLower() != "stablecoin")
                 .Include(x => x.Coin)
                 .GroupBy(x => x.Coin) // Group by Coin
                 .ToListAsync();

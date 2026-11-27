@@ -2,6 +2,7 @@
 using LanguageExt.Common;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.ObjectModel;
+using static WinUI3Localizer.LanguageDictionary;
 
 namespace CryptoPortfolioTracker.Services;
 
@@ -12,13 +13,15 @@ public interface IAssetService
     Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsList();
     Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsByAccountList(Account account);
     Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsByNarrativeList(Narrative narrative);
-    Task<ObservableCollection<AssetTotals>> UpdateListAssetTotals(Transaction transaction);
+    Task UpdateListAssetTotals(Transaction transaction);
     Task CalculateAssetsTotalValues();
     Task CalculateYearlyCapitalFlow();
     double GetTotalsAssetsValue();
     double GetTotalsAssetsCostBase();
     double GetTotalsAssetsPnLPerc();
     long GetVisibleAssetsCount();
+    List<Asset> GetAffectedAssetsFromContext(System.Collections.Generic.HashSet<int> coinIds);
+    Task<Result<AssetTotals>> GetAssetTotalsByCoinFromContext(Coin coin);
 }
 
 public partial class AssetService : ObservableObject, IAssetService
@@ -56,6 +59,7 @@ public partial class AssetService : ObservableObject, IAssetService
            list => new ObservableCollection<AssetTotals>(list),
            err => new());
         VisibleAssetsCount = ListAssetTotals.Count();
+
         return ListAssetTotals;
     }
 
@@ -68,6 +72,7 @@ public partial class AssetService : ObservableObject, IAssetService
             list => new ObservableCollection<AssetTotals>(list),
             err => new());
         VisibleAssetsCount = ListAssetTotals.Count();
+        
         return ListAssetTotals;
     }
     public async Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsByNarrativeList(Narrative narrative)
@@ -79,6 +84,7 @@ public partial class AssetService : ObservableObject, IAssetService
             list => new ObservableCollection<AssetTotals>(list),
             err => new());
         VisibleAssetsCount = ListAssetTotals.Count();
+
         return ListAssetTotals;
     }
 
@@ -153,164 +159,95 @@ public partial class AssetService : ObservableObject, IAssetService
             Debug.WriteLine(ex);
         }
     }
+     
 
-    public async Task<ObservableCollection<AssetTotals>> UpdateListAssetTotals(Transaction transaction)
+    public async Task UpdateListAssetTotals(Transaction transaction)
     {
-        ObservableCollection<AssetTotals> updated = new();
+        if (transaction is null) { return; }
 
-        if (ListAssetTotals is null || !ListAssetTotals.Any()) return new ObservableCollection<AssetTotals>();
+        if (ListAssetTotals is null) { ListAssetTotals = new ObservableCollection<AssetTotals>(); }
 
-        //for updating purpose of the View, the affected elements of the data source List has to be updated
-        //*** First retrieve the coin(s) (max 2) affected by the transaction
-        var coinsAffected = transaction.Mutations
-            .Select(x => x.Asset.Coin)
-            .GroupBy(x => x.Id) // or x.ApiId
-            .Select(g => g.First())
-            .ToList();
+        (Coin assetToRemove, AssetTotals assetToAdd, List<AssetTotals> assetsToUpdate) = await ResolveAffectedAssets(transaction);
 
-        // Check if one isn't in the assetsList yet, if so then add it.
-        foreach (var coin in coinsAffected)
+        if (assetToRemove is not null)
         {
-            var assetAffected = ListAssetTotals.Where(x => x.Coin.Id == coin.Id).SingleOrDefault();
-            if (assetAffected != null)
+            var item = ListAssetTotals.SingleOrDefault(x => x.Coin.Id == assetToRemove.Id);
+            if (item is not null)
             {
-
-                var index = ListAssetTotals.IndexOf(assetAffected);
-                if (index >= 0)
-                {
-                    var editedAT = (await GetAssetTotalsByCoinFromContext(coin))
-                        .Match(Succ: s => s, Fail: err => new AssetTotals());
-                    if (editedAT.Coin is not null)
-                    {
-                        ListAssetTotals[index] = editedAT;
-                        updated.Add(editedAT);
-                    }
-                }
-            }
-            else //assetAffected == null
-            {
-                assetAffected = new AssetTotals();
-
-                (await GetAssetTotalsByCoinFromContext(coin)).IfSucc(s =>
-                {
-                    assetAffected = s;
-                    ListAssetTotals.Add(assetAffected);
-                    updated.Add(assetAffected);
-                });
+                ListAssetTotals.Remove(item);
             }
         }
-        return updated;
+
+        if (assetToAdd is not null)
+        {
+            var item = (await GetAssetTotalsByCoinFromContext(assetToAdd.Coin)).IfSucc(x => ListAssetTotals.Add(x));
+        }
+
+        if (assetsToUpdate is not null && assetsToUpdate.Any())
+        {
+            foreach (var asset in assetsToUpdate)
+            {
+                var _assetTotals = ListAssetTotals.SingleOrDefault(x => x.Coin.Id == asset.Coin.Id);
+                var index = ListAssetTotals.IndexOf(asset);
+                if (index >= 0)
+                {
+                    AssetTotals coinAssetTotals = (await GetAssetTotalsByCoinFromContext(asset.Coin)).IfFail(_ => new());
+                    ListAssetTotals[index] = coinAssetTotals;
+                }
+
+            }
+        }
+        return;
     }
 
-    //public async Task CalculateYearlyCapitalFlow()
-    //{
-    //    var context = Context;
+    private async Task<(Coin? Remove, AssetTotals? Add, List<AssetTotals> Update)> ResolveAffectedAssets(Transaction transaction)
+    {
+        var affectedCoins = transaction.Mutations
+            .Select(x => x.Asset.Coin)
+            .DistinctBy(x => x.Id)
+            .ToList();
 
-    //    // Calculate InFlow in Usd and Eur
-    //    var yearlyInFlowListUsd = new List<YearlyFlow>();
-    //    var yearlyInFlowListEur = new List<YearlyFlow>();
+        var affectedIds = affectedCoins.Select(x => x.Id).ToHashSet();
+        var existingAssets = ListAssetTotals
+            .Where(x => affectedIds.Contains(x.Coin.Id))
+            .ToList();
 
-    //    var deposits = await context.Mutations
-    //            .AsNoTracking()
-    //            .Where(x => x.Type == TransactionKind.Deposit)
-    //            .Include(t => t.Transaction)
-    //            .Select(m => new
-    //            {
-    //                Date = m.Transaction.TimeStamp.Date,
-    //                Qty = m.Qty,
-    //                Price = m.Price
-    //            })
-    //            .ToListAsync();
+        var existingIds = existingAssets.Select(x => x.Coin.Id).ToHashSet();
+        var contextAssets = GetAffectedAssetsFromContext(affectedIds);
+        var contextIds = contextAssets.Select(x => x.Coin.Id).ToHashSet();
 
-    //    var result = deposits
-    //        .GroupBy(x => x.Date.Year)
-    //        .Select(grouped => new
-    //        {
-    //            Year = grouped.Key,
-    //            ValueUsd = grouped.Sum(x => x.Qty * x.Price),
-    //            ValueEur = grouped.Sum(x =>
-    //            {
-    //                var transactionDate = x.Date;
-    //                var rate = _exchangeRateService.TryGetDailyRate(
-    //                    DateOnly.FromDateTime(transactionDate),
-    //                    out var dailyRate)
-    //                    ? dailyRate
-    //                    : 1;
+        var assetToRemove = affectedCoins.FirstOrDefault(x => !contextIds.Contains(x.Id));
 
-    //                return (x.Qty * x.Price) / rate;
-    //            })
-    //        })
-    //        .OrderBy(x => x.Year)
-    //        .ToList();
+        AssetTotals? assetToAdd = null;
+        var assetToCreate = contextAssets.FirstOrDefault(x => !existingIds.Contains(x.Coin.Id));
 
-    //    foreach (var deposit in result)
-    //    {
-    //        var flowUsd = new YearlyFlow();
-    //        var flowEur = new YearlyFlow();
-    //        flowUsd.Year = deposit.Year;
-    //        flowUsd.Value = deposit.ValueUsd;
-    //        flowEur.Year = flowUsd.Year;
-    //        flowEur.Value = deposit.ValueEur;
-    //        yearlyInFlowListUsd.Add(flowUsd);
-    //        yearlyInFlowListEur.Add(flowEur);
-    //    }
+        if (assetToCreate is not null)
+        {
+            var result = await GetAssetTotalsByCoinFromContext(assetToCreate.Coin);
+            assetToAdd = result.IfFail(_ => new());
+        }
 
-    //    _capitalFlowService.CapitalFlow.InFlowUsdYearly = yearlyInFlowListUsd;
-    //    _capitalFlowService.CapitalFlow.InFlowEurYearly = yearlyInFlowListEur;
+        var assetsToUpdate = new List<AssetTotals>();
+        foreach (var asset in existingAssets.Where(x => contextIds.Contains(x.Coin.Id)))
+        {
+            var result = await GetAssetTotalsByCoinFromContext(asset.Coin);
+            assetsToUpdate.Add(result.IfFail(_ => new()));
+        }
 
-    //    // Calculate OutFlow in Usd and Eur
-    //    var yearlyOutFlowListUsd = new List<YearlyFlow>();
-    //    var yearlyOutFlowListEur = new List<YearlyFlow>();
+        return (assetToRemove, assetToAdd, assetsToUpdate);
+    }
 
-    //    var withdrawals = await context.Mutations
-    //            .AsNoTracking()
-    //            .Where(x => x.Type == TransactionKind.Withdraw)
-    //            .Include(t => t.Transaction)
-    //            .Select(m => new
-    //            {
-    //                Date = m.Transaction.TimeStamp.Date,
-    //                Qty = m.Qty,
-    //                Price = m.Price
-    //            })
-    //            .ToListAsync();
+    
+    public List<Asset> GetAffectedAssetsFromContext(System.Collections.Generic.HashSet<int> coinIds)
+    {
+        var context = Context;
+        return context.Assets
+            .Include(x => x.Coin)
+            .Where(x => coinIds.Contains(x.Coin.Id))
+            .ToList();
 
-    //    result = withdrawals
-    //        .GroupBy(x => x.Date.Year)
-    //        .Select(grouped => new
-    //        {
-    //            Year = grouped.Key,
-    //            ValueUsd = grouped.Sum(x => x.Qty * x.Price),
-    //            ValueEur = grouped.Sum(x =>
-    //            {
-    //                var transactionDate = x.Date;
-    //                var rate = _exchangeRateService.TryGetDailyRate(
-    //                    DateOnly.FromDateTime(transactionDate),
-    //                    out var dailyRate)
-    //                    ? dailyRate
-    //                    : 1;
+    }
 
-    //                return (x.Qty * x.Price) / rate;
-    //            })
-    //        })
-    //        .OrderBy(x => x.Year)
-    //        .ToList();
-
-    //    foreach (var withdrawal in result)
-    //    {
-    //        var flowUsd = new YearlyFlow();
-    //        var flowEur = new YearlyFlow();
-    //        flowUsd.Year = withdrawal.Year;
-    //        flowUsd.Value = withdrawal.ValueUsd;
-    //        flowEur.Year = flowUsd.Year;
-    //        flowEur.Value = withdrawal.ValueEur;
-    //        yearlyOutFlowListUsd.Add(flowUsd);
-    //        yearlyOutFlowListEur.Add(flowEur);
-    //    }
-
-    //    _capitalFlowService.CapitalFlow.OutFlowUsdYearly = yearlyOutFlowListUsd;
-    //    _capitalFlowService.CapitalFlow.OutFlowEurYearly = yearlyOutFlowListEur;
-
-    //}
 
     public async Task CalculateYearlyCapitalFlow()
     {
@@ -522,10 +459,10 @@ public partial class AssetService : ObservableObject, IAssetService
 
     
     
-    private async Task<Result<AssetTotals>> GetAssetTotalsByCoinFromContext(Coin coin)
+    public async Task<Result<AssetTotals>> GetAssetTotalsByCoinFromContext(Coin coin)
     {
         var context = Context;
-        if (coin == null) { return new AssetTotals(); }
+        if (coin == null) { return new Result<AssetTotals>(new Exception("Coin equals null")); }
         AssetTotals assetTotal = null;
         try
         {
@@ -549,30 +486,11 @@ public partial class AssetService : ObservableObject, IAssetService
         {
             return new Result<AssetTotals>(ex);
         }
+        if (assetTotal == null) { new Result<AssetTotals>(new Exception("assetTotals equals null")); }
         return assetTotal;
     }
 
-    //private void CalculateNetInvestment(AssetTotals assetTotal)
-    //{
-    //    var context = Context;
-    //    var sumBuy = context.Mutations
-    //        .AsNoTracking()
-    //        .Where(m => m.Direction == MutationDirection.In
-    //            && m.Asset.Coin.Id == assetTotal.Coin.Id)
-    //        .Sum(s => s.Qty * s.Price);
-
-    //    var sumSell = context.Mutations
-    //        .AsNoTracking()
-    //        .Where(m => m.Direction == MutationDirection.Out
-    //            && m.Asset.Coin.Id == assetTotal.Coin.Id)
-    //        .Sum(s => s.Qty * s.Price);
-
-    //    var exchRate = _appSettings.Currency == "eur" ? _capitalFlowService.CapitalFlowExchangeRateEurUsd : 1;
-
-    //    assetTotal.NetInvestment = (sumBuy - sumSell)/exchRate;
-
-    //}
-
+   
     private async Task CalculateNetInvestmentAsync(AssetTotals assetTotal)
     {
         var exchangeRate = _appSettings.Currency == "eur"
@@ -632,53 +550,7 @@ public partial class AssetService : ObservableObject, IAssetService
             }
         }
     }
-    //private void CalculateNetInvestments(List<AssetTotals> assetsTotals)
-    //{
-    //    var exchRate = _appSettings.Currency == "eur" ? _capitalFlowService.CapitalFlowExchangeRateEurUsd : 1;
-    //    var context = Context;
-    //    foreach (var assetTotal in assetsTotals)
-    //    {
-    //        var sumBuy = context.Mutations
-    //            .AsNoTracking()
-    //            .Where(m => m.Direction == MutationDirection.In
-    //                && m.Asset.Coin.Id == assetTotal.Coin.Id)
-    //            .Sum(s => s.Qty * s.Price);
-
-    //        var sumSell = context.Mutations
-    //            .AsNoTracking()
-    //            .Where(m => m.Direction == MutationDirection.Out
-    //                && m.Asset.Coin.Id == assetTotal.Coin.Id)
-    //            .Sum(s => s.Qty * s.Price);
-
-    //        assetTotal.NetInvestment = (sumBuy - sumSell) / exchRate;
-    //    }
-    //}
-
-    //private void CalculateNetInvestmentsByAccount(List<AssetTotals> assetsTotals, int accountId)
-    //{
-    //    var exchRate = _appSettings.Currency == "eur" ? _capitalFlowService.CapitalFlowExchangeRateEurUsd : 1;
-    //    var context = Context;
-    //    foreach (var assetTotal in assetsTotals)
-    //    {
-    //        var sumBuy = context.Mutations
-    //            .AsNoTracking()
-    //            .Where(m => m.Direction == MutationDirection.In
-    //                && m.Asset.Coin.Id == assetTotal.Coin.Id
-    //                && m.Asset.Account.Id == accountId)
-    //            .Sum(s => s.Qty * s.Price);
-
-    //        var sumSell = context.Mutations
-    //            .AsNoTracking()
-    //            .Where(m => m.Direction == MutationDirection.Out
-    //                && m.Asset.Coin.Id == assetTotal.Coin.Id
-    //                && m.Asset.Account.Id == accountId)
-    //            .Sum(s => s.Qty * s.Price);
-
-
-    //        assetTotal.NetInvestment = (sumBuy - sumSell) / exchRate;
-    //    }
-    //}
-
+    
     private async Task CalculateNetInvestmentsByAccountAsync(List<AssetTotals> assetsTotals, int accountId)
     {
         var exchangeRate = _appSettings.Currency == "eur"

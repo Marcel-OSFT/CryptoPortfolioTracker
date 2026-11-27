@@ -3,7 +3,7 @@ using System.Linq;
 
 public static class CollectionReorderHelper
 {
-    public async static void ApplyOrderedSequence<T>(ObservableCollection<T> collection, IEnumerable<T> newOrderedSequence,  Func<T, object> keySelector)
+    public async static Task ApplyOrderedSequence<T>(ObservableCollection<T> collection, IEnumerable<T> newOrderedSequence,  Func<T, object> keySelector, bool isExtendedView)
     {
         if (collection == null)
             throw new ArgumentNullException(nameof(collection));
@@ -37,8 +37,10 @@ public static class CollectionReorderHelper
                 //collection.Move(currentIndex, i); // move gives a full repaint of the list, so we will do a remove and insert instead to avoid that
 
                 collection.RemoveAt(currentIndex);
-
-                await Task.Delay(200);
+                if (!isExtendedView)
+                {
+                    await Task.Delay(200);
+                }
                 collection.Insert(i < currentIndex ? i : i - 1, item);
 
             }

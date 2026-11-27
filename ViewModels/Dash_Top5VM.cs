@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using CryptoPortfolioTracker.Models;
 using System.Collections.Generic;
+using LanguageExt;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
@@ -21,8 +22,8 @@ public partial class DashboardViewModel : BaseViewModel
 {
     //[ObservableProperty] public partial ObservableCollection<Coin> TopWinners { get; set; } = new();
     //[ObservableProperty] public partial ObservableCollection<Coin> TopLosers { get; set; } = new();
-    [ObservableProperty] public partial List<Coin> TopWinners { get; set; } = new();
-    [ObservableProperty] public partial List<Coin> TopLosers { get; set; } = new();
+    [ObservableProperty] public partial List<CoinDisplay> TopWinners { get; set; } = new();
+    [ObservableProperty] public partial List<CoinDisplay> TopLosers { get; set; } = new();
 
 
 
@@ -35,21 +36,22 @@ public partial class DashboardViewModel : BaseViewModel
     }
     public void Top5ControlUnloaded()
     {
-        //TopWinners = null;
-        //TopLosers = null;
-
-        //OnPropertyChanged(nameof(TopWinners));
-        //OnPropertyChanged(nameof(TopLosers));
-
-        //TopWinners = new();
-        //TopLosers = new();
+        
     }
 
     public async Task GetTop5()
     {
-        
-        TopWinners = new(await _dashboardService.GetTopWinners());
-        TopLosers = new(await _dashboardService.GetTopLosers());
+        var winners = (await _dashboardService.GetTopWinners())
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
+
+        TopWinners = new List<CoinDisplay>(winners);
+
+        var losers = (await _dashboardService.GetTopLosers())
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
+
+        TopLosers = new List<CoinDisplay>(losers);
     }
 
 }

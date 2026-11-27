@@ -14,48 +14,46 @@
     xmlns:l="using:WinUI3Localizer"
     xmlns:helpers="using:CryptoPortfolioTracker.Helpers"    
     xmlns:toolkit="using:AK.Toolkit.WinUI3"
-    SizeChanged="GridView_SizeChanged"
     mc:Ignorable="d">
 
-    <GridView x:Name="AssetAccountsGridView" x:FieldModifier="public" ItemsSource="{Binding ListAssetAccounts, Mode=TwoWay}" 
-              ScrollViewer.HorizontalScrollBarVisibility="Visible" ui:ListViewExtensions.Command="{Binding AccountItemClickedCommand}" 
-        ScrollViewer.HorizontalScrollMode="Enabled" SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}" SelectedValuePath="AssetId"   SelectedIndex="0"
-        IsItemClickEnabled="True" SelectionMode="Single"  Margin="30,0,0,20" toolkit:ScrollBarExtensions.KeepHorizontalExpanded="{Binding IsScrollBarsExpanded}"  >
+    <GridView x:Name="AssetAccountsGridView" x:FieldModifier="public" Margin="30,0,0,20" ItemsSource="{Binding ListAssetAccounts, Mode=TwoWay}" 
+              ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollMode="Enabled" 
+              ui:ListViewExtensions.Command="{Binding AccountItemClickedCommand}" 
+              SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}" SelectedValuePath="AssetId"  SelectedIndex="0" SelectionMode="Single"
+              IsItemClickEnabled="True" toolkit:ScrollBarExtensions.KeepHorizontalExpanded="{Binding IsScrollBarsExpanded}"  >
         <GridView.ItemContainerStyle>
             <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
-                <Setter Property="Margin" Value="5,0,5,5" />
+                <Setter Property="Margin" Value="0,0,0,5" />
+                <Setter Property="Padding" Value="10,0,10,0" />
                 <Setter Property="MinHeight" Value="20" />
+                <Setter Property="MaxWidth" Value="280" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
         </GridView.ItemContainerStyle>
 
-            <!-- An extra property also needs to be added to the GridView's ItemsWrapGrid.
-                        The following sets the maximum # of items to show before wrapping.-->
-            <GridView.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <ItemsWrapGrid x:Name="MaxItemsWrapGrid"  MaximumRowsOrColumns="1" Orientation="Vertical"/>
-                </ItemsPanelTemplate>
-            </GridView.ItemsPanel>
-        <GridView.ItemTemplate>
-                <DataTemplate x:Name="ImageOverlayTemplate" x:DataType="models:AssetAccount">
-                <Grid  Margin="10,0,0,0" HorizontalAlignment="Stretch">
-                    <RelativePanel Grid.Column="0" HorizontalAlignment="Stretch">
-                    <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="GridView" Visibility="Collapsed" />
-                    <TextBlock Name="txtName" Text="{Binding Name}" FontWeight="Bold" Margin="0,5,5,0" 
-                               Width="{Binding Tag, ElementName=AssetAccountsGridView}"
+        <GridView.ItemsPanel>
+            <ItemsPanelTemplate>
+                <ItemsStackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </GridView.ItemsPanel>
+        
+        <GridView.ItemTemplate >
+            <DataTemplate x:Name="ImageOverlayTemplate" x:DataType="models:AssetAccount">
+                <Grid  Margin="0,0,0,0" HorizontalAlignment="Left" Width="NaN"  >
+                    <RelativePanel>
+                        <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="GridView" Visibility="Collapsed" />
+                            <TextBlock Name="txtName" Text="{Binding Name}" FontWeight="SemiBold" Margin="0,5,5,0" 
                                 FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" TextWrapping="NoWrap" />
-                    <TextBlock Name="txtQty" 
-                        Text="{x:Bind converters:Functions.FormatQuantityToString(Qty,'{0:0.########}'), Mode=OneWay}" 
-                        TextWrapping="NoWrap" RelativePanel.Below="txtName"  
-                       HorizontalAlignment="Stretch" 
-                       FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
-                    <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="NoWrap" RelativePanel.Below="txtName" RelativePanel.RightOf="txtQty" Margin="5,0,0,5" 
+                        <TextBlock Name="txtQty" 
+                                Text="{x:Bind converters:Functions.FormatQuantityToString(Qty,'{0:0.########}'), Mode=OneWay}" 
+                                TextWrapping="NoWrap" RelativePanel.Below="txtName"  
+                                FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
+                        <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="NoWrap" RelativePanel.Below="txtName" RelativePanel.RightOf="txtQty" Margin="5,0,0,5" 
                                 FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
                     </RelativePanel>
                 </Grid>
-                </DataTemplate>
-            </GridView.ItemTemplate>
-        </GridView>
-
-
-    
+            </DataTemplate>
+        </GridView.ItemTemplate>
+    </GridView>
 </UserControl>

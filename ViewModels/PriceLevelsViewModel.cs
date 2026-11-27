@@ -260,7 +260,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        ReplaceOrAddUpdatedItems(ListCoins, updated, x => x.Id);
+        await ReplaceOrAddUpdatedItems(ListCoins, updated, x => x.Id);
     }
 
 

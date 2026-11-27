@@ -54,9 +54,9 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        private DateTimeOffset _lastUpdated;
         private bool hasLoadRatesCalled = false;
 
+        private DateTimeOffset _lastUpdated;
         public DateTimeOffset LastUpdated
         {
             get => _lastUpdated;
@@ -205,6 +205,7 @@ namespace CryptoPortfolioTracker.Services
         {
             var sourceFilePath = Path.Combine(AppConstants.AppPath + "\\Assets\\MarketChart_ExchangeRates.json");
             var destinationFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
+            Directory.CreateDirectory(AppConstants.ChartsFolder);
             if (File.Exists(sourceFilePath) && !File.Exists(destinationFilePath))
             {
                 File.Copy(sourceFilePath, destinationFilePath);

@@ -18,7 +18,7 @@
     <StartupObject></StartupObject>
     <Nullable>enable</Nullable>
 	<LangVersion>preview</LangVersion>
-	<WindowsSdkPackageVersion>10.0.26100.52</WindowsSdkPackageVersion>
+	<WindowsSdkPackageVersion>10.0.26100.55</WindowsSdkPackageVersion>
   </PropertyGroup>
   <PropertyGroup Label="MultilingualAppToolkit">
     <MultilingualAppToolkitVersion>4.0</MultilingualAppToolkitVersion>
@@ -356,6 +356,18 @@
 	  </Compile>
 	</ItemGroup>
 
+	<Target Name="RemoveWorkloadAssets"
+        AfterTargets="Build"
+        BeforeTargets="CopyFilesToPublishDirectory">
+		<ItemGroup>
+			<WorkloadFiles Include="$(OutDir)workloads.*.json" />
+			<WorkloadFiles Include="$(OutDir)workloads.json" />
+			<WorkloadFiles Include="$(OutDir)Microsoft.Windows.Workloads*.dll" />
+		</ItemGroup>
+		<Delete Files="@(WorkloadFiles)" />
+	</Target>
+	
+
 	<Target Name="RemoveFoldersWithMuiFiles" AfterTargets="Build">
 		<ItemGroup>
 			<RemovingFiles Include="$(OutDir)*\*.mui" Exclude="$(OutDir)en-US\*.mui;$(OutDir)nl-NL\*.mui" />
@@ -370,4 +382,9 @@
 		<Message Text="Removed Non-Windows runtimes from Build" Importance="high" />
 	</Target>
 
+	
+	
+	
+	
+	
 </Project>

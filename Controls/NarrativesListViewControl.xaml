@@ -124,7 +124,7 @@
                   BorderBrush="Transparent" BorderThickness="1" IsItemClickEnabled="True" SelectionMode="Single" 
                   toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" SelectedValue="{Binding SelectedNarrativeId, Mode=TwoWay}" SelectedValuePath="Id"
                   ui:ListViewExtensions.Command="{Binding NarrativeItemClickedCommand}" SizeChanged="ListView_SizeChanged"
-                  ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                  ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible" DataContextChanged="Control_DataContextChanged"
                   ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(_viewModel.IsExtendedView), Mode=OneWay}" 
                   CanReorderItems="False" AllowDrop="false" Margin="0,0,0,0">
             
@@ -174,7 +174,7 @@
                                                 </GridView.ItemsPanel>
                                                 <GridView.ItemTemplate>
                                                     <DataTemplate x:Name="ImageOverlayTemplate" x:DataType="models:CoinDisplay" >
-                                                        <Image Name="Image" HorizontalAlignment="Left" Height="20" Width="39" 
+                                                        <Image Name="Image" HorizontalAlignment="Left" Height="20" Width="39" ToolTipService.ToolTip="{x:Bind Name}"
                                                                Source="{x:Bind converters:Functions.StringToImageSource(ImageUri), Mode=OneWay}"
                                                                />
                                                     </DataTemplate>

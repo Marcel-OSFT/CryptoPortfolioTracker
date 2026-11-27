@@ -1,28 +1,65 @@
-using System;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.WinUI.Helpers;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+//using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Polly;
+using System;
+using System.Collections;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Windows.Media.Devices;
 using WinRT;
 using WinUI3Localizer;
+using static WinUI3Localizer.LanguageDictionary;
 
 namespace CryptoPortfolioTracker.Controls;
 
 public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
 {
-    private int selectedItemIndex;
-    private bool isSettingIndex;
-    //public readonly AssetsViewModel _viewModel;
+    private IAssetOrderViewModel? assetsViewModel;
 
+    private List<string> listAssetNames = new();
+
+    public List<string> ListAssetNames
+    {
+        get => listAssetNames;
+        set
+        {
+            if (ReferenceEquals(listAssetNames, value))
+                return;
+
+            listAssetNames = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListAssetNames)));
+        }
+    }
+
+    private object? subscribedViewModel;
+
+    private string coinName;
+    public string CoinName
+    {
+        get => coinName;
+        set
+        {
+            if (ReferenceEquals(coinName, value))
+                return;
+
+            coinName = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CoinName)));
+        }
+    }
 
     public static readonly DependencyProperty IsShowingNetInvestmentProperty =
             DependencyProperty.Register(nameof(IsShowingNetInvestment), typeof(bool), typeof(AssetsListViewControl), new PropertyMetadata(false));
@@ -44,88 +81,140 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
 
 
     //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    //** All databound fields are in the viewModel **//
+    //** EXCEPT the binding for the Search Option  **//
+    //***********************************************//
     public AssetsListViewControl()
     {
         InitializeComponent();
-        //_viewModel = AssetsViewModel.Current;
-        //DataContext = _viewModel;
+        CoinName = "";
     }
 
-    private void AssetsListView_Loaded(object sender, RoutedEventArgs e)
+    private void SubscribeToViewModel()
     {
-       // selectedItemIndex = 0;
+        if (DataContext is IAssetOrderViewModel vm)
+        {
+            SearchToggle.Visibility = Visibility.Visible;
+            assetsViewModel = vm;
+            vm.AssetOrderChanged += OnAssetOrderChanged;
+
+            if (vm is AssetsViewModel _vm && _vm.ListAssetTotals is INotifyCollectionChanged collection)
+            {
+                _vm.PropertyChanged += ViewModel_PropertyChanged;
+            }
+        }
+        else
+        {
+            //*** only show on AssetsView (not on Accounts- or NarrativesView).
+            SearchToggle.Visibility = Visibility.Collapsed;
+            SearchToggle.IsChecked = false;
+        }
     }
-    private void AssetsListView_Loading(FrameworkElement sender, object args)
+
+    //*** Event that will be raised when the property changes on the ViewModel
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        selectedItemIndex = 0;
+        if (e.PropertyName == nameof(AssetsViewModel.ListAssetTotals))
+        {
+            UpdateAssetNames(AssetsListView.ItemsSource);
+        }
     }
-    
+
+    //*** Event that will be raised when the Order of the collection has changed
+    private void OnAssetOrderChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            AssetsListView.UpdateLayout();
+            if (AssetsListView.SelectedItem is not null)
+            {
+                if (AssetsListView.SelectedItem is AssetTotalsDisplay item)
+                    Debug.WriteLine($"scroll Into View {item.Coin.Name}");
+
+                AssetsListView.ScrollIntoView(AssetsListView.SelectedItem, ScrollIntoViewAlignment.Leading); 
+            }
+        });
+    }
+
+    //*** Event that will be raised when the dataContext of the control is changed
+    private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (ReferenceEquals(args.NewValue, subscribedViewModel))
+        {
+            return;
+        }
+
+        if (assetsViewModel is not null)
+        {
+            assetsViewModel.AssetOrderChanged -= OnAssetOrderChanged;
+        }
+        subscribedViewModel = args.NewValue as IAssetOrderViewModel;
+        assetsViewModel = null;
+        SubscribeToViewModel();
+    }
+
     private void AssetsListView_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         var listView = sender as ListView;
-        if (listView != null)
+        //*** if smaller height (= ExtendedView) then KeepIntoView
+        if (listView != null && e.NewSize.Height < e.PreviousSize.Height)
         {
-            KeepIntoView(listView);
+            KeepSelectedAssetIntoView(listView);
         }
     }
 
-   
-    private void View_ItemClick(object sender, ItemClickEventArgs e)
+    private void UpdateAssetNames(object itemsSource)
     {
-       //dummy
-    }
-
-    /// <summary>
-    /// Changing selection will be monitored. After sorting a list, the SelectedItem is set to NULL
-    /// After an price update thelist is automatically sorted again. An eventual slected Item will be 
-    /// 'lost' and can't be kept visible in the list. 
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void AssetsListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ListView listView)
+        if (itemsSource is ObservableCollection<AssetTotalsDisplay> assetsList)
         {
-            try
-            {
-                if (listView.SelectedItem is AssetTotalsDisplay asset)
-                {
-                    selectedItemIndex = listView.SelectedIndex;
-
-                    if (isSettingIndex)
-                    {
-                        KeepIntoView(listView);
-                        isSettingIndex = false;
-                    }
-                }
-                else
-                {
-                    isSettingIndex = true;
-                    listView.SelectedIndex = selectedItemIndex;
-                }
-            }
-            catch (ArgumentException ex)
-            {
-                listView.SelectedIndex = -1;
-            }
-
+            ListAssetNames = new List<string>(assetsList.Select(x => x.Coin.Name).Distinct().ToList());
+            AssetsListView.SelectedIndex = 0;
         }
     }
 
-    private void KeepIntoView(ListView listView)
+    private void AutoSuggestBox_SuggestionChosenOnEnter(object sender, string e)
     {
-        var viewModel = DataContext as AssetsViewModel;
+        BringSearchedItemIntoView(e);
+        ClearSearchBox();
+    }
+    private void AutoSuggestBox_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs e)
+    {
+        BringSearchedItemIntoView(e.SelectedItem.ToString());
+        ClearSearchBox();
+    }
 
-        if (listView != null && viewModel != null && viewModel.IsAssetsExtendedView)
+    private void ClearSearchBox()
+    {
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, async () =>
         {
-            if (viewModel.SelectedAsset != null && listView.SelectedItem != viewModel.SelectedAsset)
-            {
-                listView.SelectedItem = viewModel.SelectedAsset;
+            FocusTarget.Focus(FocusState.Programmatic);
+            await Task.Delay(500);
+            CoinName = string.Empty;
+        });
+    }
 
+    private void BringSearchedItemIntoView(string e)
+    {
+        if (AssetsListView.ItemsSource is ObservableCollection<AssetTotalsDisplay> collection)
+        {
+            var chosenItem = collection.FirstOrDefault(x => x.Coin.Name == e);
+            AssetsListView.SelectedItem = chosenItem;
+            AssetsListView.ScrollIntoView(chosenItem, ScrollIntoViewAlignment.Leading);
+        }
+    }
+
+    private void KeepSelectedAssetIntoView(ListView listView)
+    {
+        if (assetsViewModel is AssetsViewModel vm)
+        {
+            if (listView != null && vm != null)
+            {
+                if (vm.SelectedAsset != null && listView.SelectedItem != vm.SelectedAsset)
+                {
+                    listView.SelectedItem = vm.SelectedAsset;
+                }
+                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
             }
-            listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
         }
     }
 

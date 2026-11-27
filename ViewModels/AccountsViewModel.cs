@@ -22,7 +22,13 @@ using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
-public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>
+public interface IAccountOrderViewModel
+{
+    event EventHandler? AccountOrderChanged;
+}
+
+
+public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, IAccountOrderViewModel
 {
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     public static AccountsViewModel Current;
@@ -31,20 +37,18 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     public IAccountService _accountService {  get; private set; }
     public IAssetService _assetService { get; private set; }
 
+    public event EventHandler? AccountOrderChanged;
+    protected void RaiseAccountOrderChanged()
+    {
+        AccountOrderChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private readonly IAppState _appState;
 
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
-    //[ObservableProperty] public string portfolioName = string.Empty;
-    //[ObservableProperty] public Portfolio currentPortfolio;
-
-    //partial void OnCurrentPortfolioChanged(Portfolio? oldValue, Portfolio newValue)
-    //{
-    //    PortfolioName = newValue.Name;
-    //}
-
-
+    
     private SortingOrder currentSortingOrder;
     private Func<AssetTotalsDisplay, object> currentSortFunc;
 
@@ -65,11 +69,12 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
 
         //*** force a repaint of the UI to (un)mask values
         MaskRelatedUiRefresh();
-
-        //_accountService.ReloadValues();
-        //_assetService.ReloadValues();
-
     }
+
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
+
+
+
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAccountDialogToAddCommand))]
@@ -82,7 +87,8 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial int AccountsCount { get; set; }
     [ObservableProperty] public partial int? SelectedAccountId { get; set; }
-   
+    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
+    public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
 
     public AccountsViewModel(IAccountService accountService, IAssetService assetService, IAppState appState, Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
     {
@@ -154,6 +160,11 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         IsExtendedView = false;
     }
 
+    [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
     
     [RelayCommand]
     public void SortOnName(SortingOrder sortingOrder)
@@ -204,6 +215,12 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         //*** disabled in AccountsView
     }
 
+    [RelayCommand]
+    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.NetProfitLossPerc);
+
+    }
     private void SortList(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
     {
         if (ListAssetTotals is null || !ListAssetTotals.Any()) return;
@@ -425,7 +442,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        ReplaceOrAddUpdatedItems(ListAccounts, UpdatedAccounts, x => x.Id);
+        await ReplaceOrAddUpdatedItems(ListAccounts, UpdatedAccounts, x => x.Id);
         AccountsCount = ListAccounts.Count;
         if (selectedAccount.HasValue)
         {
@@ -502,7 +519,11 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
             ? copy.OrderBy(currentSortFunc).ToList()
             : copy.OrderByDescending(currentSortFunc).ToList();
 
-        CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id);
+        await CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id, IsExtendedView);
+        if (IsExtendedView)
+        {
+            RaiseAccountOrderChanged();
+        }
     }
 
     private async Task RefreshAccountsList()

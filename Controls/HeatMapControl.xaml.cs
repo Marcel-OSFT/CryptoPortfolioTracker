@@ -16,6 +16,8 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
     //** All databound fields are in the viewModel**//
     //*********************************************//
 
+    public event EventHandler<RoutedEventArgs> ToggleButtonClick;
+
     public HeatMapControl()
     {
         InitializeComponent();
@@ -49,5 +51,8 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    
+    private void ToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleButtonClick?.Invoke(this, e);
+    }
 }

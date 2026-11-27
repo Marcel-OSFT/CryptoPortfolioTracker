@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"   
     xmlns:local="using:CryptoPortfolioTracker.Controls"    
     xmlns:converters="using:CryptoPortfolioTracker.Converters"    
+    xmlns:enums="using:CryptoPortfolioTracker.Enums"    
     xmlns:views="using:CryptoPortfolioTracker.Views"    
     xmlns:models="using:CryptoPortfolioTracker.Models"    
     xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"    
@@ -186,7 +187,7 @@
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="models:CoinDisplay">
                     <UserControl >
-                        <Grid AutomationProperties.Name="{x:Bind ApiId}">
+                        <Grid AutomationProperties.Name="{x:Bind ApiId}" Opacity="{x:Bind converters:Functions.TrueToOpacity(IsMissingFromSource, 0.6), Mode=OneWay}">
                             <SwipeControl x:Name="CoinListHoverSwipeContainer" >
                                 <Grid>
                                     <Grid VerticalAlignment="Center" Margin="0">
@@ -213,8 +214,32 @@
                                         </Border>
                                         <Border Grid.Column="1" Margin="10" VerticalAlignment="Center" >
                                             <RelativePanel>
-                                                <TextBlock Name="txtName" Text="{Binding Name}" FontWeight="Bold" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" TextWrapping="Wrap" />
-                                                <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="Wrap" RelativePanel.Below="txtName" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}"/>
+                                                <TextBlock Name="txtName" Text="{Binding Name}" FontWeight="Bold" 
+                                                           Foreground="{x:Bind converters:Functions.MissingForeground(IsMissingFromSource), Mode=OneWay}" 
+                                                           FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" TextWrapping="Wrap" />
+
+                                                <Border x:Name="warningBadge" l:Uids.Uid="LibraryLV_Warning" 
+                                                        Width="18"
+                                                        Height="18"
+                                                        CornerRadius="9"
+                                                        Background="#FFD966"
+                                                        Opacity="0.9"
+                                                        RelativePanel.Below="txtName"
+                                                        RelativePanel.AlignLeftWith="txtName"
+                                                        Margin="0,0,4,0"
+                                                        IsHitTestVisible="True"
+                                                        Canvas.ZIndex="0"
+                                                        Visibility="{x:Bind converters:Functions.TrueToVisible(IsMissingFromSource), Mode=OneWay}">
+                                                    <TextBlock Text="!" ToolTipService.ToolTip="test" IsHitTestVisible="False"
+                                                        Foreground="Black"
+                                                        FontSize="16"
+                                                        FontWeight="Bold"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                                </Border>
+
+
+                                                <TextBlock Name="txtSymbol" Text="{Binding Symbol}" TextWrapping="Wrap" RelativePanel.RightOf="warningBadge" RelativePanel.Below="txtName" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}"/>
                                                 <!--<TextBlock Name="txtNote" Text="{Binding Note}" TextWrapping="Wrap" RelativePanel.Below="txtName" RelativePanel.RightOf="txtSymbol" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" Margin="5,0,0,0"/>-->
                                             </RelativePanel>
                                         </Border>
@@ -233,7 +258,9 @@
                                             <RelativePanel >
                                                 <TextBlock Name="txtTpLevel"
                                                    Text="{x:Bind converters:Functions.FormatPriceLevelToString(PriceLevels,0,'$ {0:0.########}'), Mode=OneWay}" 
-                                                           Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,0,'TpLevel'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
+                                                           Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,0,'TpLevel'), Mode=OneWay}" 
+                                                           ToolTipService.ToolTip="{x:Bind converters:Functions.PriceLevelToNote(PriceLevels,enums:PriceLevelType.TakeProfit)}"
+                                                           TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
                                                 <TextBlock Name="txtDistanceToTpLevel" 
                                                     Text="{x:Bind converters:Functions.FormatDistanceToLevelToString(PriceLevels,0,'{0:0.00} %'), Mode=OneWay}" 
                                                            Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,0, 'TpDist'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtTpLevel" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
@@ -243,6 +270,7 @@
                                             <RelativePanel >
                                                 <TextBlock Name="txtBuyLevel" 
                                                    Text="{x:Bind converters:Functions.FormatPriceLevelToString(PriceLevels,1,'$ {0:0.########}'), Mode=OneWay}"
+                                                           ToolTipService.ToolTip="{x:Bind converters:Functions.PriceLevelToNote(PriceLevels,enums:PriceLevelType.Buy)}"
                                                            Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,1,'BuyLevel'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
                                                 <TextBlock Name="txtDistanceToBuyLevel" 
                                                     Text="{x:Bind converters:Functions.FormatDistanceToLevelToString(PriceLevels,1,'{0:0.00} %'), Mode=OneWay}" 
@@ -254,7 +282,8 @@
                                             <RelativePanel >
                                                 <TextBlock Name="txtStopLevel" 
                                                      Text="{x:Bind converters:Functions.FormatPriceLevelToString(PriceLevels,2,'$ {0:0.########}'), Mode=OneWay}"
-                                                             Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,2,'StopLevel'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
+                                                           ToolTipService.ToolTip="{x:Bind converters:Functions.PriceLevelToNote(PriceLevels,enums:PriceLevelType.Stop)}"  
+                                                           Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,2,'StopLevel'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>
                                                 <TextBlock Name="txtDistanceToStopLevel" 
                                                       Text="{x:Bind converters:Functions.FormatDistanceToLevelToString(PriceLevels,2,'{0:0.00} %'), Mode=OneWay}"
                                                              Foreground="{x:Bind converters:Functions.PriceLevelToColor(PriceLevels,2,'StopDist'), Mode=OneWay}" TextWrapping="Wrap" RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtStopLevel" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"/>

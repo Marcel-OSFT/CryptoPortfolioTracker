@@ -56,6 +56,7 @@ public partial class DashboardViewModel : BaseViewModel
                 series.DataLabelsFormatter = point => $"{value.Label.Truncate(9)}"; //initial truncate
                 series.DataLabelsMaxWidth = 300;
                 series.ToolTipLabelFormatter = point => $"{point.StackedValue!.Share:P2}";
+                
             })
         );
 

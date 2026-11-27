@@ -2,6 +2,22 @@
 
 namespace CryptoPortfolioTracker.Configuration;
 
+
+
+//*** Supplies runtime application paths to services. Tests can provide
+//*** temporary paths through this interface without changing global state.
+public interface IAppConstants
+{
+    public string ChartsFolder { get; }
+}
+
+
+public sealed class AppConstantsProvider : IAppConstants
+{
+    public string ChartsFolder => AppConstants.ChartsFolder;
+}
+
+
 public static class AppConstants
 {
     // Static constants

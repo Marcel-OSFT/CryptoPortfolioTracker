@@ -361,7 +361,7 @@
     <x:Double x:Key="RadioButtonsRowSpacing">8</x:Double>
     <Thickness x:Key="RadioButtonsTopHeaderMargin">0,0,0,8</Thickness>
     <Style x:Key="MK_RButtonsStyle" TargetType="RadioButtons">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="10" />
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="TabNavigation" Value="Once" />

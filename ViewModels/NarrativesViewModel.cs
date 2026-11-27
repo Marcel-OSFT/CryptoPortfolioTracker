@@ -21,7 +21,13 @@ using LanguageExt;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
-public sealed partial class NarrativesViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>
+public interface INarrativeOrderViewModel
+{
+    event EventHandler? NarrativeOrderChanged;
+}
+
+
+public sealed partial class NarrativesViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, INarrativeOrderViewModel
 {
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     public static NarrativesViewModel Current;
@@ -70,9 +76,20 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         MaskRelatedUiRefresh();
     }
 
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
+
     [ObservableProperty] public partial ObservableCollection<NarrativeDisplay> ListNarratives { get; set; } = new ObservableCollection<NarrativeDisplay>();
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial int? SelectedNarrativeId { get; private set; }
+
+    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
+    public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
+
+    public event EventHandler? NarrativeOrderChanged;
+    protected void RaiseNarrativeOrderChanged()
+    {
+        NarrativeOrderChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public NarrativesViewModel(INarrativeService NarrativeService, IAssetService assetService, IAppState appState ,Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
     {
@@ -149,6 +166,12 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     }
 
     [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    [RelayCommand]
     public void SortOnNameNarr(SortingOrder sortingOrder)
     {
         SortNarratives(sortingOrder, x => x.Name);
@@ -220,7 +243,12 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     {
         SortAssetTotals(sortingOrder, x => x.ProfitLossPerc);
     }
+    [RelayCommand]
+    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.NetProfitLossPerc);
 
+    }
 
     private void SortAssetTotals(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
     {
@@ -494,7 +522,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        ReplaceOrAddUpdatedItems(ListNarratives, UpdatedNarratives, x => x.Id);
+        await ReplaceOrAddUpdatedItems(ListNarratives, UpdatedNarratives, x => x.Id);
         
         if (selectedNarrative.HasValue)
         {
@@ -548,7 +576,11 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
             ? copy.OrderBy(currentSortFunc).ToList()
             : copy.OrderByDescending(currentSortFunc).ToList();
 
-        CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id);
+        await CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id, IsAssetsExtendedView);
+        if (isExtendedView)
+        {
+            RaiseNarrativeOrderChanged();
+        }
     }
 
     private async Task RefreshNarrativesList()

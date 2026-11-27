@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Win32.TaskScheduler;
 using Newtonsoft.Json;
 using Polly;
@@ -34,6 +33,10 @@ namespace CryptoPortfolioTracker.Services;
 public interface IGraphUpdateService
 {
     public bool IsUpdating { get; }
+    DateTimeOffset ScheduledTaskLastUpdated { get; }
+    string ScheduledTaskLastUpdatedDisplay { get; }
+    TaskState ScheduledTaskState { get; }
+
     public void Start();
     public void Stop();
     public void Pause(bool isDisconnecting = false);
@@ -60,6 +63,41 @@ public class GraphUpdateService : IGraphUpdateService
     public bool IsPauseRequested { get; private set; }
     public bool IsUpdating { get; private set; }
 
+    
+    private DateTimeOffset _scheduledTaskLastUpdated;
+    public DateTimeOffset ScheduledTaskLastUpdated
+    {
+        get => _scheduledTaskLastUpdated;
+        private set
+        {
+            if (_scheduledTaskLastUpdated != value)
+            {
+                _scheduledTaskLastUpdated = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ScheduledTaskLastUpdated)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ScheduledTaskLastUpdatedDisplay)));
+            }
+        }
+    }
+
+    public string ScheduledTaskLastUpdatedDisplay => ScheduledTaskLastUpdated == default ? " - " : ScheduledTaskLastUpdated.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss");
+
+    private TaskState _scheduledTaskState = TaskState.Unknown;
+    public TaskState ScheduledTaskState
+    {
+        get => _scheduledTaskState;
+        private set
+        {
+            if (_scheduledTaskState != value)
+            {
+                _scheduledTaskState = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ScheduledTaskState)));
+            }
+        }
+    }
+
+
+
+
     public GraphUpdateService(IGraphService graphService, IAppState appState, IExchangeRateService exchangeRateService , IMessenger messenger)
     {
         timer = new(System.TimeSpan.FromMinutes(5));
@@ -67,6 +105,7 @@ public class GraphUpdateService : IGraphUpdateService
         _graphService = graphService;
         _exchangeRateService = exchangeRateService;
         _messenger = messenger;
+        
         _appState = appState;
         _appState.ContextChanged += (_, _) =>
         {
@@ -183,6 +222,9 @@ public class GraphUpdateService : IGraphUpdateService
                 if (task.LastRunTime.Date == DateTime.Today && task.LastTaskResult == 0)
                 {
                     Logger.Information("{0} has completed its task today", AppConstants.ScheduledTaskName);
+                    ScheduledTaskLastUpdated = task.LastRunTime;
+                    ScheduledTaskState = task.State;
+
                     return true;
                 }
                 else if (task.LastTaskResult != 0)
@@ -197,6 +239,8 @@ public class GraphUpdateService : IGraphUpdateService
                 {
                     Logger.Information("{0} not yet executed", AppConstants.ScheduledTaskName);
                 }
+                ScheduledTaskLastUpdated = task.LastRunTime;
+                ScheduledTaskState = task.State;
             }
             return false;
         }

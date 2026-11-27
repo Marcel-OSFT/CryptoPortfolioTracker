@@ -108,12 +108,10 @@ public class MkOsft
         DirectoryInfo dir = new(sourceDirName);
         DirectoryInfo[] dirs = dir.GetDirectories();
 
-        // If the source directory does not exist, throw an exception.
+        // If the source directory does not exist, then skip.
         if (!dir.Exists)
         {
-            throw new DirectoryNotFoundException(
-                "Source directory does not exist or could not be found: "
-                + sourceDirName);
+            return;
         }
 
         // If the destination directory does not exist, create it.

@@ -17,8 +17,8 @@ public partial class App : Application
     private Mutex _mutex;
     private const string MutexName = "MyUniqueWinUIMutex";
     private static ILogger? Logger;
-    public static readonly SemaphoreSlim UpdateSemaphore = new SemaphoreSlim(1, 1);
-    private static Settings _appSettings { get; set; }
+    public static readonly SemaphoreSlim UpdateSemaphore = new(1, 1);
+    private static Settings AppSettings { get; set; }
 
     public static App Current { get; private set; }
     public static MainWindow? Window { get; private set; }
@@ -26,11 +26,11 @@ public partial class App : Application
     public static ILocalizer? Localizer { get; private set; }
     public static IServiceProvider Container { get; private set; }
 
-    private static TaskCompletionSource<bool>? dialogCompletionSource; // = new TaskCompletionSource<bool>();
+    private static readonly TaskCompletionSource<bool>? dialogCompletionSource; // = new TaskCompletionSource<bool>();
     private IDialogService _dialogService;
 
     public static Task DialogCompletionTask => dialogCompletionSource?.Task ?? Task.CompletedTask;
-    private static readonly byte[] keyBytes = { 77, 121, 83, 117, 112, 101, 114, 83, 101, 99, 114, 101, 116, 75, 101, 121, 49, 50, 51 };
+    private static readonly byte[] keyBytes = [77, 121, 83, 117, 112, 101, 114, 83, 101, 99, 114, 101, 116, 75, 101, 121, 49, 50, 51];
     private const string TriggerTime = "02:00"; // 2 AM daily
    
 
@@ -53,7 +53,7 @@ public partial class App : Application
         Splash.Activate();
         await Task.Delay(1000);
 
-        _appSettings = Container.GetRequiredService<Settings>();
+        AppSettings = Container.GetRequiredService<Settings>();
         // initialize the dialogService and set its XamlRoot to the splash screen's XamlRoot
         _dialogService = Container.GetRequiredService<IDialogService>();
         _dialogService.XamlRoot = Splash.Content.XamlRoot;
@@ -154,7 +154,7 @@ public partial class App : Application
             .AddStringResourcesFolderForLanguageDictionaries(stringsFolderPath)
             .Build();
 
-        var culture = _appSettings.AppCultureLanguage;
+        var culture = AppSettings.AppCultureLanguage;
         Logger?.Information("Setting Language to {0}", culture);
 
         try
@@ -254,6 +254,8 @@ public partial class App : Application
         services.AddTransient<TransactionDialog>();
 
         services.AddSingleton<IAppState, AppState>();
+        services.AddSingleton<IAppConstants, AppConstantsProvider>();
+        services.AddScoped<TransactionFactory>();
 
 
         return services.BuildServiceProvider();

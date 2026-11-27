@@ -21,29 +21,13 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <RelativePanel Grid.Row="0">
-            <TextBlock x:Name="pieHeader" x:FieldModifier="public"
-                 FontSize="16" 
-                 Margin="0,10,10,0"
-                 RelativePanel.AlignLeftWithPanel="True" RelativePanel.AlignTopWithPanel="True"/>
+        <TextBlock Grid.Row="0" x:Name="pieHeader" x:FieldModifier="public"  FontSize="12"  Margin="0,0,0,0" HorizontalAlignment="Center" />
 
-            <helpers:CustomBtn  HorizontalAlignment="Right" Width="30" VerticalAlignment="Top" RelativePanel.RightOf="pieHeader" RelativePanel.AlignBottomWith="pieHeader"
-                      Padding="2,2,2,2" Margin="0,0,0,0" Style="{StaticResource MK_ButtonStyle}" BorderThickness="0" 
-                     Command="{Binding PieToggleFullScreenModeCommand}" CommandParameter="{x:Bind}"
-                     Background="Transparent"           >
-
-                <FontIcon Glyph="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontWeight="Normal" Width="20"/>
-
-            </helpers:CustomBtn>
-
-
-        </RelativePanel>
-
-        <lvc:PieChart Grid.Row="1" SizeChanged="Pie_SizeChanged" UpdateStarted ="Pie_UpdateStarted"
+        <lvc:PieChart Grid.Row="1" SizeChanged="Pie_SizeChanged" UpdateStarted ="Pie_UpdateStarted" Margin="0,-10,0,0"
             x:Name="pie" x:FieldModifier="public"
             Series="{Binding SeriesPie, ElementName=Root}"
             IsClockwise="False"

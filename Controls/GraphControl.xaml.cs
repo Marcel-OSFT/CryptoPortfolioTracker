@@ -18,6 +18,8 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
     //** All databound fields are in the viewModel**//
     //*********************************************//
 
+    public event EventHandler<RoutedEventArgs> ToggleButtonClick;
+
     public GraphControl()
     {
         _viewModel = DashboardViewModel.Current ?? throw new InvalidOperationException("DashboardViewModel.Current is null");
@@ -46,5 +48,10 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
     private void Control_Loaded(object sender, RoutedEventArgs e)
     {
         _viewModel.GraphControlLoaded();
+    }
+
+    private void ToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleButtonClick?.Invoke(this, e);
     }
 }

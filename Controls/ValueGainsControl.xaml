@@ -19,7 +19,12 @@
     Loaded="Control_Loaded"
     mc:Ignorable="d">
 
-    <Grid >
+    <UserControl.Resources>
+        <!--<x:Double x:Key="FontSizeValueGain" FontSize="12"</x:Double>-->
+        <x:Double x:Key="FontSizeValueGainTitle">14</x:Double>
+    </UserControl.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="auto"/>
             <RowDefinition Height="auto"/>
@@ -27,7 +32,7 @@
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" 
             l:Uids.Uid="ValueGainsView" 
-            FontSize="16" 
+            FontSize="{StaticResource FontSizeValueGainTitle}"
             Margin="0,0,0,5" 
             HorizontalAlignment="Left"/>
         <StackPanel Grid.Row="1"  Margin="5,0,5,0">
@@ -35,13 +40,12 @@
                 <RelativePanel>
                     <!--Portfolio value-->
                     <TextBlock x:Name="txtPortfolio" l:Uids.Uid="ValueGainsView_PortfolioValue" 
-                        
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.AlignVerticalCenterWith="txtValue"
                         RelativePanel.AlignLeftWithPanel="True" />
-                    <Viewbox x:Name="txtValue" Stretch="Uniform" Width="200" Height="35" HorizontalAlignment="Right" RelativePanel.AlignRightWithPanel="True">
+                    <Viewbox x:Name="txtValue" Stretch="Uniform" Width="100" Height="20" HorizontalAlignment="Right" RelativePanel.AlignRightWithPanel="True">
                         <TextBlock  Text="{x:Bind converters:Functions.FormatCurrencyToString(_viewModel.TotalValue,'{0:N0}'), Mode=OneWay}" 
                             Foreground="DarkGoldenrod"
                             FontWeight="Normal"
@@ -56,7 +60,7 @@
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
                         Margin="0,5,0,0"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txtValue"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock Name="txt24hPerc"
@@ -64,7 +68,7 @@
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.DayPerc, ''), Mode=OneWay}"
                         FontWeight="Normal"
                         Margin="0,5,0,0"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txtValue"
                         RelativePanel.RightOf="txt24h"
@@ -74,14 +78,14 @@
                         
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txt24h"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock Name="txt7dayPerc"
                         Text="{x:Bind converters:Functions.FormatPercentToString(_viewModel.WeekPerc,'{0:0.00} %'), Mode=OneWay}" 
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.WeekPerc,''), Mode=OneWay}"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txt24hPerc"
                         RelativePanel.RightOf="txt7day"
@@ -91,14 +95,14 @@
                         
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txt7day"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock Name="txt1monthPerc"
                         Text="{x:Bind converters:Functions.FormatPercentToString(_viewModel.MonthPerc,'{0:0.00} %'), Mode=OneWay}" 
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.MonthPerc,''), Mode=OneWay}"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txt7dayPerc"
                         RelativePanel.RightOf="txt1month"
@@ -108,14 +112,14 @@
                         
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txt1month"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock Name="txt1yearPerc"
                         Text="{x:Bind converters:Functions.FormatPercentToString(_viewModel.YearPerc,'{0:0.00} %'), Mode=OneWay}" 
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.YearPerc,''), Mode=OneWay}"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txt1monthPerc"
                         RelativePanel.RightOf="txt1year"
@@ -125,14 +129,14 @@
                         
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txt1year"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock x:Name="txtYearToDatePerc"
                         Text="{x:Bind converters:Functions.FormatPercentToString(_viewModel.YearToDatePerc,'{0:0.00} %'), Mode=OneWay}" 
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.YearToDatePerc,''), Mode=OneWay}"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txt1yearPerc"
                         RelativePanel.RightOf="txtYearToDate"
@@ -144,11 +148,11 @@
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
                         Margin="0,10,0,0"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txtYearToDate"
                         RelativePanel.AlignVerticalCenterWith="txtCostbaseValue2"
                         RelativePanel.AlignLeftWithPanel="True" />
-                    <Viewbox x:Name="txtCostbaseValue2" Stretch="Uniform" Width="200" Height="20" Margin ="0,10,0,0" HorizontalAlignment="Right" 
+                    <Viewbox x:Name="txtCostbaseValue2" Stretch="Uniform" Width="100" Height="20" Margin ="0,10,0,0" HorizontalAlignment="Right" 
                         RelativePanel.Below="txtYearToDatePerc"
                         RelativePanel.AlignRightWithPanel="True">
                         <TextBlock  Text="{x:Bind converters:Functions.FormatCurrencyToString(_viewModel.CostBase,'{0:N0}'), Mode=OneWay}" 
@@ -164,14 +168,14 @@
                         
                         Foreground="DarkGoldenrod"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         RelativePanel.Below="txtCostBase2"
                         RelativePanel.AlignLeftWithPanel="True" />
                     <TextBlock Name="txtCostPerc"
                         Text="{x:Bind converters:Functions.FormatPercentToString(_viewModel.CostBasePerc,'{0:0.00} %'), Mode=OneWay}" 
                         Foreground="{x:Bind converters:Functions.DoubleToColour(_viewModel.CostBasePerc,''), Mode=OneWay}"
                         FontWeight="Normal"
-                        FontSize="16"
+                        FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                         TextAlignment="Right"
                         RelativePanel.Below="txtCostbaseValue2"
                         RelativePanel.RightOf="txtCostBase2"
@@ -180,26 +184,25 @@
                 </RelativePanel>
             </Border>
         </StackPanel>
-        <Grid Grid.Row="2" Margin="0,20,0,10">
+        <Grid Grid.Row="2" Margin="0,10,0,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
+                <RowDefinition Height="25"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <!--Capital Flow value-->
-            <TextBlock Grid.Row="0" Margin="0,5,0,5"
+            <TextBlock Grid.Row="0" Margin="0,5,0,5" 
                 l:Uids.Uid="CapitalFlowView" 
-                FontSize="16" 
+                FontSize="{StaticResource FontSizeValueGainTitle}"
                 HorizontalAlignment="Left"/>
             <RelativePanel Grid.Row="1" Margin="5,0,5,0">
                 <TextBlock x:Name="txtCapFlow2" l:Uids.Uid="ValueGainsView_NetCapFlow"
-                            
                             Foreground="DarkGoldenrod"
                             FontWeight="Normal"
-                            FontSize="16"
+                            FontSize="{Binding FontSizeValueGains, Mode=OneWay}"
                             RelativePanel.AlignVerticalCenterWith="txtCapFlowValue2"
                             RelativePanel.AlignLeftWithPanel="True" />
-                <Viewbox x:Name="txtCapFlowValue2" Stretch="Uniform" Width="200" Height="20" Margin ="0,0,0,0" HorizontalAlignment="Right" 
+                <Viewbox x:Name="txtCapFlowValue2" Stretch="Uniform" Width="100" Height="20" Margin ="0,0,0,0" HorizontalAlignment="Right" 
                             RelativePanel.AlignRightWithPanel="True">
                     <TextBlock Text="{x:Bind converters:Functions.FormatCapitalFlowToString(_viewModel.NetCapitalFlow,'{0:N0}'), Mode=OneWay}" 
                                 Foreground="DarkGoldenrod"

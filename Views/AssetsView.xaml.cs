@@ -1,6 +1,5 @@
 using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.VisualStudio.TestTools.UnitTesting.Logging;
 using System;
 using System.Diagnostics;
 

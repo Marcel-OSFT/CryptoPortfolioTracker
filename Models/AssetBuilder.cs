@@ -65,6 +65,7 @@ public class AssetBuilder
     {
         return new Asset
         {
+            Id = _id,
             Qty = _qty,
             AverageCostPrice = _averageCostPrice,
             RealizedPnL = _realizedPnL,

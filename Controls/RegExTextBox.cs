@@ -190,11 +190,11 @@ public partial class RegExTextBox : TextBox, INotifyPropertyChanged
     private void SetBorderColor()
     {
         var color = IsEntryValid ? Colors.Green : Colors.Red;
-        BorderBrush = new SolidColorBrush(color) { Opacity = 0.5 }; // Set opacity to 50%
+        BorderBrush = IsEnabled ? new SolidColorBrush(color) { Opacity = 0.5 } : new SolidColorBrush(color) { Opacity = 0 }; // Set opacity to 50% or 0%
     }
     private void InitBorderBrush()
     {
-        if (Text == "0" && !IsZeroAllowed && SelectedRegEx != MyEnum.RegExEmail && SelectedRegEx != MyEnum.RegExPhone)
+        if (Text == "0" && IsZeroAllowed && SelectedRegEx != MyEnum.RegExEmail && SelectedRegEx != MyEnum.RegExPhone)
         {
             BorderBrush = new SolidColorBrush(Colors.Green) { Opacity = 0.5 };
         }

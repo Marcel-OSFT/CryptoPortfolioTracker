@@ -10,6 +10,8 @@ namespace CryptoPortfolioTracker.Configuration
         UpdateContext? UpdateContext { get; set; }
         string? Currency { get; set; }
 
+
+
         event EventHandler? CurrentPortfolioChanged;
         event EventHandler? ContextChanged;
         event EventHandler? UpdateContextChanged;

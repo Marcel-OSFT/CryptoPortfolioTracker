@@ -19,8 +19,10 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
     public bool AnimateBorder { get; set; } = true;
     public bool IsPlaceholderSet { get; set; } = false;
 
+    private List<string> suitableItems = new();
     public event EventHandler? TextChanged;
     public event EventHandler<AutoSuggestBoxSuggestionChosenEventArgs>? SuggestionChosen;
+    public event EventHandler<string>? SuggestionChosenOnEnter;
     public event EventHandler<KeyRoutedEventArgs>? KeyDown;
     
     public bool IsEntryMatched
@@ -117,13 +119,22 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
     {
         var thisBox = (AutoSuggestBoxWithValidation)d;
 
+        //bool isProbablyProgrammaticInput =  e.OldValue == "" && e.NewValue != "" && thisBox.ItemsSource.Contains(e.NewValue);
+
         if (thisBox.innerASBox.Visibility == Visibility.Collapsed && (string)e.NewValue == "")
         {
             thisBox.innerASBox.Visibility = Visibility.Visible;
         }
         thisBox.PopulateSuitableItems();
         thisBox.IsEntryMatched = thisBox.DoesEntryMatch();
-        thisBox.TextChanged?.Invoke(thisBox, EventArgs.Empty);
+
+        //*** Prevent invoking a TectChanged event when also a SuggestionChossen event is fires. This could cause the UI to open a suggestion list
+        //*** when setting values programmatically (e.g. editing a transaction)
+        if (!thisBox.IsEntryMatched)
+        {
+           thisBox.TextChanged?.Invoke(thisBox, EventArgs.Empty);
+        }
+
     }
     private static void ItemsSourceChangedCallBack(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -167,27 +178,50 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
     private void InnerASBox_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         innerASBox.IsEnabled = true;
-
-        // only open on actual user click, not programmatic focus
-        if (FocusManager.GetFocusedElement() == innerASBox)
-        {
-            return;
-        }
-
+        
         innerASBox.IsSuggestionListOpen = true;
     }
 
     private void InnerASBox_SuggestionChosen(object _, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
         IsEntryMatched = true;
+        
         SuggestionChosen?.Invoke(this, args);
     }
-    private void InnerASBox_KeyDown(object sender, KeyRoutedEventArgs e)
+
+    private async void InnerASBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter)
         {
+            //*** accept the first item in the list. If suitableItemsList contains 'not found' then select first item of ItemsSource.
+            if (suitableItems.Count > 0 && suitableItems[0] != loc.GetLocalizedString("ASBox_NoSuitableItems_Msg"))
+            {
+                innerASBox.Text = suitableItems[0];
+                await Task.Delay(10); //*** this little delay solves the issue of the suggestion list staying open
+            }
+            else if (ItemsSource != null && ItemsSource.Count > 0)
+            {
+                // in case Enter is pressed immediatly when box gets focus
+                innerASBox.Text = ItemsSource[0];
+                await Task.Delay(10); //*** this little delay solves the issue of the suggestion list staying open
+            }
+
             IsEntryMatched = DoesEntryMatch();
+            var a = innerASBox.Text;
+            var b = MyText;
+
+            if (a != b && string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+            {
+                innerASBox.Text = MyText;
+            }
+            if (IsEntryMatched)
+            {
+                innerASBox.IsSuggestionListOpen = false;
+                SuggestionChosenOnEnter?.Invoke(this, MyText);
+            }
+
             KeyDown?.Invoke(this, e);
+
         }
     }
     private bool DoesEntryMatch()
@@ -197,7 +231,7 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
 
     private void PopulateSuitableItems()
     {
-        var suitableItems = new List<string>();
+        suitableItems = new();
 
         //*** first check for exact match
         var exactMatch = ItemsSource.Where(x => x.ToLower() == MyText.ToLower()).FirstOrDefault();
@@ -249,7 +283,6 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
         {
             IsEntryMatched = false;
         }
-        
     }
     private void SetBorderColor()
     {
@@ -269,4 +302,6 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
     {
         innerASBox.IsSuggestionListOpen = false;
     }
+
+    
 }

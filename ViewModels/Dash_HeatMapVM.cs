@@ -117,8 +117,8 @@ public partial class DashboardViewModel : BaseViewModel
     {
         try
         {
-            bubbleSizeMax = 50;
-            bubbleSizeMin = 1;
+            bubbleSizeMax = 100;
+            bubbleSizeMin = 10;
             SetCustomSeparatorsAll();
             RsiRbContent = $"1D RSI({AppSettings.RsiPeriod})";
             MaRbContent = $"1D {AppSettings.MaType}({AppSettings.MaPeriod})";
@@ -137,11 +137,12 @@ public partial class DashboardViewModel : BaseViewModel
         BubbleMap bubbleMap = ActiveBubbleMap;
 
         SetMinMaxY(bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints);
+        //SetMinMaxY(bubbleMap);
 
         HeatMapPoints = new ObservableCollection<HeatMapPoint>(await _priceLevelService.GetHeatMapPoints(bubbleMap));
        
         SeriesHeatMap[0].Values = HeatMapPoints;
-        SeriesHeatMap[1].Values = dummyPoints;
+        //SeriesHeatMap[1].Values = dummyPoints;
 
     }
 
@@ -155,6 +156,7 @@ public partial class DashboardViewModel : BaseViewModel
         HeatMapPoints = new ObservableCollection<HeatMapPoint>(await _priceLevelService.GetHeatMapPoints(bubbleMap));
 
         SetMinMaxY(bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints);
+        
         HasTargets = HeatMapPoints.Count > 0;
 
         SeriesHeatMap = new ObservableCollection<ISeries>
@@ -193,6 +195,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     }
 
+   // private void SetMinMaxY(BubbleMap bubbleMap)
     private void SetMinMaxY(BubbleMap bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints)
     {
         // Introduce dummy points for a second invisible series.
@@ -212,7 +215,7 @@ public partial class DashboardViewModel : BaseViewModel
         {
             X = 0,
             Y = dummyY,
-            Weight = 1
+            Weight = 0.01
         };
 
         dummyPoints =
@@ -243,6 +246,7 @@ public partial class DashboardViewModel : BaseViewModel
             double[] separators = bubbleMap.Separators.ToArray();
             separators[^1] = axis.MaxLimit.Value;
             axis.CustomSeparators = separators;
+            //axis.SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 };
         }
         else if (bubbleMap.Type == BubbleMapType.Ma)
         {
@@ -271,15 +275,18 @@ public partial class DashboardViewModel : BaseViewModel
             separators[0] = axis.MinLimit.Value;
 
             axis.CustomSeparators = separators;
+            //axis.SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 };
+
         }
+        
     }
 
     public void ChangeBubbleSize(SizeChangedEventArgs e)
     {
         if (YAxesHeatMap is null) return;
 
-        var bubbleScale = Math.Min(Math.Max(e.NewSize.Width / 317, 1), 6);
-        var labelSize = Math.Min(Math.Max(e.NewSize.Width / 70, 10), 18);
+        var bubbleScale = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 317, 1), 6),1);
+        var labelSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 70, 10), 12),1);
 
         YAxesHeatMap.First().TextSize = labelSize;
         YAxesHeatMap.First().NameTextSize = labelSize;

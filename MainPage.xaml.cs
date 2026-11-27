@@ -2,11 +2,14 @@ using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Reporting.Documents;
 using CryptoPortfolioTracker.Reporting.Services;
+using LanguageExt.Pretty;
 using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Win32.TaskScheduler;
 using QuestPDF.Companion;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker;
 [ObservableObject]
@@ -19,14 +22,18 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     public IPriceUpdateService _priceUpdateService;
     private readonly IQuestPdfService _pdfService;
 
+    protected readonly ILocalizer loc = Localizer.Get();
     private readonly Settings _appSettings;
     private Type lastPageType;
     private NavigationViewItem lastSelectedNavigationItem;
     private ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(MainPage).Name.PadRight(22));
     [ObservableProperty] public partial Visibility NavigationVisibility { get; set; }
+    [ObservableProperty] public partial Visibility ExchangeRateVisibility { get; set; }
     [ObservableProperty] public partial bool IsSettingsVisible { get; set; }
     [ObservableProperty] public partial string ExchangeRateText { get; set; } = "Exchange rate: --";
+    [ObservableProperty] public partial string MarketChartsText { get; set; } = "Market Charts: --";
     [ObservableProperty] public partial string ExchangeRateUpdatedText { get; set; } = "Updated: --";
+    [ObservableProperty] public partial string MarketChartsUpdatedText { get; set; } = "Updated: --";
     private string _priceUpdateStatusText = string.Empty;
     public string PriceUpdateStatusText
     {
@@ -39,6 +46,18 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     {
         get => _exchangeRateStatusBrush;
         set => SetProperty(ref _exchangeRateStatusBrush, value);
+    }
+    private SolidColorBrush _marketChartsStatusBrush;
+    public SolidColorBrush MarketChartsStatusBrush
+    {
+        get => _marketChartsStatusBrush;
+        set => SetProperty(ref _marketChartsStatusBrush, value);
+    }
+    private string _marketChartsUpdateStatusText = string.Empty;
+    public string MarketChartsUpdateStatusText
+    {
+        get => _marketChartsUpdateStatusText;
+        set => SetProperty(ref _marketChartsUpdateStatusText, value);
     }
 
     private readonly IExchangeRateService _exchangeRateService;
@@ -54,6 +73,9 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     {
         _appSettings = appSettings;
         _exchangeRateService = exchangeRateService;
+        _graphUpdateService = graphUpdateService;
+        _priceUpdateService = priceUpdateService;
+        _pdfService = pdfService;
         _messenger = messenger;
         _dialogService = dialogService;
         InitializeComponent();
@@ -63,7 +85,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         {
             Interval = TimeSpan.FromSeconds(30)
         };
-        _exchangeRateStatusTimer.Tick += (_, _) => UpdateExchangeRateStatus();
+        _exchangeRateStatusTimer.Tick += (_, _) => UpdateExchangeRateAndMarketChartsStatus();
 
         _notificationTimer = new DispatcherTimer
         {
@@ -80,13 +102,10 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         ExchangeRateStatusBrush = new SolidColorBrush(Colors.Red);
 
         _exchangeRateService.PropertyChanged += ExchangeRateService_PropertyChanged;
-        UpdateExchangeRateStatus();
+        UpdateExchangeRateAndMarketChartsStatus();
 
         _messenger.Register<ExchangeRateMissingMessage>(this);
 
-        _graphUpdateService = graphUpdateService;
-        _priceUpdateService = priceUpdateService;
-        _pdfService = pdfService;
     }
 
     public void Receive(ExchangeRateMissingMessage message)
@@ -102,7 +121,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     {
         if (e.PropertyName is nameof(IExchangeRateService.EurUsdRate) or nameof(IExchangeRateService.LastUpdated) or nameof(IExchangeRateService.LastUpdatedDisplay))
         {
-            UpdateExchangeRateStatus();
+            UpdateExchangeRateAndMarketChartsStatus();
         }
     }
 
@@ -117,22 +136,64 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         _notificationTimer.Start();
     }
 
-    private void UpdateExchangeRateStatus()
+    private void UpdateExchangeRateAndMarketChartsStatus()
     {
         bool isFresh = _exchangeRateService.LastUpdated != default &&
             DateTimeOffset.UtcNow - _exchangeRateService.LastUpdated < TimeSpan.FromMinutes(15);
 
         if (_exchangeRateService.EurUsdRate <= 0)
         {
-            ExchangeRateText = "Exchange rate: unavailable";
-            ExchangeRateUpdatedText = $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
+            ExchangeRateText = loc.GetLocalizedString("MainPage_Status_ExchangeRateUnavailable"); // "Exchange rate: unavailable";
+            ExchangeRateUpdatedText =  $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";  // $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
             ExchangeRateStatusBrush = isFresh ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
             return;
         }
 
         ExchangeRateText = $"1 EUR = {_exchangeRateService.EurUsdRate:F4} USD";
-        ExchangeRateUpdatedText = $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
+        ExchangeRateUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";  // $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
         ExchangeRateStatusBrush = isFresh ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
+
+        //*** MarketChartsUpdateTask
+        var state = _graphUpdateService.ScheduledTaskState;
+        var lastUpdated = _graphUpdateService.ScheduledTaskLastUpdated;
+        bool isAlive = state != TaskState.Disabled && state != TaskState.Unknown;
+
+        string stateDisplay = loc.GetLocalizedString("MainPage_Status_StateUnknow");
+
+        switch (state)
+        {
+            case TaskState.Unknown:
+                {
+                    stateDisplay = loc.GetLocalizedString("MainPage_Status_StateUnknow");
+                    break;
+                }
+            case TaskState.Ready:
+                {
+                    stateDisplay = loc.GetLocalizedString("MainPage_Status_StateReady");
+                    break;
+                }
+            case TaskState.Disabled:
+                {
+                    stateDisplay = loc.GetLocalizedString("MainPage_Status_StateDisabled");
+                    break;
+                }
+            case TaskState.Queued:
+                {
+                    stateDisplay = loc.GetLocalizedString("MainPage_Status_StateQueued");
+                    break;
+                }
+            case TaskState.Running:
+                {
+                    stateDisplay = loc.GetLocalizedString("MainPage_Status_StateRunning");
+                    break;
+                }
+            default: break;
+        }
+
+        MarketChartsText =  $"MarketCharts Update Task: {stateDisplay}";
+        MarketChartsUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_graphUpdateService.ScheduledTaskLastUpdatedDisplay}";  //$"Updated: {_graphUpdateService.ScheduledTaskLastUpdatedDisplay}";
+        MarketChartsStatusBrush = isAlive ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
+
     }
 
     private async void MainPage_Loaded(object sender, RoutedEventArgs e)
@@ -282,16 +343,10 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
                         }
                     case "About":
                         {
-                            //var dialog = new AboutDialog();
-                            //dialog.XamlRoot = MainPage.Current.XamlRoot;
-                            //var result = await dialog.ShowAsync();
-
                             await _dialogService.ShowAsync<AboutDialog, bool>();
-
                             break;
                         }
                 }
-
                 navigationView.SelectedItem = lastSelectedNavigationItem;
             }
         }
@@ -340,9 +395,16 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
 
     private void UpdatePriceUpdateStatus(bool isPaused)
     {
-        PriceUpdateStatusText = isPaused
-            ? "Price updates paused while Coin Library is open to avoid CoinGecko API conflicts."
-            : string.Empty;
+        if (isPaused)
+        {
+            PriceUpdateStatusText = "Price updates paused while Coin Library is open to avoid CoinGecko API conflicts.";
+            ExchangeRateVisibility = Visibility.Collapsed;
+        }
+        else
+        {
+            PriceUpdateStatusText = string.Empty;
+            ExchangeRateVisibility = Visibility.Visible;
+        }
     }
 
     private async void DisplayHelpFile()
@@ -431,6 +493,19 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         }
     }
 
+    private void NavigationView_PaneClosed(NavigationView sender, object args)
+    {
+        StatusGrid.ColumnDefinitions[0].Width = new GridLength(navigationView.CompactPaneLength);
+    }
+    private void NavigationView_PaneOpened(NavigationView sender, object args)
+    {
+        StatusGrid.ColumnDefinitions[0].Width = new GridLength(navigationView.OpenPaneLength);
+    }
 
+    private void NavigationView_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double paneWidth = navigationView.IsPaneOpen ? navigationView.OpenPaneLength : navigationView.CompactPaneLength;
+        StatusGrid.ColumnDefinitions[0].Width = new GridLength(paneWidth);
+    }
 }
 

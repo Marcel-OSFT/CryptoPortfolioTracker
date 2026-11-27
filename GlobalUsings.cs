@@ -28,3 +28,4 @@ global using System.Net.Http;
 global using System.Threading.Tasks;
 global using WinUI3Localizer;
 global using WinUIEx;
+global using Microsoft.VisualStudio.TestTools.UnitTesting;

@@ -30,11 +30,13 @@ namespace CryptoPortfolioTracker.Services
 
         public async Task MigrateGraphIfNeeded(string signature)
         {
-            string fileName = string.Empty;
+            //*** check/read only Version to see if migration is needed.
+            var fileName = System.IO.Path.Combine(AppConstants.PortfoliosPath, signature, "graph.json");
+
+            if (!File.Exists(fileName)) { return; }
+            
             try
             {
-                //*** check/read only Version to see if migration is needed.
-                fileName = System.IO.Path.Combine(AppConstants.PortfoliosPath, signature, "graph.json");
                 var json = await File.ReadAllTextAsync(fileName);
                 using var doc = JsonDocument.Parse(json);
 

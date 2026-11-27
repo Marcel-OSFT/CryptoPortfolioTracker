@@ -27,69 +27,140 @@
             <Setter Property="VerticalContentAlignment" Value="Stretch"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
+
+        <Style x:Key="DashboardCard" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+
+        <!--<Style x:Key="DashboardCard" TargetType="Border">
+            <Setter Property="Background" Value="#B3252525"/>
+            <Setter Property="BorderBrush" Value="#383838"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>-->
     </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" >
 
-        <Grid x:Name="dashboardGrid" CornerRadius="8,8,0,0" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" 
-              Margin="0,0,5,0" VerticalAlignment="Stretch" >
-            <Grid.RowDefinitions>
-                <RowDefinition Height="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'13*','Other'), Mode=OneWay}"/>
-                <RowDefinition Height="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'33*','HeatMap+PiePortfolio'), Mode=OneWay}"/>
-                <RowDefinition Height="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'33*','Graph+PieAccounts'), Mode=OneWay}"/>
-                <RowDefinition Height="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'33*','PieNarratives'), Mode=OneWay}"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'41*','HeatMap+Graph'), Mode=OneWay}"/>
-                <ColumnDefinition Width="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'26*','PiePortfolio+PieAccounts'), Mode=OneWay}"/>
-                <ColumnDefinition Width="{x:Bind converters:Functions.FullScreenToGridDef(_viewModel.ToggleFsMode,'33*','PieNarratives'), Mode=OneWay}"/>
-            </Grid.ColumnDefinitions>
+    <!--<Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" >-->
+
+    <Grid x:Name="mainGrid" CornerRadius="8,8,0,0" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" 
+            Margin="0,0,5,0" VerticalAlignment="Stretch">
             
-            <controls:HomePageHeaderImage Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Grid.ColumnSpan="3" 
-                                          Opacity="0.1" Margin="0,0,0,0" VerticalAlignment="Stretch"/>
-            <RelativePanel Grid.Row="0"  Grid.Column="0" Grid.ColumnSpan="3" >
-                <TextBlock x:Name="txtDashboard" l:Uids.Uid="Dashboard_Title" Foreground="DarkGoldenrod" Margin="10,0,0,0" VerticalAlignment="Top" Style="{StaticResource TitleTextBlockStyle}"/>
-                <TextBlock x:Name="txtPortfolio" Margin="10,0,0,0" Text="{Binding CurrentPortfolio.Name}"  Foreground="DarkGoldenrod" Style="{StaticResource SubSampleHeaderTextStyle}" 
-                           RelativePanel.Below="txtDashboard" />
-                 <helpers:CustomBtn x:Name="btnPrivacy" 
-                    Padding="2,2,2,2" 
-                    Margin="8,5,0,3" 
-                    Width="25"
-                    Height="25"
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="67*"/>
+            <ColumnDefinition Width="33*" MaxWidth="300"/>
+        </Grid.ColumnDefinitions>
+
+        <controls:HomePageHeaderImage Grid.Column="0" Grid.ColumnSpan="2"  Opacity="0.1" Margin="0,0,0,0" VerticalAlignment="Stretch"/>
+        
+        <!--**** mainGridLeft ****-->
+        <Grid Grid.Column="0" x:Name="mainGridLeft">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="33*"/>
+                <RowDefinition Height="33*"/>
+                <RowDefinition Height="33*"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock x:Name="txtDashboard" l:Uids.Uid="Dashboard_Title" Foreground="DarkGoldenrod" Margin="10,0,0,0" VerticalAlignment="Top" Style="{StaticResource TitleTextBlockStyle}"/>
+                    <TextBlock x:Name="txtPortfolio" Margin="10,0,0,0" Text="{Binding CurrentPortfolio.Name}"  Foreground="DarkGoldenrod" Style="{StaticResource SubSampleHeaderTextStyle}"/>
+                </StackPanel>
+                <helpers:CustomBtn x:Name="btnPrivacy" 
+                    Padding="0,0,0,0" VerticalAlignment="Top"
+                    Margin="8,10,0,0" 
+                    Width="20"
+                    Height="20"
                     Style="{StaticResource MK_ButtonStyle}" 
                     BorderThickness="0" 
                     Background="Transparent"
-                    Command="{Binding TogglePrivacyModeCommand}" 
-                    RelativePanel.RightOf="txtDashboard" RelativePanel.AlignBottomWith="txtDashboard" 
+                    Command="{Binding TogglePrivacyModeCommand}"
                     ToolTipService.ToolTip="Toggle privacy">
-                    <FontIcon Glyph="{Binding GlyphPrivacy}" FontSize="18" FontWeight="Normal" Height="20" Width="20" />
+                    <FontIcon Glyph="{Binding GlyphPrivacy}" FontSize="16" FontWeight="Normal" Height="20" Width="20"/>
                 </helpers:CustomBtn>
 
                 <helpers:CustomBtn x:Name="btnSettings"
-                    Padding="2,2,2,2"
-                    Margin="5,5,0,3"
-                    Width="25"
-                    Height="25"
+                    Padding="0,0,0,0"  VerticalAlignment="Top"
+                    Margin="8,10,0,0"
+                    Width="20"
+                    Height="20"
                     Style="{StaticResource MK_ButtonStyle}"
                     BorderThickness="0"
                     Background="Transparent"
                     Command="{Binding ShowSettingsDialogCommand}"
-                    RelativePanel.RightOf="btnPrivacy" RelativePanel.AlignBottomWith="btnPrivacy"
                     ToolTipService.ToolTip="Dashboard Settings">
-                    <FontIcon Glyph="&#xE713;" FontSize="18" FontWeight="Normal" Height="20" Width="20" />
+                    <FontIcon Glyph="&#xE713;" FontSize="16" FontWeight="Normal" Height="20" Width="20"/>
                 </helpers:CustomBtn>
+            </StackPanel>
 
-            </RelativePanel>
+            <Border Grid.Row="1"  Margin="10,5,5,5" Style="{StaticResource DashboardCard}">
+                <Grid Margin="10,10,0,0">
+                    <controls:GraphControl  x:Name="GraphControl" HorizontalAlignment="Stretch"  ToggleButtonClick="GraphControl_ToggleButtonClick"/>
+                    </Grid>
+            </Border>
 
-            <controls:HeatMapControl  x:Name="heatMap" x:FieldModifier="public" Grid.Row="1" Grid.Column="0" Margin="10,0,0,0" HorizontalAlignment="Stretch" />
-            <controls:GraphControl  x:Name="GraphControl" Grid.Row="2" Grid.Column="0" Margin="10,0,0,0" HorizontalAlignment="Stretch" />
-            <controls:PieChartControl x:Name="PortfolioPie" x:FieldModifier="public" Grid.Row="1" Grid.Column="1" Margin="10,0,0,0" HorizontalAlignment="Stretch" />
-            <controls:PieChartControl x:Name="AccountsPie" x:FieldModifier="public" Grid.Row="2" Grid.Column="1" Margin="10,0,0,0" HorizontalAlignment="Stretch" />
-            <controls:Top5Control x:Name="Top5" x:FieldModifier="public" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="10,10,0,0" HorizontalAlignment="Stretch" />
-            <controls:ValueGainsControl x:Name="ValueGains" x:FieldModifier="public" Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" Margin="10,10,0,0" HorizontalAlignment="Stretch" />
-            <controls:PieChartControl x:Name="NarrativesPie" x:FieldModifier="public" Grid.Row="3" Grid.Column="2" Margin="10,0,0,0" HorizontalAlignment="Stretch" />
+            <Border Grid.Row="2"  Margin="10,5,5,5"  Style="{StaticResource DashboardCard}">
+                <Grid Margin="10,10,0,0">
+                    <controls:HeatMapControl  x:Name="heatMap" HorizontalAlignment="Stretch"
+                                              ToggleButtonClick="HeatMapControl_ToggleButtonClick"/>
+                </Grid>
+            </Border>
 
+            <Border  Grid.Row="3" Margin="10,5,5,5"  Style="{StaticResource DashboardCard}">
+                <Grid Margin="10,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal">
+                        <TextBlock  x:Name="pieHeader" l:Uids.Uid="Dashboard_PieTitle" x:FieldModifier="public" FontSize="14" Margin="0,0,10,10"/>
+                        <helpers:CustomBtn  HorizontalAlignment="Right" Width="20"  VerticalAlignment="Top" Background="Transparent"
+                            Padding="2,0,2,2" Margin="0,0,0,0" Style="{StaticResource MK_ButtonStyle}" BorderThickness="0" Click="ToggleFSPie_Click" >
+                            <helpers:CustomBtn.CommandParameter>
+                                <enums:FullScreenMode>AllPies</enums:FullScreenMode>
+                            </helpers:CustomBtn.CommandParameter>
+                            <FontIcon Glyph="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontWeight="Normal" FontSize="14" Width="20"/>
+                        </helpers:CustomBtn>
+                    </StackPanel>
+
+                    <controls:PieChartControl Grid.Row="1" Grid.Column="0" x:Name="PortfolioPie" HorizontalAlignment="Stretch"/>
+                    <controls:PieChartControl Grid.Row="1" Grid.Column="1" x:Name="AccountsPie" HorizontalAlignment="Stretch"/>
+                    <controls:PieChartControl Grid.Row="1" Grid.Column="2" x:Name="NarrativesPie" HorizontalAlignment="Stretch"/>
+                </Grid>
+            </Border>
         </Grid>
-    </Grid>
+        
+       <!--**** mainGridRight ****-->
+        <Grid Grid.Column="1" x:Name="mainGridRight">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="59*"/>
+                <RowDefinition Height="41*" MaxHeight="300"/>
+            </Grid.RowDefinitions>
 
+            <Border Grid.Row="0"  Margin="10,5,5,5"  Style="{StaticResource DashboardCard}">
+                <Grid Margin="10,10,0,0">
+                    <controls:ValueGainsControl x:Name="ValueGains" HorizontalAlignment="Stretch"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"  Margin="10,5,5,5"  Style="{StaticResource DashboardCard}">
+                <Grid Margin="10,10,0,0">
+                    <controls:Top5Control x:Name="Top5" HorizontalAlignment="Stretch"/>
+                </Grid>
+            </Border>
+            
+        </Grid>
+
+    </Grid>
+    <!--</Grid>-->
 </Page>

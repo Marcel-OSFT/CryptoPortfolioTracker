@@ -19,6 +19,7 @@ namespace CryptoPortfolioTracker.Controls;
 public partial class NarrativesListViewControl : UserControl, INotifyPropertyChanged
 {
     public readonly NarrativesViewModel _viewModel;
+    private INarrativeOrderViewModel? narrativesViewModel;
     private readonly List<ScrollViewer> gridViewScrollViewers = new();
 
     //***********************************************//
@@ -32,6 +33,38 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         DataContext = _viewModel;
     }
 
+    private void SubscribeToViewModel()
+    {
+        if (DataContext is INarrativeOrderViewModel vm)
+        {
+            narrativesViewModel = vm;
+            vm.NarrativeOrderChanged += OnNarrativeOrderChanged;
+        }
+    }
+
+    private void OnNarrativeOrderChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (NarrativesListView.SelectedItem is not null)
+                NarrativesListView.ScrollIntoView(NarrativesListView.SelectedItem, ScrollIntoViewAlignment.Leading);
+        });
+    }
+
+    private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (narrativesViewModel is not null)
+            narrativesViewModel.NarrativeOrderChanged -= OnNarrativeOrderChanged;
+
+        narrativesViewModel = null;
+        SubscribeToViewModel();
+    }
+
+
+
+
+
+
     private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (sender is ListView listView)
@@ -40,17 +73,54 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         }
     }
 
+    //private void KeepIntoView(ListView listView)
+    //{
+    //    if (listView == null || DataContext is not NarrativesViewModel viewModel || !viewModel.IsExtendedView)
+    //        return;
+
+    //    if (narrativesViewModel is NarrativesViewModel vm)
+    //    {
+    //        if (listView != null && vm != null && listView.SelectedItem != vm.selectedNarrative)
+    //        {
+    //            listView.SelectedItem = vm.selectedNarrative;
+    //        }
+    //        listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+
+    //    }
+
+
+    //}
+
+
     private void KeepIntoView(ListView listView)
     {
-        if (listView == null || DataContext is not NarrativesViewModel viewModel || !viewModel.IsExtendedView)
-            return;
-
-        if (viewModel.selectedNarrative != null && listView.SelectedItem != viewModel.selectedNarrative)
+        try
         {
-            listView.SelectedItem = viewModel.selectedNarrative;
+            if (narrativesViewModel is NarrativesViewModel vm)
+            {
+                if (listView != null && vm != null && vm.IsExtendedView)
+                {
+                    if (listView.SelectedItem != null && listView.SelectedItem != vm.selectedNarrative)
+                    {
+                        listView.SelectedItem = vm.selectedNarrative;
+                    }
+                    listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+                }
+
+            }
         }
-        listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+        catch (Exception ex)
+        {
+            Debug.WriteLine("AccountsListViewControl - KeepIntoView -> Exception");
+        }
     }
+
+
+
+
+
+
+
 
     private void IconGridView_Loaded(object sender, RoutedEventArgs e)
     {
@@ -164,4 +234,5 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
             }
         }
     }
+
 }

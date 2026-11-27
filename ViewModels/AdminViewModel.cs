@@ -20,7 +20,6 @@ using System.IO;
 using CryptoPortfolioTracker.Helpers;
 using CryptoPortfolioTracker.Enums;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CryptoPortfolioTracker.Views;
 using Microsoft.UI;
 using Windows.UI;

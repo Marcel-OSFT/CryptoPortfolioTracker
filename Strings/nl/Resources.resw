@@ -246,7 +246,9 @@
   <data name="Assets_Explainer" xml:space="preserve">
     <value>Activa zijn de cryptovaluta die u op één of meerdere rekeningen in portefeuille heeft.
 Crypto van uw interesse moet eerst worden toegevoegd aan de muntenbibliotheek. Ook dient een of meerdere accounts te worden geconfigureerd.
-Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie Toevoegen' onderaan dit venster.</value>
+Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie Toevoegen' onderaan dit venster
+
+Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfolio Tracker</value>
   </data>
   <data name="Assets_Title" xml:space="preserve">
     <value>Portefeuille</value>
@@ -288,7 +290,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
     <value>De Accountslijst geeft u een overzicht van locaties waar u uw crypto-activa in bewaring heeft.</value>
   </data>
   <data name="Narratives_Explainer" xml:space="preserve">
-    <value>Het Narratieven overzicht geeft u een lijst van uw crypto-activa in relatie tot hun narratief. Ga naar het Bibliotheek overzicht om een ​​Narrative toe te wijzen aan een munt die al in uw Bibliotheek zit. Indien u een nieuwe munt gaat toevoegen kunt u daar gelijk een Narratief toekennen. De app wordt geleverd met een initiële  narratievenList die kan worden aangepast. De naam en beschrijving kunnen worden gewijzigd en er kunnen ook nieuwe narratieven worden toegevoegd.</value>
+    <value>Het Narratieven overzicht geeft u een lijst van uw crypto-activa in relatie tot hun narratief. Ga naar het Bibliotheek overzicht om een ​​Narrative toe te wijzen aan een munt die al in uw Bibliotheek zit. Indien u een nieuwe munt gaat toevoegen kunt u daar gelijk een Narratief toekennen. De app wordt geleverd met een initiële  narratievenList die kan worden aangepast. De naam en beschrijving kunnen worden gewijzigd en er kunnen ook nieuwe narratieven worden toegevoegd. Munten die u in portefeuille heeft (of hebt gehad) worden bij het Narratief getoond.</value>
   </data>
   <data name="Accounts_Title" xml:space="preserve">
     <value>Accounts</value>
@@ -324,7 +326,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
     <value>Munt Verwijderen</value>
   </data>
   <data name="LibraryLV_MarketCap.Text" xml:space="preserve">
-    <value>Marktkapitalisatie</value>
+    <value>Markt- kapitalisatie</value>
   </data>
   <data name="LibraryLV_Name.Text" xml:space="preserve">
     <value>Naam</value>
@@ -386,22 +388,22 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="TransactionType_Convert.ToolTipService.ToolTip" xml:space="preserve">
     <value>Wisselen is een conversie van munt A naar munt B (of Stablecoin A naar Stablecoin B) en kan worden gecombineerd met een transfer van de ene account naar de andere.</value>
   </data>
-  <data name="TransactionDialog_DatePicker.Header" xml:space="preserve">
+  <data name="TransactionDialog_DatePickerHeader.Text" xml:space="preserve">
     <value>Datum</value>
   </data>
   <data name="TransactionType_Deposit.ToolTipService.ToolTip" xml:space="preserve">
     <value>Een Storting is een transactie waarbij ‘nieuwe’ cryptovaluta uw portefeuille binnenstromen. De bron kan elke fiat-bankrekening zijn, maar wordt niet geregistreerd. Alleen het ontvangende account wordt geregistreerd.</value>
   </data>
-  <data name="TransactionDialog_FeeCoin.Header" xml:space="preserve">
+  <data name="TransactionDialog_FeeCoinHeader.Text" xml:space="preserve">
     <value>Munt</value>
   </data>
-  <data name="TransactionDialog_FeeQty.Header" xml:space="preserve">
+  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
     <value>Kosten</value>
   </data>
   <data name="TransactionDialog_FeeQty.PlaceholderText" xml:space="preserve">
     <value>Kosten opgeven...</value>
   </data>
-  <data name="TransactionDialog_Note.Header" xml:space="preserve">
+  <data name="TransactionDialog_NoteHeader.Text" xml:space="preserve">
     <value>Notitie</value>
   </data>
   <data name="TransactionDialog_Note.PlaceholderText" xml:space="preserve">
@@ -410,7 +412,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="TransactionDialog_PriceB.PlaceholderText" xml:space="preserve">
     <value>berekende prijs...</value>
   </data>
-  <data name="TransactionDialog_PriceA.Header" xml:space="preserve">
+  <data name="TransactionDialog_PriceAHeader.Text" xml:space="preserve">
     <value>Prijs (USD)</value>
   </data>
   <data name="TransactionDialog_PriceA.PlaceholderText" xml:space="preserve">
@@ -419,7 +421,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="TransactionDialog_PrimaryButton" xml:space="preserve">
     <value>Transactie Accepteren</value>
   </data>
-  <data name="TransactionDialog_QtyB.Header" xml:space="preserve">
+  <data name="TransactionDialog_QtyBHeader.Text" xml:space="preserve">
     <value>Aantal</value>
   </data>
   <data name="TransactionDialog_QtyB.PlaceholderText" xml:space="preserve">
@@ -431,7 +433,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="TransactionType_Sell.ToolTipService.ToolTip" xml:space="preserve">
     <value>Een Verkoop is een conversie van een Non-StableCoin naar een StableCoin en kan worden gecombineerd met een transfer van de ene account naar de andere.</value>
   </data>
-  <data name="TransactionDialog_TimePicker.Header" xml:space="preserve">
+  <data name="TransactionDialog_TimePickerHeader.Text" xml:space="preserve">
     <value>Tijd</value>
   </data>
   <data name="TransactionDialog_Title_Add" xml:space="preserve">
@@ -464,7 +466,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="TransactionType_Withdraw.Content" xml:space="preserve">
     <value>Opname</value>
   </data>
-  <data name="TransactionDialog_PriceB.Header" xml:space="preserve">
+  <data name="TransactionDialog_PriceBHeader.Text" xml:space="preserve">
     <value>Prijs (USD)</value>
   </data>
   <data name="AccountDialog_DescriptionHeader.Text" xml:space="preserve">
@@ -746,6 +748,12 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="CoinDialog_SearchBox.MyPlaceholderText" xml:space="preserve">
     <value>Zoek op naam, symbool of ID. Gebruik meerdere termen om de resultaten te verfijnen (bijv. Tether, USDT)</value>
   </data>
+  <data name="AssetsLV_SearchBox.MyPlaceholderText" xml:space="preserve">
+    <value>Zoeken...</value>
+  </data>
+  <data name="LibraryLV_SearchBox.MyPlaceholderText" xml:space="preserve">
+    <value>Zoeken...</value>
+  </data>
   <data name="CoinDialog_SearchBox.ToolTipService.ToolTip" xml:space="preserve">
     <value>Zoek op naam, symbool of ID. Gebruik meerdere termen om de resultaten te verfijnen (bijv. Tether, USDT)</value>
   </data>
@@ -843,7 +851,7 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
     <value>Portefeuille Waarde</value>
   </data>
   <data name="GraphicView_DateFormat" xml:space="preserve">
-    <value>dd MMMM yyyy</value>
+    <value>dd MMM yyyy</value>
   </data>
   <data name="Navigation_About.Content" xml:space="preserve">
     <value>Over</value>
@@ -1040,11 +1048,17 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   <data name="Dashboard_Title.Text" xml:space="preserve">
     <value>Dashboard</value>
   </data>
+  <data name="Dashboard_PieTitle.Text" xml:space="preserve">
+    <value>Verdeling</value>
+  </data>
   <data name="Top5View.Text" xml:space="preserve">
     <value>Top 5 Stijgers &amp; Dalers 24u</value>
   </data>
   <data name="ValueGainsView.Text" xml:space="preserve">
     <value>Waardes &amp; Groei</value>
+  </data>
+  <data name="CapitalFlowView_DateFormat" xml:space="preserve">
+    <value>yyyy</value>
   </data>
   <data name="CapitalFlowView.Text" xml:space="preserve">
     <value>Kapitaalstroom</value>
@@ -1077,16 +1091,16 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
     <value>netto kapitaalstroom</value>
   </data>
   <data name="HeatMapView_NoTargets.Text" xml:space="preserve">
-    <value>Ga naar het overzicht 'Prijsniveaus' om streefniveaus in te stellen.</value>
+    <value>Geen data beschikbaar. Ga naar het overzicht 'Prijsniveaus' om streefniveaus in te stellen. De andere opties zijn gebaseerd op de Portefeuille.</value>
   </data>
   <data name="PieChartView_Portfolio.Text" xml:space="preserve">
-    <value>Portefeuille verdeling</value>
+    <value>Portefeuille</value>
   </data>
   <data name="PieChartView_Accounts.Text" xml:space="preserve">
-    <value>Accounts verdeling</value>
+    <value>Accounts</value>
   </data>
   <data name="PieChartView_Narratives.Text" xml:space="preserve">
-    <value>Narratief verdeling</value>
+    <value>Narratief</value>
   </data>
   <data name="AssetsLV_NetInvestment.Text" xml:space="preserve">
     <value>Netto Investering</value>
@@ -1583,5 +1597,51 @@ Bouw uw portefeuille op door transacties toe te voegen via de knop 'Transactie T
   </data>
   <data name="AssetsLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
     <value>Deze coin ontvangt geen updates meer. Omdat er een transactiegeschiedenis is blijft de coin zichtbaar.</value>
+  </data>
+  <data name="DescriptionDialog_NoAbout" xml:space="preserve">
+    <value>Geen beschrijving verstrekt.</value>
+  </data>
+  <data name="TransactionDialog_From.Text" xml:space="preserve">
+    <value>Van</value>
+  </data>
+  <data name="TransactionDialog_To.Text" xml:space="preserve">
+    <value>Naar</value>
+  </data>
+  <data name="TransactionDialog_QtyA_LimiterMsg" xml:space="preserve">
+    <value>Aantal aangepast naar het beschikbare maximum</value>
+  </data>
+  <data name="TransactionDialog_FeeQty_LimiterMsg" xml:space="preserve">
+    <value>Kosten aangepast naar het beschikbare maximum</value>
+  </data>
+  <data name="MainPage_Status_ExchangeRateUnavailable" xml:space="preserve">
+    <value>Wisselkoers niet beschikbaar</value>
+  </data>
+  <data name="MainPage_Status_Updated" xml:space="preserve">
+    <value>bijgewerkt</value>
+  </data>
+  <data name="MainPage_Status_StateUnknown" xml:space="preserve">
+    <value>Onbekend</value>
+  </data>
+  <data name="MainPage_Status_StateReady" xml:space="preserve">
+    <value>Gereed</value>
+  </data>
+  <data name="MainPage_Status_StateDisabled" xml:space="preserve">
+    <value>Uitgeschakeld</value>
+  </data>
+  <data name="MainPage_Status_StateQueued" xml:space="preserve">
+    <value>In de wachtrij geplaats</value>
+  </data>
+  <data name="MainPage_Status_StateRunning" xml:space="preserve">
+    <value>Wordt nu uitgevoerd</value>
+  </data>
+  <data name="Assets_BlankInstall.Text" xml:space="preserve">
+    <value>Welkom bij Crypto Portfolio Tracker
+
+Begin met de volgende stappen:
+1. Ga naar 'Accounts' en voeg de accounts, exchanges of wallets toe die je gebruikt.
+2. Ga naar 'Bibliotheek' en voeg de munten toe die je wilt volgen.
+3. Ga naar 'Portefeuille' en kies 'Transactie Toevoegen'.
+4. Selecteer het type transactie en voer het aantal, de prijs, het account en eventuele transactiekosten in.
+5. Sla de transactie op om je asset-saldi en gemiddelde kosten bij te werken.</value>
   </data>
 </root>

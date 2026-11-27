@@ -11,9 +11,10 @@ public sealed partial class DescriptionDialog : BaseDialog, IDialog<bool>
     {
         _viewModel = viewModel;
         InitializeComponent();
+        string about = parameters.coin.About;
         var run = new Run
         {
-            Text = parameters.coin.About
+            Text = about != string.Empty ? about : loc.GetLocalizedString("DescriptionDialog_NoAbout")
         };
         par.Inlines.Clear();
         par.Inlines.Add(run);

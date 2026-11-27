@@ -78,7 +78,7 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
     }
 
 
-    protected void ReplaceOrAddUpdatedItems<T>(ObservableCollection<T> collection, IEnumerable<T> updatedItems, Func<T, int> keySelector)
+    protected async Task ReplaceOrAddUpdatedItems<T>(ObservableCollection<T> collection, IEnumerable<T> updatedItems, Func<T, int> keySelector)
     {
         var updatedList = updatedItems.ToList();
 
@@ -99,9 +99,9 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
                 collection.Add(updated);
             }
         }
-    }
+        await Task.Delay(5);
 
-    
+    }
 
     
 

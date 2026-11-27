@@ -1,25 +1,25 @@
-﻿using System.Collections.ObjectModel;
-using System;
-using CommunityToolkit.Mvvm.ComponentModel;
-using LiveChartsCore;
-
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
-using LiveChartsCore.Defaults;
-using WinUI3Localizer;
-using System.Globalization;
-using System.Diagnostics;
-using System.Threading.Tasks;
-using Microsoft.UI.Xaml;
-using System.Linq;
-using CryptoPortfolioTracker.Infrastructure;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CryptoPortfolioTracker.Controls;
 using CryptoPortfolioTracker.Enums;
-using System.Collections.Generic;
-using System.Reflection.Emit;
+using CryptoPortfolioTracker.Infrastructure;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Views;
-using CryptoPortfolioTracker.Controls;
+using LiveChartsCore;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.Drawing;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using Microsoft.UI.Xaml;
+using SkiaSharp;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Reflection.Emit;
+using System.Threading.Tasks;
+using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
@@ -39,6 +39,8 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty] public ObservableCollection<ISeries> seriesCapFlow = new();
     [ObservableProperty] Axis[] xAxesCapitalFlow = Array.Empty<Axis>();
     [ObservableProperty] public double legendTextSizeCapitalFlow = 12;
+    [ObservableProperty] public double fontSizeValueGains = 12;
+
 
 
     [ObservableProperty]
@@ -62,6 +64,8 @@ public partial class DashboardViewModel : BaseViewModel
                     FontFamily = "Times New Roman",
                     SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
                 },
+                
+                SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
 
                 //Labeler = labelerYAxis,
             }
@@ -202,6 +206,7 @@ public partial class DashboardViewModel : BaseViewModel
                 StrokeThickness = 2
             },
             Fill = new SolidColorPaint(SKColors.Yellow.WithAlpha(220)),
+            DataPadding = new LvcPoint(0.1f, 0.1f),
             Name = loc.GetLocalizedString("GraphicView_InFlowSeriesTitle")
         },
 
@@ -214,6 +219,7 @@ public partial class DashboardViewModel : BaseViewModel
                 StrokeThickness = 2
             },
             Fill = new SolidColorPaint(SKColors.Green.WithAlpha(220)),
+            DataPadding = new LvcPoint(0.1f, 0.1f),
             Name = loc.GetLocalizedString("GraphicView_OutFlowSeriesTitle")
         }
         ];
@@ -221,10 +227,11 @@ public partial class DashboardViewModel : BaseViewModel
 
     public void ChangeLabelSizeCapitalFlow(SizeChangedEventArgs e)
     {
-        LegendTextSizeCapitalFlow = Math.Min(Math.Max(e.NewSize.Width / 25, 11), 20);
+        LegendTextSizeCapitalFlow = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14),1);
+        FontSizeValueGains = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 18.3, 12), 14),1);
 
-        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 70, 4), 10));
-        var labelSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 25, 11), 18));
+        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 40, 4), 8));
+        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14),1);
 
         foreach (var series in SeriesCapFlow)
         {
@@ -233,11 +240,11 @@ public partial class DashboardViewModel : BaseViewModel
 
         if (YAxesCapitalFlow?.FirstOrDefault() is Axis yAxis)
         {
-            yAxis.TextSize = labelSize;
+            yAxis.TextSize = FontSizeAxis;
         }
         if (XAxesCapitalFlow?.FirstOrDefault() is Axis xAxis)
         {
-            xAxis.TextSize = labelSize;
+            xAxis.TextSize = FontSizeAxis;
         }
        
 

@@ -15,8 +15,8 @@ public partial class Transaction : BaseModel
         Mutations = new Collection<Mutation>();
         Details = new TransactionDetails
         {
-            FeeCoinSymbol = "ETH",
-            FeeCoinName = "Ethereum"
+            //FeeCoinSymbol = "ETH",
+            //FeeCoinName = "Ethereum"
         };
     }
 
@@ -50,6 +50,25 @@ public partial class Transaction : BaseModel
             var muts = new List<Mutation>(Mutations
                 .OrderByDescending(d => d.Direction)
                 .OrderBy(t => t.Type));
+
+
+            var feeMutationExist = muts.Any(x => x.Type == TransactionKind.Fee);
+            
+            if (!feeMutationExist)
+            {
+                // if there is no Fee Mutation, then set it to the CoinFrom
+                var mutationOut = muts.FirstOrDefault(x => x.Direction == MutationDirection.Out);
+                if (mutationOut is not null)
+                {
+                    Details = new TransactionDetailsBuilder(Details)
+                            .OfTransactionType(transactionType)
+                            .FeeCoinSymbol(mutationOut.Asset.Coin.Symbol)
+                            .FeeCoinName(mutationOut.Asset.Coin.Name)
+                            .FeeQty(0)
+                            .Build();
+                }
+            }
+
             foreach (var mutation in muts)
             {
                 switch (mutation.Type)
@@ -99,7 +118,7 @@ public partial class Transaction : BaseModel
                                         .FromPrice(mutation.Price)
                                         .FromValue(mutation.Qty * mutation.Price)
                                         .FromAccount(mutation.Asset.Account.Name)
-                                        .Direction(RequestedAsset != null && RequestedAsset.Account.Name == mutation.Asset.Account.Name ? MutationDirection.Out : MutationDirection.In)
+                                        //.Direction(RequestedAsset != null && RequestedAsset.Account.Name == mutation.Asset.Account.Name ? MutationDirection.Out : MutationDirection.In)
                                         .Build();
                                 }
                                 else //IN
@@ -109,10 +128,12 @@ public partial class Transaction : BaseModel
                                         .ToAccount(mutation.Asset.Account.Name)
                                         .Build();
                                 }
+
+                                Details.TransactionDirection = RequestedAsset != null && RequestedAsset.Account.Id == mutation.Asset.Account.Id ? mutation.Direction : Details.TransactionDirection;
                             }
                             else if (mutation.Direction == MutationDirection.In) // transaction (sell, buy, convert) combined with transfer 
                             {
-                                //both 'passes' (IN and OUT) have same paramaters, so to prevent a second pass only do this on the OUT
+                                //both 'passes' (IN and OUT) have same paramaters, so to prevent a second pass only do this on the IN
                                 Details = new TransactionDetailsBuilder(Details)
                                         .OfTransactionType(transactionType)
                                         .ToCoinSymbol(mutation.Asset.Coin.Symbol)
@@ -122,6 +143,7 @@ public partial class Transaction : BaseModel
                                         .ToPrice(mutation.Price)
                                         .ToValue(mutation.Qty * mutation.Price)
                                         .ToAccount(mutation.Asset.Account.Name)
+                                        .Direction(RequestedAsset != null && RequestedAsset.Account.Id == mutation.Asset.Account.Id ? mutation.Direction : Details.TransactionDirection)
                                         .Build();
                             }
                             break;
@@ -130,6 +152,7 @@ public partial class Transaction : BaseModel
                     case TransactionKind.Buy:
                     case TransactionKind.Sell:
                         {
+
                             if (mutation.Direction == MutationDirection.In)
                             {
                                 Details = new TransactionDetailsBuilder(Details)
@@ -141,9 +164,6 @@ public partial class Transaction : BaseModel
                                         .ToPrice(mutation.Price)
                                         .ToValue(mutation.Qty * mutation.Price)
                                         .ToAccount(mutation.Asset.Account.Name)
-                                        .Direction((RequestedAsset != null && (RequestedAsset.Coin.Symbol == mutation.Asset.Coin.Symbol && RequestedAsset.Coin.Name == mutation.Asset.Coin.Name)) 
-                                            ? MutationDirection.In 
-                                            : MutationDirection.Out)
                                         .Build();
                             }
                             else
@@ -159,6 +179,7 @@ public partial class Transaction : BaseModel
                                         .FromAccount(mutation.Asset.Account.Name)
                                         .Build();
                             }
+                            Details.TransactionDirection = RequestedAsset != null && RequestedAsset.Coin.Id == mutation.Asset.Coin.Id ? mutation.Direction : Details.TransactionDirection;
                             break;
                         }
                     case TransactionKind.Fee:

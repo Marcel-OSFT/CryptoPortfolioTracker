@@ -36,32 +36,16 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <muxc:InfoBar x:Name="NotificationInfoBar"
-                      Grid.Row="0"
-                      IsOpen="False"
-                      Margin="16"
-                      HorizontalAlignment="Right"
-                      VerticalAlignment="Top"
-                      Severity="Warning"
-                      Title="Exchange rate warning"
-                      Message=""
+        <muxc:InfoBar x:Name="NotificationInfoBar" Grid.Row="0"
+                      IsOpen="False" Margin="16" HorizontalAlignment="Right"
+                      VerticalAlignment="Top" Severity="Warning"
+                      Title="Exchange rate warning"  Message=""
                       Canvas.ZIndex="10" />
 
-        <NavigationView x:Name="navigationView"
-                Grid.Row="0"
-                IsSettingsVisible="{x:Bind IsSettingsVisible, Mode=OneWay}"
-
-                IsBackButtonVisible="Collapsed"
-                SelectionChanged="NavigationView_SelectionChanged"
-                PaneDisplayMode="Auto"  
-
-                ExpandedModeThresholdWidth="900"
-                CompactModeThresholdWidth="1"
-
-                SelectionFollowsFocus="Disabled"
-                OpenPaneLength="210"
-
-                IsTabStop="False">
+        <NavigationView x:Name="navigationView"  Grid.Row="0"  IsSettingsVisible="{x:Bind IsSettingsVisible, Mode=OneWay}"  
+                        PaneClosed="NavigationView_PaneClosed" PaneOpened="NavigationView_PaneOpened" SizeChanged="NavigationView_SizeChanged"
+                IsBackButtonVisible="Collapsed" SelectionChanged="NavigationView_SelectionChanged"  PaneDisplayMode="Auto"  ExpandedModeThresholdWidth="900"
+                CompactModeThresholdWidth="1" SelectionFollowsFocus="Disabled" OpenPaneLength="210" IsTabStop="False">
             
             <NavigationView.MenuItems>
 
@@ -72,7 +56,6 @@
                 </NavigationViewItem>
 
                 <NavigationViewItemSeparator  Margin="0,5,0,5"/>
-
 
                 <NavigationViewItem x:Name="AssetsView" l:Uids.Uid="Navigation_Assets" Tag="AssetsView" Style="{StaticResource MainNavItemStyle}">
                     <NavigationViewItem.Icon>
@@ -123,7 +106,7 @@
             
             <NavigationView.FooterMenuItems >
 
-                <NavigationViewItem l:Uids.Uid="Navigation_About" Tag="About" Style="{StaticResource FooterNavItemStyle}" >
+                <NavigationViewItem l:Uids.Uid="Navigation_About" Tag="About" Style="{StaticResource FooterNavItemStyle}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEA1F;" FontSize="15"/>
                     </NavigationViewItem.Icon>
@@ -152,29 +135,42 @@
             <Frame x:Name="contentFrame" Margin="0"/>
         </NavigationView>
 
-        <Border Grid.Row="1"
-                BorderThickness="0,1,0,0"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Margin="16,2,16,2"
-                        Spacing="10">
-                <TextBlock Text="{x:Bind PriceUpdateStatusText, Mode=OneWay}"
-                           FontSize="10"
-                           Foreground="Orange"
-                           Opacity="0.9"/>
-                <Ellipse Width="8"
-                         Height="8"
-                         VerticalAlignment="Center"
-                         Fill="{x:Bind ExchangeRateStatusBrush, Mode=OneWay}"/>
-                <TextBlock Text="{x:Bind ExchangeRateText, Mode=OneWay}"
-                           FontSize="11"
-                           Opacity="0.8"/>
-                <TextBlock Text="{x:Bind ExchangeRateUpdatedText, Mode=OneWay}"
-                            FontSize="10"
-                            Opacity="0.7"/>
-            </StackPanel>
+        <!--StatusPanel at the bottom om the mainPage-->
+        <Border Grid.Row="1" >
+            <Grid x:Name="StatusGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="1" Grid.ColumnSpan="2"  BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <Grid>
+                        
+                        <!--Left side-->
+                        <StackPanel Grid.Column="1"  Orientation="Horizontal"   HorizontalAlignment="Left"   Margin="16,2,16,2"   Spacing="10">
+                            <TextBlock Text="{x:Bind MarketChartsUpdateStatusText, Mode=OneWay}"  FontSize="10"   Foreground="Orange"   Opacity="0.9"/>
+                            <Ellipse Width="8"  Height="8"  VerticalAlignment="Center"  Fill="{x:Bind MarketChartsStatusBrush, Mode=OneWay}"/>
+                            <TextBlock Text="{x:Bind MarketChartsText, Mode=OneWay}"  FontSize="11"  Opacity="0.8"/>
+                            <TextBlock Text="{x:Bind MarketChartsUpdatedText, Mode=OneWay}"  FontSize="10"   Opacity="0.7"/>
+                        </StackPanel>
+                        <!--Right side-->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"   HorizontalAlignment="Right"   Margin="16,2,16,2"   Spacing="10">
+                            <TextBlock Text="{x:Bind PriceUpdateStatusText, Mode=OneWay}"  FontSize="10"   Foreground="Orange"   Opacity="0.9"/>
+                            <Ellipse Width="8"  Height="8"  VerticalAlignment="Center"  Fill="{x:Bind ExchangeRateStatusBrush, Mode=OneWay}"/>
+                            <TextBlock Text="{x:Bind ExchangeRateText, Mode=OneWay}"  FontSize="11"  Opacity="0.8" 
+                                       Visibility="{x:Bind ExchangeRateVisibility, Mode=OneWay}"/>
+                            <TextBlock Text="{x:Bind ExchangeRateUpdatedText, Mode=OneWay}"  FontSize="10"   Opacity="0.7"
+                                       Visibility="{x:Bind ExchangeRateVisibility, Mode=OneWay}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+               
+               
+
+
+            </Grid>
+
         </Border>
 
     </Grid>

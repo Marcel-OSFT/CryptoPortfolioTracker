@@ -131,11 +131,25 @@ namespace CryptoPortfolioTracker.Services
                     return;
                 },
                 Left: async error => {
-                    if (await MigrateFolderStructureIfNeeded())
+                    if (!IsBlankInstall())
                     {
-                        Portfolios = GetPortfoliosFromFolders();
-                        await SavePortfoliosToJson();
+                        if (await MigrateFolderStructureIfNeeded())
+                        {
+                            Portfolios = GetPortfoliosFromFolders();
+                            await SavePortfoliosToJson();
+                        }
                     }
+                    else
+                    {
+                        var portfolio = new Portfolio
+                        {
+                            Name = "Default Portfolio",
+                            Signature = AppConstants.DefaultPortfolioGuid
+                        };
+
+                        await AddPortfolio(portfolio);
+                    }
+                    return;
                 });
         }
 
@@ -600,6 +614,23 @@ namespace CryptoPortfolioTracker.Services
             return alreadyMigrated;
         }
 
+        //private async Task SetupFolderStructure()
+        //{
+        //    var portfolio = new Portfolio
+        //    {
+        //        Name = "Default Portfolio",
+        //        Signature = AppConstants.DefaultPortfolioGuid
+        //    };
+            
+        //    await AddPortfolio(portfolio);
+            
+
+        //    return;
+        //}
+
+
+
+
         private static void RenameBackupFilesToRestorePoints(string newBackupPath)
         {
             var files = Directory.GetFiles(newBackupPath, $"*.{AppConstants.ExtentionBackup}");
@@ -634,8 +665,17 @@ namespace CryptoPortfolioTracker.Services
 
         private static bool IsBlankInstall()
         {
-            var dbFilePath = Path.Combine(AppConstants.AppDataPath, AppConstants.DbName);
-            return !Directory.Exists(AppConstants.PortfoliosPath) && !File.Exists(dbFilePath);
+            var folders = Directory.GetDirectories(AppConstants.AppDataPath);
+            var hasDatabase = File.Exists(Path.Combine(AppConstants.AppDataPath, "sqlCPT.db"));
+
+            return folders.Count() == 1 && folders[0].Contains("MarketCharts") && !hasDatabase;
+        }
+
+        private static bool hasFolderStructureVersionTwo()
+        {
+            var folders = Directory.GetDirectories(AppConstants.AppDataPath);
+
+            return folders.Count() >= 2 && folders.Where(x => x.Contains("Portfolios")) != null;
         }
 
         public static ObservableCollection<Backup> GetBackups(string portfolioSignature)

@@ -230,7 +230,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         try
         {
             coinList = await context.Coins
-                .AsNoTracking()
+                //.AsNoTracking()
                 .Where(x => (x.Name.Length <= 12 || (x.Name.Length > 12 && x.Name.Substring(x.Name.Length - 12) != "_pre-listing")) && x.Narrative != stablecoinNarrative)
                 .Include(x => x.PriceLevels)
                 .Include(x => x.Narrative)

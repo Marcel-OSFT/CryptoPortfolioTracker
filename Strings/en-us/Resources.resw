@@ -288,7 +288,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>The Accounts list gives you an overview of locations where you have your crypto assets in custody.</value>
   </data>
   <data name="Narratives_Explainer" xml:space="preserve">
-    <value>The Narratives view gives you an overview of your crypto assets in relation to their narrative. Go to the Library View to assign a Narrative to a coin that is already in the Library. When you add e new coin then a narrative can be assigned right away. The app comes with an initial Narrative List that can be modified. The Name and Description can be changed and also new Narratives can be added.</value>
+    <value>The Narratives view gives you an overview of your crypto assets in relation to their narrative. Go to the Library View to assign a Narrative to a coin that is already in the Library. When you add e new coin then a narrative can be assigned right away. The app comes with an initial Narrative List that can be modified. The Name and Description can be changed and also new Narratives can be added. Coins that you hold (or have held) in your portfolio are displayed under 'Narrative'.</value>
   </data>
   <data name="Accounts_Title" xml:space="preserve">
     <value>Accounts</value>
@@ -386,22 +386,22 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="TransactionType_Convert.ToolTipService.ToolTip" xml:space="preserve">
     <value>A Convert is a conversion from Coin_A to Coin_B (or Stablecoin A to Stablecoin B) and can be combined with a Transfer from accounts.</value>
   </data>
-  <data name="TransactionDialog_DatePicker.Header" xml:space="preserve">
+  <data name="TransactionDialog_DatePickerHeader.Text" xml:space="preserve">
     <value>Date</value>
   </data>
   <data name="TransactionType_Deposit.ToolTipService.ToolTip" xml:space="preserve">
     <value>A Deposit is a transaction where 'new' crypto flows into your portfolio. The source could be any fiat bank account, but will not be registered. Only the receiving Account is registered.</value>
   </data>
-  <data name="TransactionDialog_FeeCoin.Header" xml:space="preserve">
+  <data name="TransactionDialog_FeeCoinHeader.Text" xml:space="preserve">
     <value>Coin</value>
   </data>
-  <data name="TransactionDialog_FeeQty.Header" xml:space="preserve">
+  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
     <value>Fee</value>
   </data>
   <data name="TransactionDialog_FeeQty.PlaceholderText" xml:space="preserve">
     <value>Set fee</value>
   </data>
-  <data name="TransactionDialog_Note.Header" xml:space="preserve">
+  <data name="TransactionDialog_NoteHeader.Text" xml:space="preserve">
     <value>Note</value>
   </data>
   <data name="TransactionDialog_Note.PlaceholderText" xml:space="preserve">
@@ -410,7 +410,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="TransactionDialog_PriceB.PlaceholderText" xml:space="preserve">
     <value>calculated price...</value>
   </data>
-  <data name="TransactionDialog_PriceA.Header" xml:space="preserve">
+  <data name="TransactionDialog_PriceAHeader.Text" xml:space="preserve">
     <value>Price (USD)</value>
   </data>
   <data name="TransactionDialog_PriceA.PlaceholderText" xml:space="preserve">
@@ -419,7 +419,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="TransactionDialog_PrimaryButton" xml:space="preserve">
     <value>Accept Transaction</value>
   </data>
-  <data name="TransactionDialog_QtyB.Header" xml:space="preserve">
+  <data name="TransactionDialog_QtyBHeader.Text" xml:space="preserve">
     <value>Qty</value>
   </data>
   <data name="TransactionDialog_QtyB.PlaceholderText" xml:space="preserve">
@@ -431,7 +431,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="TransactionType_Sell.ToolTipService.ToolTip" xml:space="preserve">
     <value>A Sell is a conversion from a Non-StableCoin to a StableCoin and can be combined with a Transfer from accounts.</value>
   </data>
-  <data name="TransactionDialog_TimePicker.Header" xml:space="preserve">
+  <data name="TransactionDialog_TimePickerHeader.Text" xml:space="preserve">
     <value>Time</value>
   </data>
   <data name="TransactionDialog_Title_Add" xml:space="preserve">
@@ -464,7 +464,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="TransactionType_Withdraw.Content" xml:space="preserve">
     <value>Withdraw</value>
   </data>
-  <data name="TransactionDialog_PriceB.Header" xml:space="preserve">
+  <data name="TransactionDialog_PriceBHeader.Text" xml:space="preserve">
     <value>Price (USD)</value>
   </data>
   <data name="AccountDialog_DescriptionHeader.Text" xml:space="preserve">
@@ -746,6 +746,12 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="CoinDialog_SearchBox.MyPlaceholderText" xml:space="preserve">
     <value>Search by name, symbol or ID. Use multiple terms to narrow results (e.g. Tether, USDT)</value>
   </data>
+  <data name="AssetsLV_SearchBox.MyPlaceholderText" xml:space="preserve">
+    <value>Search...</value>
+  </data>
+  <data name="LibraryLV_SearchBox.MyPlaceholderText" xml:space="preserve">
+    <value>Search...</value>
+  </data>
   <data name="CoinDialog_SearchBox.ToolTipService.ToolTip" xml:space="preserve">
     <value>Search by name, symbol or ID. Use multiple terms to narrow results (e.g. Tether, USDT)</value>
   </data>
@@ -843,7 +849,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>Portfolio Value</value>
   </data>
   <data name="GraphicView_DateFormat" xml:space="preserve">
-    <value>MMMM dd, yyyy</value>
+    <value>MMM  dd, yyyy</value>
   </data>
   <data name="Navigation_About.Content" xml:space="preserve">
     <value>About</value>
@@ -1040,6 +1046,9 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   <data name="Dashboard_Title.Text" xml:space="preserve">
     <value>Dashboard</value>
   </data>
+  <data name="Dashboard_PieTitle.Text" xml:space="preserve">
+    <value>Distribution</value>
+  </data>
   <data name="Top5View.Text" xml:space="preserve">
     <value>Top 5 Winners &amp; Losers 24h</value>
   </data>
@@ -1080,16 +1089,16 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>net flow</value>
   </data>
   <data name="HeatMapView_NoTargets.Text" xml:space="preserve">
-    <value>Go to the 'Price Levels' view to set target levels.</value>
+    <value>No Data available. For 'Target'  go to the 'Price Levels' view to set target levels. Other data is depending on the Portfolio.</value>
   </data>
   <data name="PieChartView_Portfolio.Text" xml:space="preserve">
-    <value>Portfolio distribution</value>
+    <value>Portfolio</value>
   </data>
   <data name="PieChartView_Accounts.Text" xml:space="preserve">
-    <value>Accounts distribution</value>
+    <value>Accounts</value>
   </data>
   <data name="PieChartView_Narratives.Text" xml:space="preserve">
-    <value>Narratives distribution</value>
+    <value>Narratives</value>
   </data>
   <data name="AssetsLV_NetInvestment.Text" xml:space="preserve">
     <value>Net Investment</value>
@@ -1586,5 +1595,53 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   </data>
   <data name="AssetsLV_Warning.ToolTipService.ToolTip" xml:space="preserve">
     <value>This coin no longer receives updates. Because there is a transaction history, the coin remains visible.</value>
+  </data>
+  <data name="DescriptionDialog_NoAbout" xml:space="preserve">
+    <value>No description provided.</value>
+  </data>
+  <data name="TransactionDialog_From.Text" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="TransactionDialog_To.Text" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="TransactionDialog_QtyA_LimiterMsg" xml:space="preserve">
+    <value>Quantity adjusted to the available maximum</value>
+  </data>
+  <data name="TransactionDialog_FeeQty_LimiterMsg" xml:space="preserve">
+    <value>Fee quantity adjusted to the available maximum</value>
+  </data>
+  <data name="MainPage_Status_ExchangeRateUnavailable" xml:space="preserve">
+    <value>Exchange rate: unavailable</value>
+  </data>
+  <data name="MainPage_Status_Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="MainPage_Status_StateUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="MainPage_Status_StateReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="MainPage_Status_StateDisabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="MainPage_Status_StateQueued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="MainPage_Status_StateRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Assets_BlankInstall.Text" xml:space="preserve">
+    <value>Welcome to Crypto Portfolio Tracker
+
+Start with these steps:
+1. Open Accounts and add the accounts, exchanges, or wallets you use.
+2. Open Coin Library and add the coins you want to track.
+3. Open Assets and choose Add Transaction.
+4. Select the transaction type and enter the quantity, price, account, and optional fee.
+5. Save the transaction to update your asset balances and average costs.
+
+Go to Help and What's New  for more documentation about the Crypto Portfolio Tracker.</value>
   </data>
 </root>

@@ -1,7 +1,9 @@
 ﻿using LanguageExt;
 using LanguageExt.Common;
+using LiveChartsCore.Kernel;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.ObjectModel;
+using WinRT.CryptoPortfolioTrackerGenericHelpers;
 
 namespace CryptoPortfolioTracker.Services;
 
@@ -17,11 +19,14 @@ public interface IAccountService
     Task<bool> RemoveFromListAccounts(int accountId);
     Task<bool> AddToListAccounts(Account? newAccount);
     Task<ObservableCollection<Account>> UpdateListAccounts(Account? account);
-    Task<ObservableCollection<AssetAccount>> UpdateListAssetAccount(AssetAccount accountAffected);
+    Task UpdateListAssetAccount(Transaction transaction);
     void ClearAccountsByAssetList();
     AssetAccount GetAffectedAccount(Transaction transaction);
     bool DoesAccountNameExist(string name);
     void ClearAccountsList();
+    //Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(List<int> Ids);
+    Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(System.Collections.Generic.HashSet<int> Ids);
+    bool hasAtLeastOneAccount();
 }
 
 public partial class AccountService : ObservableObject, IAccountService
@@ -38,6 +43,19 @@ public partial class AccountService : ObservableObject, IAccountService
         {
             OnPropertyChanged(nameof(Context));
         };
+    }
+
+
+    public bool hasAtLeastOneAccount()
+    {
+        var context = Context;
+
+        if (context is not null)
+        {
+            return context.Accounts.Any();
+        }
+
+        return false;
     }
 
     public async Task<ObservableCollection<Account>> PopulateAccountsList()
@@ -98,7 +116,8 @@ public partial class AccountService : ObservableObject, IAccountService
     }
     public async Task<bool> AddToListAccounts(Account? newAccount)
     {
-        if (ListAccounts is null || !ListAccounts.Any() || newAccount is null) { return false; }
+        if (newAccount is null) { return false; }
+        if (ListAccounts is null ) { ListAccounts = new(); }
         try
         {
             ListAccounts.Add(newAccount);
@@ -111,7 +130,8 @@ public partial class AccountService : ObservableObject, IAccountService
     {
         ObservableCollection<Account> updated = new();
 
-        if (ListAccounts is null || !ListAccounts.Any() || account is null) { return updated; }
+        if (account is null) { return new(); }
+        if (ListAccounts is null) { ListAccounts = new(); }
         try
         {
             var context = Context;
@@ -133,26 +153,82 @@ public partial class AccountService : ObservableObject, IAccountService
 
         return updated;
     }
-    public async Task<ObservableCollection<AssetAccount>> UpdateListAssetAccount(AssetAccount accountAffected)
+    
+    public async Task UpdateListAssetAccount(Transaction transaction)
     {
-        ObservableCollection<AssetAccount> updated = new();
+        if (transaction == null) return;
+        if (ListAssetAccounts is null || !ListAssetAccounts.Any())
+        {
+            ListAssetAccounts = new();
+        }
 
-        if (ListAssetAccounts is null || !ListAssetAccounts.Any() || accountAffected == null) return updated;
+        (AssetAccount? toRemove, AssetAccount? toAdd, List<AssetAccount> toUpdate) = await ResolveAffectedAssetAccounts(transaction);
 
-        var result = await GetAccountByAsset(accountAffected.AssetId);
-        if (result.IsFaulted) return updated;
+        if (toRemove is not null)
+        {
+            var item = ListAssetAccounts.FirstOrDefault(x => x.AssetId == toRemove.AssetId);
+            if (item is not null)
+            {
+                ListAssetAccounts.Remove(toRemove);
+            }
+        }
+        if (toAdd is not null)
+        {
+            ListAssetAccounts.Add(toAdd);
+        }
+        if (toUpdate is not null && toUpdate.Any())
+        {
+            foreach (var assetAccount in toUpdate)
+            {
+                var item = ListAssetAccounts.SingleOrDefault(x => x.AssetId == assetAccount.AssetId);
+                var index = ListAssetAccounts.IndexOf(item);
+                if (index >= 0)
+                {
+                    ListAssetAccounts[index] = assetAccount;
+                }
+            }
+        }
 
-        var updatedAccount = result.IfFail(new AssetAccount());
-        if (updatedAccount == null || string.IsNullOrEmpty(updatedAccount.Name)) return updated;
-
-        var index = ListAssetAccounts.IndexOf(ListAssetAccounts.FirstOrDefault(a => a.Name == accountAffected.Name));
-        if (index == -1) return updated;
-
-        ListAssetAccounts[index] = updatedAccount;
-        updated.Add(updatedAccount);
-
-        return updated;
+        return;
     }
+
+    private async Task<(AssetAccount? Remove, AssetAccount? Add, List<AssetAccount> Update)> ResolveAffectedAssetAccounts(Transaction transaction)
+    {
+        //*** get required info
+        var affectedAssetAccountIds = transaction.Mutations
+            .Select(x => x.Asset.Id).ToHashSet();
+
+        var contextAssetAccounts = (await GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => new());
+        var contextAssetAccountIds = contextAssetAccounts.Select(x => x.AssetId).ToHashSet();
+
+
+        var existingAssetAccounts = ListAssetAccounts
+            .Where(x => affectedAssetAccountIds.Contains(x.AssetId))
+            .ToList();
+
+        var existingAssetAccountIds = existingAssetAccounts.Select(x => x.AssetId).ToHashSet();
+        
+        var contextIds = contextAssetAccounts.Select(x => x.AssetId).ToHashSet();
+        
+        //*** now we can determine Remove, Add and Update portions
+        var assetAccountToRemove = existingAssetAccounts.FirstOrDefault(x => !contextAssetAccountIds.Contains(x.AssetId));
+        var assetAccountToAdd = contextAssetAccounts.FirstOrDefault(x => !existingAssetAccountIds.Contains(x.AssetId));
+        
+        var assetAccountsToUpdate = new List<AssetAccount>();
+        foreach (var assetAccount in existingAssetAccounts.Where(x => contextAssetAccountIds.Contains(x.AssetId)))
+        {
+            var updatedResult = contextAssetAccounts.FirstOrDefault(x => x.AssetId == assetAccount.AssetId);
+            if (updatedResult is not null)
+            {
+                assetAccountsToUpdate.Add(updatedResult);
+            }
+        }
+
+        return (assetAccountToRemove, assetAccountToAdd, assetAccountsToUpdate);
+    }
+
+
+
     public async Task<Result<AssetAccount>> GetAccountByAsset(int assetId)
     {
         var context = Context;
@@ -179,8 +255,37 @@ public partial class AccountService : ObservableObject, IAccountService
             return new Result<AssetAccount>(ex);
         }
 
-        return assetAccount ?? new AssetAccount();
+        return new Result<AssetAccount>(assetAccount);
     }
+
+    public async Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(System.Collections.Generic.HashSet<int> Ids)
+    {
+        var context = Context;
+        if (Ids is null) { return new(); }
+        List<AssetAccount>? assetAccounts;
+
+        try
+        {
+            assetAccounts = await context.Assets
+                .AsNoTracking()
+                .Where(x => Ids.Contains(x.Id))
+                .Select(x => new AssetAccount
+                {
+                    Qty = x.Qty,
+                    Name = x.Account.Name,
+                    Symbol = x.Coin.Symbol,
+                    AssetId = x.Id
+                })
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            return new Result<List<AssetAccount>>(ex);
+        }
+
+        return new Result<List<AssetAccount>>(assetAccounts);
+    }
+
     public async Task<Result<bool>> CreateAccount(Account? newAccount)
     {
         var context = Context;

@@ -45,6 +45,20 @@
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStrokePressed" Color="#C99725" />
 
+            <!-- Toggle button -->
+            <SolidColorBrush x:Key="ToggleButtonBackground" Color="#EEBC3F" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#D9A82F" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#C99725" />
+
+
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#C99725" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#D9A82F" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#C99725" />
+
+
+
+
+
             <!-- Other app resources here -->
         </ResourceDictionary>
     </Application.Resources>

@@ -1,26 +1,27 @@
-﻿using System.Collections.ObjectModel;
-using System;
-using CommunityToolkit.Mvvm.ComponentModel;
-using LiveChartsCore;
-
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.WinUI;
-using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
-using LiveChartsCore.Defaults;
-using WinUI3Localizer;
-using System.Globalization;
-using CryptoPortfolioTracker.Services;
-using System.Diagnostics;
-using System.Threading.Tasks;
-using CryptoPortfolioTracker.Models;
-using Microsoft.UI.Xaml;
-using LiveChartsCore.Kernel.Sketches;
-using LiveChartsCore.SkiaSharpView.Drawing;
-using LiveChartsCore.Measure;
-using LiveChartsCore.SkiaSharpView.SKCharts;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CryptoPortfolioTracker.Helpers;
+using CryptoPortfolioTracker.Models;
+using CryptoPortfolioTracker.Services;
+using LiveChartsCore;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.Drawing;
+using LiveChartsCore.Kernel.Sketches;
+using LiveChartsCore.Measure;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Drawing;
+using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.SKCharts;
+using LiveChartsCore.SkiaSharpView.WinUI;
+using Microsoft.UI.Xaml;
+using SkiaSharp;
+using System;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
+using System.Reflection.Emit;
+using System.Threading.Tasks;
+using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
@@ -44,6 +45,12 @@ public partial class DashboardViewModel : BaseViewModel
         Color = SKColors.DarkGoldenrod,
         SKTypeface = SKTypeface.FromFamilyName("Times New Roman")
     };
+
+    //public DrawMarginFrame DrawMarginFrame => new DrawMarginFrame
+    //{
+    //    Fill = new SolidColorPaint(SKColors.AliceBlue),
+    //    Stroke = new SolidColorPaint(SKColors.Black, 3)
+    //};
 
     [ObservableProperty] public double legendTextSizeGraph = 12;
 
@@ -83,10 +90,20 @@ public partial class DashboardViewModel : BaseViewModel
                     SetSeriesGraph();
                 }
                 // re-set the labels because language settings might have changed
-                XAxesGraph[0].Labeler = value => value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci);
+                // XAxesGraph[0].Labeler = value => value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci);
+
+                XAxesGraph[0].Labeler = (value) =>
+                {
+                    //var date = new DateTime((long)value);
+
+                    return value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci);
+                   // return value.AsDate().Day == 15 ? value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci) : string.Empty;
+                };
+
                 YAxesGraph[0].Name = loc.GetLocalizedString("GraphicView_PortfolioSeriesTitle");
                 Logger.Information("Graph data populated");
                 currentGraphSignature = _graphService.GetSignature();
+                
             }
         }
         catch (Exception ex)
@@ -128,8 +145,9 @@ public partial class DashboardViewModel : BaseViewModel
                 LineSmoothness=0.2,
                 MiniatureShapeSize=2,
                 Values = valuesPortfolio,
+                DataPadding = new LvcPoint(0.1f, 0.1f),
                 GeometrySize = 0,
-                Stroke = new SolidColorPaint(SKColors.DarkGoldenrod) { StrokeThickness = 2 },
+                Stroke = new SolidColorPaint(SKColors.DarkGoldenrod) { StrokeThickness = 1 },
                 Name = loc.GetLocalizedString("GraphicView_PortfolioSeriesTitle"), //"Portfolio Value",
             },
             new ColumnSeries<DateTimePoint>
@@ -194,7 +212,8 @@ public partial class DashboardViewModel : BaseViewModel
                     SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
                 },
                 TextSize=12,
-                Padding = new LiveChartsCore.Drawing.Padding(0,0),
+                Padding = new LiveChartsCore.Drawing.Padding(10,10),
+                
             }
         };
     }
@@ -215,6 +234,7 @@ public partial class DashboardViewModel : BaseViewModel
                 NamePaint = CreateSolidColorPaint(SKColors.White),
                 LabelsPaint = CreateSolidColorPaint(SKColors.DarkGoldenrod),
                 Labeler = labelerYAxis,
+                SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
             }
         };
     }
@@ -231,10 +251,10 @@ public partial class DashboardViewModel : BaseViewModel
 
     public void ChangeLabelSizeGraph(SizeChangedEventArgs e)
     {
-        LegendTextSizeGraph = Math.Min(Math.Max(e.NewSize.Width / 25, 11), 20);
+        LegendTextSizeGraph = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 11), 14),1);
 
-        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 70, 4), 10));
-        var labelSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 25, 10), 18));
+        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 140, 4), 8));
+        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 10), 14),1);
 
         foreach (var series in SeriesGraph)
         {
@@ -243,11 +263,11 @@ public partial class DashboardViewModel : BaseViewModel
 
         if (YAxesGraph?.FirstOrDefault() is Axis yAxis)
         {
-            yAxis.TextSize = labelSize;
+            yAxis.TextSize = FontSizeAxis;
         }
         if (XAxesGraph?.FirstOrDefault() is Axis xAxis)
         {
-            xAxis.TextSize = labelSize;
+            xAxis.TextSize = FontSizeAxis;
         }
 
     }

@@ -19,6 +19,7 @@ namespace CryptoPortfolioTracker.Controls;
 public partial class AccountsListViewControl : UserControl
 {
     public readonly AccountsViewModel _viewModel;
+    private IAccountOrderViewModel? accountsViewModel;
     //private ScrollViewer gridViewScrollViewer;
     private readonly List<ScrollViewer> gridViewScrollViewers = new();
     //***********************************************//
@@ -31,6 +32,37 @@ public partial class AccountsListViewControl : UserControl
         _viewModel = AccountsViewModel.Current;
         DataContext = _viewModel;
     }
+
+    private void SubscribeToViewModel()
+    {
+        if (DataContext is IAccountOrderViewModel vm)
+        {
+            accountsViewModel = vm;
+            
+            vm.AccountOrderChanged += OnAccountOrderChanged;
+        }
+    }
+
+    private void OnAccountOrderChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (AccountsListView.SelectedItem is not null)
+                AccountsListView.ScrollIntoView(AccountsListView.SelectedItem, ScrollIntoViewAlignment.Leading);
+        });
+    }
+
+    private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (accountsViewModel is not null)
+            accountsViewModel.AccountOrderChanged -= OnAccountOrderChanged;
+
+        accountsViewModel = null;
+        SubscribeToViewModel();
+    }
+
+
+
 
     private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -45,13 +77,17 @@ public partial class AccountsListViewControl : UserControl
     {
         try
         {
-            if (listView?.DataContext is AccountsViewModel viewModel && viewModel.IsExtendedView)
+            if (accountsViewModel is AccountsViewModel vm)
             {
-                if (viewModel.SelectedAccount != null && listView.SelectedItem != viewModel.SelectedAccount)
+                if ( listView != null && vm != null && vm.IsExtendedView)
                 {
-                    listView.SelectedItem = viewModel.SelectedAccount;
+                    if (vm.SelectedAccount != null && listView.SelectedItem != vm.SelectedAccount)
+                    {
+                        listView.SelectedItem = vm.SelectedAccount;
+                    }
+                    listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
                 }
-                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+
             }
         }
         catch (Exception ex)
@@ -152,14 +188,23 @@ public partial class AccountsListViewControl : UserControl
 
     private async void IconGrid_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement)
+        if (e.ClickedItem is AccountDisplay account)
         {
-            var account = parentElement.Tag as AccountDisplay;
-            if (account != null)
-            {
-                await _viewModel.AccountItemClicked(account);
-            }
+            if (accountsViewModel is AccountsViewModel vm)
+            await vm.AccountItemClicked(account);
         }
+
+        //if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement)
+        //{
+        //    var account = parentElement.Tag as AccountDisplay;
+        //    if (account != null)
+        //    {
+        //        await _viewModel.AccountItemClicked(account);
+        //    }
+        //}
+
+
     }
+
 
 }

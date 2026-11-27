@@ -28,7 +28,6 @@ public partial class CoinLibraryViewModel : BaseViewModel
     public static CoinLibraryViewModel Current { get; private set; }
 
     public Settings AppSettings => _appSettings;
-    //private readonly List<Narrative> _narratives = new();
     public List<Narrative> Narratives { get; private set;  } = new();
 
     public List<string> SearchListGecko { get; private set; } = new();
@@ -38,12 +37,10 @@ public partial class CoinLibraryViewModel : BaseViewModel
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
 
     [ObservableProperty] public partial int? SelectedCoinId { get; set; }
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
 
     private Func<CoinDisplay, object> currentSortFunc = x => x.Rank;
     private SortingOrder currentSortingOrder = SortingOrder.Ascending;
-
-    //[ObservableProperty]
-    //private Portfolio currentPortfolio;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAddCoinDialogCommand))]
@@ -60,6 +57,8 @@ public partial class CoinLibraryViewModel : BaseViewModel
 
     [ObservableProperty]
     private string viewTitle = string.Empty;
+    private string standardStablecoinsApiId = "usd-coin, euro-coin, societe-generale-forge-eurcv, tether";
+
 
     public CoinLibraryViewModel(
         ILibraryService libraryService,
@@ -87,13 +86,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
         IsAllCoinDataRetrieved = false;
     }
 
-    //partial void OnCurrentPortfolioChanged(Portfolio? oldValue, Portfolio newValue)
-    //{
-    //    if (newValue != null)
-    //    {
-    //        PortfolioName = newValue.Name;
-    //    }
-    //}
+    
 
     public async Task ViewLoading()
     {
@@ -147,6 +140,13 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
 
         return searchList;
+    }
+
+
+    [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     [RelayCommand]
@@ -497,7 +497,12 @@ public partial class CoinLibraryViewModel : BaseViewModel
     private bool CanDeleteCoin(CoinDisplay coin)
     {
         var item = CoinsList.FirstOrDefault(x => x.Id == coin.Id);
-        return item != null ? item.IsAsset ? false : true : false;
+        if (item == null) { return false; }
+
+        // check if coin is one of the standard Stabelcoins
+        bool isStandard = standardStablecoinsApiId.Contains(item.ApiId);
+
+        return item.IsAsset || isStandard ? false : true;
     }
 
     [RelayCommand]
@@ -517,10 +522,8 @@ public partial class CoinLibraryViewModel : BaseViewModel
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(c => c.IsMissingFromSource)
-                    .ThenBy(currentSortFunc).ToList()
-            : list.OrderBy(c => c.IsMissingFromSource)
-                    .ThenByDescending(currentSortFunc).ToList();
+            ? list.OrderBy(currentSortFunc).ToList()
+            : list.OrderByDescending(currentSortFunc).ToList();
 
         CoinsList = new ObservableCollection<CoinDisplay>(sorted);
         CoinsCount = CoinsList.Count;
@@ -533,7 +536,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        ReplaceOrAddUpdatedItems(CoinsList, updated, x => x.Id);
+        await ReplaceOrAddUpdatedItems(CoinsList, updated, x => x.Id);
         CoinsCount = CoinsList.Count;
         
         if (selectedCoinId.HasValue)

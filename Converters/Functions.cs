@@ -33,10 +33,22 @@ public class Functions
     {
         return value is not null && value == true ? Visibility.Visible : Visibility.Collapsed;
     }
+    public static Visibility TrueToVisible(object value)
+    {
+        if (value is bool _val)
+        {
+            return  _val == true ? Visibility.Visible : Visibility.Collapsed;
+        }
+        return Visibility.Visible;
+    }
 
     public static Visibility FalseToVisible(bool value)
     {
         return value ? Visibility.Collapsed : Visibility.Visible;
+    }
+    public static ScrollBarVisibility TrueToHidden(bool value)
+    {
+        return value ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Visible;
     }
 
     public static bool InvertBool(bool value)
@@ -587,6 +599,13 @@ public class Functions
 
         return baseColor;
     }
+    public static string? PriceLevelToNote(ICollection<PriceLevelDisplay> priceLevels, PriceLevelType type)
+    {
+        var priceLevel = priceLevels.FirstOrDefault(x => x.Type == type);
+
+        return priceLevel != null ? priceLevel.Note : string.Empty;
+    }
+
     public static string FormatDistanceToLevelToString(ICollection<PriceLevelDisplay> value1, int index, string format)
     {
         if (index > value1.Count - 1) return "-";
@@ -698,10 +717,12 @@ public class Functions
     }
 
 
-    public static string FormatMaxQtyA(double value)
+    public static string FormatMaxQty(double value, string qtyType)
     {
         var loc = Localizer.Get();
         var _double = (double)value;
+
+        var header = qtyType == "QtyA" ? loc.GetLocalizedString("TransactionDialog_QtyHeader") : loc.GetLocalizedString("TransactionDialog_FeeQtyHeader");
 
         CultureInfo ci;
         if (_settings.NumberFormat.NumberDecimalSeparator == ",")
@@ -723,10 +744,9 @@ public class Functions
         }
 
         var finalString = " (max " + maxQty.Substring(0, length) + ")";
-        return _double >= 0
-            ? loc.GetLocalizedString("TransactionDialog_QtyHeader") + finalString
-            : loc.GetLocalizedString("TransactionDialog_QtyHeader");
+        return _double >= 0 ? header + finalString : header;
     }
+
     public static GridLength BoolToRowDef(bool value, string trueRowDef, string falseRowDef, XamlRoot root)
     {
         if (string.IsNullOrWhiteSpace(trueRowDef) || string.IsNullOrWhiteSpace(falseRowDef))

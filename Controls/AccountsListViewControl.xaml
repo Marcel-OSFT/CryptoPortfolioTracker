@@ -59,7 +59,7 @@
         <TextBlock x:Name="proxy2" Width="0" Height="0" Grid.Row="1" Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsExtendedView), Mode=OneWay}"/>
         <ListView x:Name="AccountsListView" Grid.Row="2" Grid.ColumnSpan="3" x:FieldModifier="public" ItemsSource="{Binding ListAccounts}" BorderBrush="Transparent" BorderThickness="1"
                   IsItemClickEnabled="True" SelectionMode="Single" SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}" SelectedValuePath="Id"  toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}"
-                  ui:ListViewExtensions.Command="{Binding AccountItemClickedCommand}" SizeChanged="ListView_SizeChanged"
+                  ui:ListViewExtensions.Command="{Binding AccountItemClickedCommand}" SizeChanged="ListView_SizeChanged" DataContextChanged="Control_DataContextChanged"
                   ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"
                   ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(_viewModel.IsExtendedView), Mode=OneWay}"
                   CanReorderItems="False" AllowDrop="false" Margin="0,0,0,0">
@@ -108,7 +108,7 @@
                                                 </GridView.ItemsPanel>
                                                 <GridView.ItemTemplate>
                                                     <DataTemplate x:Name="ImageOverlayTemplate" x:DataType="models:AssetDisplay">
-                                                        <Image Name="Image" HorizontalAlignment="Left" Height="20" Width="39" Source="{x:Bind converters:Functions.StringToImageSource(Coin.ImageUri), Mode=OneWay}"/>
+                                                        <Image Name="Image" HorizontalAlignment="Left" Height="20" Width="39" ToolTipService.ToolTip="{x:Bind Coin.Name}" Source="{x:Bind converters:Functions.StringToImageSource(Coin.ImageUri), Mode=OneWay}"/>
                                                     </DataTemplate>
                                                 </GridView.ItemTemplate>
                                             </GridView>

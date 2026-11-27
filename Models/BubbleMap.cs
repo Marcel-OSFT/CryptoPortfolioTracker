@@ -58,11 +58,12 @@ public sealed class BubbleMap
                 LabelsPaint = CreatePaint(SKColors.DarkGoldenrod, 12),
                 Padding = new LiveChartsCore.Drawing.Padding(1),
                 Labeler = value => $"{value:N0}",
-                SeparatorsPaint = new SolidColorPaint
-                {
-                    Color = SKColors.DarkGoldenrod,
-                    StrokeThickness = 1
-                }
+                SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
+                //SeparatorsPaint = new SolidColorPaint
+                //{
+                //    Color = SKColors.DarkGoldenrod,
+                //    StrokeThickness = 1
+                //}
             }
         ];
 

@@ -38,52 +38,91 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="65"/>
             <ColumnDefinition Width="0.18*"/>
-            <ColumnDefinition Width="0.18*"/>
+            <ColumnDefinition Width="0.20*"/>
             <ColumnDefinition Width="0.11*"/>
+            <ColumnDefinition Width="0.15*"/>
             <ColumnDefinition Width="0.18*"/>
-            <ColumnDefinition Width="0.18*"/>
-            <ColumnDefinition Width="0.18*"/>
-            <ColumnDefinition Width="60"/>
+            <ColumnDefinition Width="0.15*"/>
+            <ColumnDefinition Width="20"/>
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal">
-            <local:ColumnHeaderButton 
-                x:Name="NameHeader"
-                
-                l:Uids.Uid="AssetsLV_Name" 
-                IsEnabled="{x:Bind converters:Functions.InvertBool(IsAssetsExtendedView), Mode=OneWay}" 
-                Margin="0,0,0,5"
+        <!--<StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal"  BorderBrush="Beige" BorderThickness="1"    >-->
+            <Grid x:Name="FocusTarget"  Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" IsTabStop="True"  HorizontalAlignment="Stretch"   >
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60" />
+                    <ColumnDefinition Width="190" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="33" />
+                    <RowDefinition Height="1*" />
+                </Grid.RowDefinitions>
+
+                    <!-- Search Toggle -->
+                    <ToggleButton Grid.Column="0" Grid.Row="1"
+                        x:Name="SearchToggle"
+                          IsChecked="False"
+                        Width="25"
+                        Height="25"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="0"
+                        Padding="2"
+                        Visibility="Visible"
+                        Command="{Binding ToggleSearchCommand}"
+                        CommandParameter="{Binding RelativeSource={RelativeSource Self}, Path=IsChecked}"
+                        ToolTipService.ToolTip="Toggle Search">
+                        <FontIcon Glyph="&#xE721;" FontSize="18" />
+                            
+                    </ToggleButton>
+                    <local:AutoSuggestBoxWithValidation Grid.Column="0" Grid.Row="0"  Grid.ColumnSpan="2"
+                        x:Name="ASBox"
+                        l:Uids.Uid="AssetsLV_SearchBox" 
+                        ItemsSource="{x:Bind ListAssetNames, Mode=TwoWay}"
+                        MyText="{x:Bind CoinName, Mode=TwoWay}"
+                        SuggestionChosen="AutoSuggestBox_SuggestionChosen" 
+                        SuggestionChosenOnEnter="AutoSuggestBox_SuggestionChosenOnEnter" 
+                        Visibility="{Binding SearchBoxVisibility, Mode=TwoWay}"
+                        AnimateBorder="False" 
+                        HorizontalAlignment="Stretch" IsTabStop="False" VerticalAlignment="Top" />
+
+
+            <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="stretch" >
+                <local:ColumnHeaderButton 
+                        x:Name="NameHeader"
+                        l:Uids.Uid="AssetsLV_Name" 
+                        IsEnabled="{x:Bind converters:Functions.InvertBool(IsAssetsExtendedView), Mode=OneWay}" 
+                        Margin="0,0,0,5"
+                        FontSize="12"
+                        FontStyle="Italic"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Left"
+                        PointerHoverColor="Goldenrod"
+                        Group="{Binding SortGroup}"
+                        Command="{Binding SortOnNameCommand}"
+                        CommandParameter="{Binding Path=SortingOrder, RelativeSource={RelativeSource Self}}" />
+
+                <CheckBox 
+                        x:Name="HideZeroBalances"
+                        l:Uids.Uid="AssetsLV_HideZeroBalances" x:FieldModifier="public" FontSize="12" FontStyle="Normal" 
+                        Margin="25,0,0,0" VerticalAlignment="Bottom" VerticalContentAlignment="Stretch" HorizontalAlignment="Right"
+                        IsChecked="{Binding IsHidingZeroBalances, Mode=TwoWay}" 
+                        Command="{Binding HideZeroBalancesCommand}" 
+                        CommandParameter="{Binding Path=IsChecked, RelativeSource={RelativeSource Self}}"/>
+                </StackPanel>
+            </Grid>
+        <!--</StackPanel>-->
+
+
+            <local:ColumnHeaderButton Grid.Row="0" Grid.Column="2" 
+                l:Uids.Uid="AssetsLV_Quantity" 
+                IsEnabled="False" 
+                Margin="60,0,0,5"
                 FontSize="12"
                 FontStyle="Italic"
                 VerticalAlignment="Bottom"
-                HorizontalTextAlignment="Left"
-                PointerHoverColor="Goldenrod"
-                Group="{Binding SortGroup}"
-                Command="{Binding SortOnNameCommand}"
-                CommandParameter="{Binding Path=SortingOrder, RelativeSource={RelativeSource Self}}"
-                />
+                HorizontalTextAlignment="Right"  />
 
-            <CheckBox 
-                x:Name="HideZeroBalances"
-                l:Uids.Uid="AssetsLV_HideZeroBalances" x:FieldModifier="public" FontSize="12" FontStyle="Normal" 
-                Margin="15,0,0,0" VerticalAlignment="Bottom" VerticalContentAlignment="Center"
-                IsChecked="{Binding IsHidingZeroBalances, Mode=TwoWay}" 
-                Command="{Binding HideZeroBalancesCommand}" 
-                CommandParameter="{Binding Path=IsChecked, RelativeSource={RelativeSource Self}}"/>
-        </StackPanel>
-       
-
-        <local:ColumnHeaderButton Grid.Row="0" Grid.Column="2"
-            l:Uids.Uid="AssetsLV_Quantity" 
-            IsEnabled="False" 
-            Margin="0,0,0,5"
-            FontSize="12"
-            FontStyle="Italic"
-            VerticalAlignment="Bottom"
-            HorizontalTextAlignment="Right"
-            />  
-
-        <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,5">
+        <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,5" VerticalAlignment="Bottom"     >
             <local:ColumnHeaderButton 
                 x:Name="Change24HrHeader"
                 l:Uids.Uid="AssetsLV_24Hour" 
@@ -123,7 +162,7 @@
                 />
         </StackPanel>
 
-        <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,5" VerticalAlignment="Bottom">
+        <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,5" VerticalAlignment="Bottom"  >
 
             <local:ColumnHeaderButton
                 x:Name="MarketValueHeader"
@@ -150,7 +189,7 @@
                 HorizontalTextAlignment="Right"
                 />
         </StackPanel>
-        <StackPanel Grid.Row="0" Grid.Column="5" Margin="0,0,0,5" VerticalAlignment="Bottom">
+        <StackPanel Grid.Row="0" Grid.Column="5" Margin="0,0,0,5" VerticalAlignment="Bottom"  >
 
             <local:ColumnHeaderButton
                 x:Name="CostBaseHeader"
@@ -191,7 +230,7 @@
 
                 />
         </StackPanel>
-        <StackPanel Grid.Row="0" Grid.Column="6" Margin="0,0,0,5" VerticalAlignment="Bottom">
+        <StackPanel Grid.Row="0" Grid.Column="6" Margin="0,0,0,5" VerticalAlignment="Bottom"   >
 
             <local:ColumnHeaderButton
                 x:Name="PnlHeader"
@@ -242,19 +281,20 @@
         <Rectangle Fill="#eebc3f" Grid.Row="1" Grid.ColumnSpan="8" Height="2" Margin="5,0,8,0"/>
 
 
-        <ListView x:Name="AssetsListView" Grid.Row="2" Grid.ColumnSpan="8" x:FieldModifier="public" 
-                  ItemsSource="{Binding ListAssetTotals, Mode=TwoWay}" BorderBrush="Transparent" BorderThickness="1"                             
+        <ListView x:Name="AssetsListView" Grid.Row="2" Grid.ColumnSpan="8" x:FieldModifier="public"
+                  ItemsSource="{Binding ListAssetTotals, Mode=TwoWay}" BorderBrush="Transparent" BorderThickness="1"                        
                         IsItemClickEnabled="True" SelectionMode="Single" SelectedValue="{Binding SelectedAssetApiId, Mode=TwoWay}" SelectedValuePath="Coin.ApiId"
-                  toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}"
-                  ui:ListViewExtensions.Command="{Binding AssetItemClickedCommand}" SizeChanged="AssetsListView_SizeChanged" ItemClick="View_ItemClick"
-                        ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"
-                  ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(IsAssetsExtendedView), Mode=OneWay}"
-                        CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10" 
-                  SelectionChanged="AssetsListView_SelectionChanged" Loading="AssetsListView_Loading" Loaded="AssetsListView_Loaded" >
+                  ui:ListViewExtensions.Command="{Binding AssetItemClickedCommand}" SizeChanged="AssetsListView_SizeChanged" 
+                  toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" 
+                        ItemContainerStyle="{StaticResource HorizontalSwipe}" 
+                  ScrollViewer.VerticalScrollBarVisibility="{x:Bind converters:Functions.TrueToHidden(IsAssetsExtendedView), Mode=OneWay}"
+                  ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(IsAssetsExtendedView), Mode=OneWay}" 
+                        CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10" DataContextChanged="Control_DataContextChanged" >
+            <!--ItemClick="View_ItemClick"-->
 
             <ListView.ItemTemplate>
-            <DataTemplate x:DataType="models:AssetTotalsDisplay" >
-                <UserControl>
+            <DataTemplate x:DataType="models:AssetTotalsDisplay"  >
+             
                         <Grid Opacity="{x:Bind converters:Functions.TrueToOpacity(Coin.IsMissingFromSource, 0.6), Mode=OneWay}">
                         <SwipeControl x:Name="AssetsListHoverSwipeContainer" >
                             <Grid >
@@ -265,15 +305,17 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" MinWidth="42"/>
                                         <ColumnDefinition Width="0.18*"/>
-                                        <ColumnDefinition Width="0.18*"/>
+                                        <ColumnDefinition Width="0.20*"/>
                                         <ColumnDefinition Width="0.11*"/>
+                                        <ColumnDefinition Width="0.15*"/>
                                         <ColumnDefinition Width="0.18*"/>
-                                        <ColumnDefinition Width="0.18*"/>
-                                        <ColumnDefinition Width="0.18*"/>
-                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="0.15*"/>
+                                        <ColumnDefinition Width="20"/>
                                     </Grid.ColumnDefinitions>
+                                    <!--We need a proxy to 'see' elements outside the DataTemplate container and Bind with them-->
                                     <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed"/>
-                                    <Border Grid.Column="0" Margin="0,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch">
+                                    <TextBlock x:Name="proxy2" helpers:AncestorSource.AncestorType="local:ColumnHeaderButton" Visibility="Collapsed"/>
+                                    <Border Grid.Column="0" Margin="0,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch"  >
                                         <Image Stretch="UniformToFill" Margin="10,5,0,5">
                                             <Image.Source>
                                                     <BitmapImage DecodePixelHeight="32"
@@ -281,8 +323,8 @@
                                             </Image.Source>
                                         </Image>
                                     </Border>
- 
-                                    
+
+
                                     <Border Grid.Column="1" Margin="10,0,0,0"  VerticalAlignment="Center" >
                                         <RelativePanel >
                                             <TextBlock Name="txtName" Text="{Binding Coin.Name}" FontWeight="Bold"  FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" 
@@ -311,19 +353,15 @@
                                         </RelativePanel>
                                     </Border>
 
- 
-                                    
-                                    
-                                    
-                                    
-                                    <Border Grid.Column="2"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch">
+
+                                    <Border Grid.Column="2"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch"  >
                                        <RelativePanel HorizontalAlignment="Right">
                                                 <TextBlock Name="txtQty"  Text="{x:Bind converters:Functions.FormatQuantityToString(Qty,'{0:0.########}'), Mode=OneWay}" 
                                                 FontWeight="Normal" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" />
                                             <TextBlock Name="txtSymbol" Text="{Binding Coin.Symbol}" RelativePanel.RightOf="txtQty" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}" Margin="5,0,0,0"/>
                                         </RelativePanel>
                                     </Border>
-                                    <Border Grid.Column="3"  Margin="5,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch" >
+                                    <Border Grid.Column="3"  Margin="5,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"  >
                                         <RelativePanel HorizontalAlignment="Right">
                                             <TextBlock Name="txtChange24Hr" 
                                                 Text="{x:Bind converters:Functions.FormatPercentToString(Coin.Change24Hr,'{0:0.00} %'), Mode=OneWay}" 
@@ -335,7 +373,7 @@
                                                 Foreground="{x:Bind converters:Functions.DoubleToColour(Coin.Change1Month,''), Mode=OneWay}"/>
                                         </RelativePanel>
                                     </Border>
-                                    <Border Grid.Column="4"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch" >
+                                    <Border Grid.Column="4"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch"  >
                                         <RelativePanel HorizontalAlignment="Right">
                                             <TextBlock Name="txtMarketValue" 
                                                 Text="{x:Bind converters:Functions.FormatCurrencyToString(MarketValue,'{0:N0}'), Mode=OneWay}" 
@@ -345,7 +383,7 @@
                                                 RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtMarketValue" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" TextAlignment="Right"/>
                                         </RelativePanel>
                                     </Border>
-                                    <Border Grid.Column="5"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch" >
+                                    <Border Grid.Column="5"  Margin="5,0,0,0"  VerticalAlignment="Center" HorizontalAlignment="Stretch"   >
                                         <RelativePanel HorizontalAlignment="Right" >
                                             <TextBlock Name="txtCostBase"  
                                                 Text="{x:Bind converters:Functions.FormatCurrencyToString(CostBase,'{0:N0}'), Mode=OneWay}" 
@@ -356,15 +394,15 @@
                                             <TextBlock Name="txtNetInvestment" 
                                                 Text="{x:Bind converters:Functions.FormatCapitalFlowToString(NetInvestment,'{0:N0}'), Mode=OneWay}"
                                                 Foreground="{x:Bind converters:Functions.DoubleToColour(NetInvestment,'NetInvestment'), Mode=OneWay}"
-                                                Visibility="{x:Bind BtnNetInvestment.Visibility, Mode=OneWay}"
+                                                Visibility="{Binding DataContext.BtnNetInvestment, ElementName=proxy2}"
                                                 RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtAverageCostPrice" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" TextAlignment="Right"/>
                                         </RelativePanel>
                                     </Border>
-                                    <Border Grid.Column="6"  Margin="5,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"  >
+                                    <Border Grid.Column="6"  Margin="5,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"   >
                                         <RelativePanel HorizontalAlignment="Right">
                                             <TextBlock Name="txtProfitLoss" 
                                                 Text="{x:Bind converters:Functions.FormatCurrencyToString(ProfitLoss,'{0:N0}'), Mode=OneWay}"  
-                                                FontWeight="Normal" FontSize="{Binding DataContext.DataContext.FontLevel2, ElementName=proxy}"  RelativePanel.AlignRightWithPanel="True" TextAlignment="Right"/>
+                                                FontWeight="Normal" FontSize="{Binding DataContext.DataContext.FontLevel1, ElementName=proxy}"  RelativePanel.AlignRightWithPanel="True" TextAlignment="Right"/>
                                             <TextBlock Name="txtProfitLossPerc" 
                                                 Text="{x:Bind converters:Functions.FormatPercentToString(ProfitLossPerc,'{0:0.00} %'), Mode=OneWay}" 
                                                 RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtProfitLoss" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" TextAlignment="Right"
@@ -372,7 +410,7 @@
                                             <TextBlock Name="txtNettProfitLossPerc" 
                                                 Text="{x:Bind converters:Functions.FormatNetProfitLossPercToString(NetProfitLossPerc,'{0:0.00} %'), Mode=OneWay}" 
                                                 RelativePanel.AlignRightWithPanel="True" RelativePanel.Below="txtProfitLossPerc" FontSize="{Binding DataContext.DataContext.FontLevel3, ElementName=proxy}" TextAlignment="Right"
-                                                Visibility="{x:Bind BtnNetInvestment.Visibility, Mode=OneWay}"
+                                                Visibility="{Binding DataContext.BtnNetInvestment, ElementName=proxy2}"
                                                 Foreground="{x:Bind converters:Functions.DoubleToColour(NetProfitLossPerc,''), Mode=OneWay}"/>
                                         </RelativePanel>
                                     </Border>
@@ -380,7 +418,7 @@
                             </Grid>
                         </SwipeControl>
                     </Grid>
-                </UserControl>
+                
             </DataTemplate>
         </ListView.ItemTemplate>
     </ListView>

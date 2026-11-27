@@ -257,40 +257,37 @@
         </Style>
     </UserControl.Resources>
     
-    <Grid>
+    <Grid >
         <Grid.RowDefinitions>
-            <RowDefinition Height="auto"/>
+            <RowDefinition Height="40"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <RelativePanel Grid.Row="0">
             <TextBlock  x:Name="txtTitle"
                 Text="{Binding HeatMapTitle}"
-                FontSize="16" 
-                Margin="0,10,10,0" 
+                FontSize="14" 
+                Margin="0,0,10,0" 
                 RelativePanel.AlignLeftWithPanel="True" RelativePanel.AlignTopWithPanel="True"/>
 
             <helpers:CustomBtn  HorizontalAlignment="Right" VerticalAlignment="Top" RelativePanel.RightOf="txtTitle" RelativePanel.AlignBottomWith="txtTitle"
                 Style="{StaticResource MK_ButtonStyle}" BorderThickness="0" Width="30" Padding="2,2,2,2" Margin="0,0,10,0"
-                Command="{Binding ToggleFullScreenModeCommand}" Background="Transparent">
-                <helpers:CustomBtn.CommandParameter>
-                    <enums:FullScreenMode>HeatMap</enums:FullScreenMode>
-                </helpers:CustomBtn.CommandParameter>
-                <FontIcon Glyph="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontWeight="Normal" Width="20"/>
+                Background="Transparent" Click="ToggleButton_Click" >
+                <FontIcon Glyph="{Binding Glyph}" FontFamily="Segoe Fluent Icons" FontWeight="Normal" Width="20" FontSize="14"/>
             </helpers:CustomBtn>
 
-            <StackPanel Grid.Row="0" RelativePanel.AlignRightWithPanel="True" Orientation="Horizontal" Margin="0,20,0,0" >
-                <RadioButtons l:Uids.Uid="HeatMap_Type" x:Name="rbtHeatMap" TabIndex="0" Style="{StaticResource MK_RButtonsStyle}"
-                              FontWeight="SemiBold" SelectionChanged="HeatMapType_SelectionChanged" MaxColumns="2" Margin="0,10,0,0" SelectedIndex="{Binding SelectedHeatMapIndex, Mode=TwoWay}">
-                    <RadioButton l:Uids.Uid="HeatMapType_Target" Style="{StaticResource CustomRadioButtonStyle}"/>
-                    <RadioButton Content="{Binding RsiRbContent}" Style="{StaticResource CustomRadioButtonStyle}"/>
-                    <RadioButton Content="{Binding MaRbContent}" Style="{StaticResource CustomRadioButtonStyle}"/>
-                    <RadioButton Content="{Binding BreakEvenRbContent}" Style="{StaticResource CustomRadioButtonStyle}"/>
+            <StackPanel Grid.Row="0" RelativePanel.AlignRightWithPanel="True" Orientation="Horizontal" Margin="0,0,0,0" >
+                <RadioButtons l:Uids.Uid="HeatMap_Type" x:Name="rbtHeatMap" TabIndex="0" Style="{StaticResource MK_RButtonsStyle}" 
+                              FontWeight="SemiBold" SelectionChanged="HeatMapType_SelectionChanged" MaxColumns="4" Margin="0,10,0,0" SelectedIndex="{Binding SelectedHeatMapIndex, Mode=TwoWay}">
+                    <RadioButton l:Uids.Uid="HeatMapType_Target" Style="{StaticResource CustomRadioButtonStyle}" FontSize="10"/>
+                    <RadioButton Content="{Binding RsiRbContent}" Style="{StaticResource CustomRadioButtonStyle}" FontSize="10" />
+                    <RadioButton Content="{Binding MaRbContent}" Style="{StaticResource CustomRadioButtonStyle}" FontSize="10"/>
+                    <RadioButton Content="{Binding BreakEvenRbContent}" Style="{StaticResource CustomRadioButtonStyle}" FontSize="10"/>
                 </RadioButtons>
             </StackPanel>
 
 
         </RelativePanel>
-        <TextBlock Grid.Row="1" l:Uids.Uid="HeatMapView_NoTargets" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center"
+        <TextBlock Grid.Row="1" l:Uids.Uid="HeatMapView_NoTargets" Margin="30,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Center"
                    TextWrapping="Wrap" Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.HasTargets), Mode=OneWay}"/>
 
         <lvc:CartesianChart
@@ -301,8 +298,8 @@
             YAxes="{Binding YAxesHeatMap}"
             XAxes="{Binding XAxesHeatMap}"
             Sections="{Binding SectionsHeatMap}"
-            TooltipTextSize="12"
-            Margin="0,10,10,0">
+            TooltipTextSize="11"
+            Margin="0,0,0,0">
         </lvc:CartesianChart>
 
     </Grid>
