@@ -31,11 +31,12 @@ public interface IAccountOrderViewModel
 public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, IAccountOrderViewModel
 {
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static AccountsViewModel Current;
+    public static AccountsViewModel Current { get; private set; }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
-    public IAccountService _accountService {  get; private set; }
-    public IAssetService _assetService { get; private set; }
+    private readonly IAccountService _accountService;
+    private readonly IAssetService _assetService;
+    private readonly IAppState _appState;
 
     public event EventHandler? AccountOrderChanged;
     protected void RaiseAccountOrderChanged()
@@ -43,7 +44,6 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         AccountOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private readonly IAppState _appState;
 
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
@@ -51,15 +51,12 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     
     private SortingOrder currentSortingOrder;
     private Func<AssetTotalsDisplay, object> currentSortFunc;
-
-
-    [ObservableProperty] private string sortGroup;
-    
+    [ObservableProperty] public partial string SortGroup { get; set; }
     public AccountDisplay? SelectedAccount { get; set; } = null;
 
-    [ObservableProperty] private string glyphPrivacy = "\uE890";
+    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
-    [ObservableProperty] private bool isPrivacyMode;
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
 
     partial void OnIsPrivacyModeChanged(bool value)
     {
@@ -72,9 +69,6 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     }
 
     [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
-
-
-
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAccountDialogToAddCommand))]
@@ -230,11 +224,11 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
 
         if (currentSortingOrder == SortingOrder.Ascending)
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderBy(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
         }
         else
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderByDescending(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
         }
 
     }
@@ -367,7 +361,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     private bool CanDeleteAccount(AccountDisplay account)
     {
         var item = ListAccounts.FirstOrDefault(x => x.Id == account.Id);
-        return item != null ? item.IsHoldingAsset ? false : true : false;
+        return item != null && (!item.IsHoldingAsset);
     }
 
     [RelayCommand]
@@ -430,7 +424,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        ListAccounts = new ObservableCollection<AccountDisplay>(list);
+        ListAccounts = [with(list)];
         AccountsCount = ListAccounts.Count;
     }
 
@@ -482,10 +476,10 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
+            ? [.. list.OrderBy(currentSortFunc)]
             : list.OrderByDescending(currentSortFunc).ToList();
 
-        ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(sorted);
+        ListAssetTotals = [with(sorted)];
     }
 
     private async Task RefreshAssetTotalsList()
@@ -516,7 +510,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         }
         var copy = new List<AssetTotalsDisplay>(ListAssetTotals);
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? copy.OrderBy(currentSortFunc).ToList()
+            ? [.. copy.OrderBy(currentSortFunc)]
             : copy.OrderByDescending(currentSortFunc).ToList();
 
         await CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id, IsExtendedView);
@@ -534,10 +528,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         {
             // Find the corresponding item in the existing collection and update its properties
             var existingItem = ListAccounts?.FirstOrDefault(x => x.Id == item.Id);
-            if (existingItem != null)
-            {
-                existingItem.TotalValue = item.TotalValue;
-            }
+            existingItem?.TotalValue = item.TotalValue;
         }
     }
 

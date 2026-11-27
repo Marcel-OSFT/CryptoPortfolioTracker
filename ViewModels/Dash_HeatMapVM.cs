@@ -18,40 +18,43 @@ namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class DashboardViewModel : BaseViewModel
 {
-    private ObservableCollection<HeatMapPoint> HeatMapPoints = new();
+    private ObservableCollection<HeatMapPoint> HeatMapPoints = [];
 
     private double bubbleSizeMax = 100;
     private double bubbleSizeMin = 1;
     private const double BreakEvenMinimum = -1050;
 
-    [ObservableProperty] public int selectedHeatMapIndex = -1;
-    [ObservableProperty] public string maRbContent = string.Empty;
-    [ObservableProperty] public string rsiRbContent = string.Empty;
-    [ObservableProperty] public string breakEvenRbContent = string.Empty;
-    
+    [ObservableProperty] public partial int SelectedHeatMapIndex { get; set; } = -1;
+
+    [ObservableProperty] public partial string MaRbContent { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string RsiRbContent { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string BreakEvenRbContent { get; set; } = string.Empty;
+
     async partial void OnSelectedHeatMapIndexChanged(int oldValue, int newValue)
     {
         if (newValue == -1) return;
         await ChangeHeatMapType(newValue);
     }
 
-    [ObservableProperty] string heatMapTitle = string.Empty;
+    [ObservableProperty] public partial string HeatMapTitle { get; set; } = string.Empty;
 
-    [ObservableProperty] bool hasTargets = false;
-    [ObservableProperty] public RectangularSection[] sectionsHeatMap;
+    [ObservableProperty] public partial bool HasTargets { get; set; } = false;
 
-    [ObservableProperty] public ObservableCollection<ISeries> seriesHeatMap = new();
-    [ObservableProperty] public Axis[] yAxesHeatMap;
+    [ObservableProperty] public partial RectangularSection[] SectionsHeatMap { get; set; }
 
-    [ObservableProperty]
-    public Axis[] xAxesHeatMap = new Axis[]
-    {
+    [ObservableProperty] public partial ObservableCollection<ISeries> SeriesHeatMap { get; set; } = new();
+
+    [ObservableProperty] public partial Axis[] YAxesHeatMap { get; set; }
+
+    [ObservableProperty] public partial Axis[] XAxesHeatMap { get; set; } =
+    [
         new Axis
         {
             Labeler = value => string.Empty,
         }
-    };
-
+    ];
     public BubbleMap TargetBubbleMap { get; } = new(
         0,
         BubbleMapType.Target,
@@ -125,7 +128,7 @@ public partial class DashboardViewModel : BaseViewModel
             BreakEvenRbContent = $"Break-even";
             SelectedHeatMapIndex = AppSettings.HeatMapIndex;
             //await _dashboardService.EvaluatePriceLevels();
-            await SetSeriesHeatMap(SelectedHeatMapIndex);
+            await SetSeriesHeatMap();
         }
         catch (Exception )
         {
@@ -136,31 +139,32 @@ public partial class DashboardViewModel : BaseViewModel
     {
         BubbleMap bubbleMap = ActiveBubbleMap;
 
-        SetMinMaxY(bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints);
+        //SetMinMaxY(bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints);
+        SetMinMaxY(bubbleMap, out _);
         //SetMinMaxY(bubbleMap);
 
-        HeatMapPoints = new ObservableCollection<HeatMapPoint>(await _priceLevelService.GetHeatMapPoints(bubbleMap));
+        HeatMapPoints = [with(await _priceLevelService.GetHeatMapPoints(bubbleMap))];
        
         SeriesHeatMap[0].Values = HeatMapPoints;
         //SeriesHeatMap[1].Values = dummyPoints;
 
     }
 
-    private async Task SetSeriesHeatMap(int selectedHeatMapIndex)
+    private async Task SetSeriesHeatMap()
     {
         var loc = Localizer.Get();
         BubbleMap bubbleMap = ActiveBubbleMap;
 
         SolidColorPaint labelColor = AppSettings.AppTheme == ElementTheme.Dark ? new SolidColorPaint(SKColors.White) : new SolidColorPaint(SKColors.Black);
 
-        HeatMapPoints = new ObservableCollection<HeatMapPoint>(await _priceLevelService.GetHeatMapPoints(bubbleMap));
+        HeatMapPoints = [with(await _priceLevelService.GetHeatMapPoints(bubbleMap))];
 
         SetMinMaxY(bubbleMap, out ObservableCollection<HeatMapPoint> dummyPoints);
         
         HasTargets = HeatMapPoints.Count > 0;
 
-        SeriesHeatMap = new ObservableCollection<ISeries>
-        {
+        SeriesHeatMap =
+        [
            new ScatterSeries<HeatMapPoint>
             {
                 Values = HeatMapPoints,
@@ -185,7 +189,7 @@ public partial class DashboardViewModel : BaseViewModel
                 Fill = null,
             },
 
-        };
+        ];
 
         var serie = SeriesHeatMap.First() as ScatterSeries<HeatMapPoint>;
 
@@ -243,7 +247,7 @@ public partial class DashboardViewModel : BaseViewModel
 
             axis.MaxLimit = (Math.Floor(maxLimit / 10) + 1) * 10;
 
-            double[] separators = bubbleMap.Separators.ToArray();
+            double[] separators = [.. bubbleMap.Separators];
             separators[^1] = axis.MaxLimit.Value;
             axis.CustomSeparators = separators;
             //axis.SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 };
@@ -260,7 +264,7 @@ public partial class DashboardViewModel : BaseViewModel
 
             axis.MaxLimit = (Math.Floor(maxLimit / 10) + 1) * 10;
 
-            double[] separators = bubbleMap.Separators.ToArray();
+            double[] separators = [.. bubbleMap.Separators];
             separators[^1] = axis.MaxLimit.Value;
 
             HeatMapPoint? minYValuePoint = HeatMapPoints
@@ -316,7 +320,7 @@ public partial class DashboardViewModel : BaseViewModel
         SectionsHeatMap = bubbleMap.Sections;
         YAxesHeatMap = bubbleMap.YAxes;
 
-        await SetSeriesHeatMap(index);
+        await SetSeriesHeatMap();
     }
 
 

@@ -12,7 +12,7 @@ public partial class Asset : BaseModel
     {
         Coin = new Coin();
         Account = new Account();
-        Mutations = new List<Mutation>();
+        Mutations = [];
     }
 
     public int Id { get; set; }

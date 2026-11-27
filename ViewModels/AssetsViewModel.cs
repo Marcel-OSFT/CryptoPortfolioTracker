@@ -40,20 +40,11 @@ public interface IAssetOrderViewModel
 
 
 [ObservableRecipient]
-public sealed partial class AssetsViewModel : BaseViewModel, 
-                                                IRecipient<UpdatePricesMessage>, 
-                                                IRecipient<PortfolioConnectionChangedMessage>, 
-                                                IRecipient<CurrencyChangedMessage>,
-                                                IAssetOrderViewModel
+public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>, IRecipient<PortfolioConnectionChangedMessage>, IRecipient<CurrencyChangedMessage>, IAssetOrderViewModel
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static AssetsViewModel Current;
-
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-
-    public IAssetService _assetService {  get; private set; }
-    public ITransactionService _transactionService { get; private set; }
-    public IAccountService _accountService { get; private set; }
+    private readonly IAssetService _assetService;
+    private readonly ITransactionService _transactionService;
+    private readonly IAccountService _accountService;
 
     private readonly ICapitalFlowService _capitalFlowService;
     private readonly IAppState _appState;
@@ -73,17 +64,10 @@ public sealed partial class AssetsViewModel : BaseViewModel,
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowTransactionDialogToAddCommand))]
     public partial bool IsAssetsExtendedView { get; set; } = false;
-
-    public static List<CoinList>? coinListGecko;
-    private bool disposedValue;
-
     private SortingOrder currentSortingOrder;
     private Func<AssetTotalsDisplay, object> currentSortFunc;
-
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
-
     [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
-
     [ObservableProperty] public partial string ExplainerText { get; set; }
     [ObservableProperty] public partial string ViewTitle { get; set; }
 
@@ -100,8 +84,6 @@ public sealed partial class AssetsViewModel : BaseViewModel,
     [ObservableProperty] public partial double TotalPnlPerc { get; set; }
     [ObservableProperty] public partial long VisibleAssetsCount { get; set; }
     [ObservableProperty] public partial bool IsBlankInstall { get; set; }
-
-
     [ObservableProperty] public partial CapitalFlowData CapitalFlow { get; set; }
     [ObservableProperty] public partial ObservableCollection<AssetAccount>? ListAssetAccounts { get; set; } = new ObservableCollection<AssetAccount>();
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
@@ -135,7 +117,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
                             Settings settings) : base (settings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(AssetsViewModel).Name.PadRight(22));
-        Current = this;
+        //Current = this;
 
         messenger.Register<UpdatePricesMessage>(this);
         messenger.Register<PortfolioConnectionChangedMessage>(this);
@@ -336,11 +318,11 @@ public sealed partial class AssetsViewModel : BaseViewModel,
 
         if (currentSortingOrder == SortingOrder.Ascending)
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderBy(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
         }
         else
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderByDescending(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
         }
     }
 
@@ -445,7 +427,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
     }
     private bool CanShowTransactionDialogToAdd()
     {
-        return _accountService.hasAtLeastOneAccount() && !IsAssetsExtendedView;
+        return _accountService.HasAtLeastOneAccount() && !IsAssetsExtendedView;
     }
 
     [RelayCommand]
@@ -590,10 +572,10 @@ public sealed partial class AssetsViewModel : BaseViewModel,
                 .ToList();
        
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
+            ? [.. list.OrderBy(currentSortFunc)]
             : list.OrderByDescending(currentSortFunc).ToList();
 
-        ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(sorted);
+        ListAssetTotals = [with(sorted)];
         IsBlankInstall = ListAssetTotals.Count == 0;
     }
 
@@ -601,7 +583,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
     {
         var list = (await _accountService.PopulateAccountsByAssetList(coinId)).ToList();
 
-        ListAssetAccounts = new ObservableCollection<AssetAccount>(list);
+        ListAssetAccounts = [with(list)];
 
         SelectedAccountId = ListAssetAccounts.FirstOrDefault()?.AssetId;
         return ListAssetAccounts;
@@ -613,7 +595,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
                 .Select(ModelMapper.MapToDisplay)
                 .ToList();
 
-        ListAssetTransactions = new ObservableCollection<TransactionDisplay>(list);
+        ListAssetTransactions = [with(list)];
     }
 
     private async Task RefreshAssetTotalsList(SortingOrder currentSortingOrder, Func<AssetTotalsDisplay, object> currentSortFunc)
@@ -645,7 +627,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
 
         var copy = new List<AssetTotalsDisplay>(ListAssetTotals);
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? copy.OrderBy(currentSortFunc).ToList()
+            ? [.. copy.OrderBy(currentSortFunc)]
             : copy.OrderByDescending(currentSortFunc).ToList();
 
         await CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id, IsAssetsExtendedView);
@@ -769,7 +751,7 @@ public sealed partial class AssetsViewModel : BaseViewModel,
         var affectedAssetAccountIds = transaction.Mutations
             .Select(x => x.Asset.Id).ToHashSet();
 
-        var contextAssetAccounts = (await _accountService.GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => new());
+        var contextAssetAccounts = (await _accountService.GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => []);
         var contextAssetAccountIds = contextAssetAccounts.Select(x => x.AssetId).ToHashSet();
 
 

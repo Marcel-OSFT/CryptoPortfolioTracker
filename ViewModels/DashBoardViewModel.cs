@@ -27,17 +27,17 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
     private readonly IAppState _appState;
 
     public Portfolio? CurrentPortfolio => _appState.CurrentPortfolio;
-    public static DashboardViewModel? Current;
-    private static ILocalizer loc = Localizer.Get();
+    public static DashboardViewModel? Current { get; private set; }
+    private readonly static ILocalizer loc = Localizer.Get();
     public readonly IDashboardService _dashboardService;
     private readonly IGraphService _graphService;
     private readonly IPriceLevelService _priceLevelService;
     private readonly ICapitalFlowService _capitalFlowService;
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
-    [ObservableProperty] private string glyph = "\uEE47";
-    [ObservableProperty] private string glyphPrivacy = "\uE890";
+    [ObservableProperty] public partial string Glyph { get; set; } = "\uEE47";
 
+    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
     partial void OnToggleFsModeChanged(FullScreenMode value)
     {
@@ -46,7 +46,8 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
 
     private Func<double, string> labelerYAxis;
 
-    [ObservableProperty] private bool isPrivacyMode;
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
+
     private string currentGraphSignature;
 
     partial void OnIsPrivacyModeChanged(bool value)
@@ -57,7 +58,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         ApplyPrivacyModeToControls();
     }
 
-    [ObservableProperty] private FullScreenMode toggleFsMode = FullScreenMode.None;
+    [ObservableProperty] public partial FullScreenMode ToggleFsMode { get; set; } = FullScreenMode.None;
 
     public DashboardViewModel(IDashboardService dashboardService, 
                                 IGraphService graphService, 
@@ -152,12 +153,6 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
     public void ViewLoading()
     {
         IsPrivacyMode = AppSettings.AreValuesMasked;
-        
-    }
-
-    public void Terminate()
-    {
-       
     }
 
     private async Task UpdateDashboardAsync()
@@ -165,7 +160,6 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         await RefreshHeatMapPoints();
         await GetTop5();
         GetValueGains();
-        
     }
 
     [RelayCommand]
@@ -260,7 +254,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         {
             //SetCustomSeparatorsTarget();
             //await _dashboardService.EvaluatePriceLevels();
-            await SetSeriesHeatMap(SelectedHeatMapIndex);
+            await SetSeriesHeatMap();
         }
     }
 }

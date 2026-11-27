@@ -8,16 +8,14 @@ namespace CryptoPortfolioTracker.Controls;
 
 public partial class AssetTransactionsListViewControl : UserControl
 {
-    public readonly AssetsViewModel _viewModel;
-
     //***********************************************//
     //** All databound fields are in the viewModel**//
     //*********************************************//
     public AssetTransactionsListViewControl()
     {
         InitializeComponent();
-        _viewModel = AssetsViewModel.Current;
-        DataContext = _viewModel;
+        //_viewModel = AssetsViewModel.Current;
+        //DataContext = _viewModel;
     }
 
     private void ListViewItem_PointerEntered(object sender, PointerRoutedEventArgs e)

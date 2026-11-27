@@ -54,7 +54,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
     private Portfolio CurrentPortfolio => _appState.CurrentPortfolio;
 
-    private HeatMap heatMap;
+    private readonly HeatMap heatMap;
     private readonly IIndicatorService _indicatorService;
     private readonly IAssetService _assetService;
     [ObservableProperty] public partial ObservableCollection<Coin> ListCoins { get; set; } = new();
@@ -95,13 +95,13 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         var infinityValues = ListCoins.Where(x => double.IsInfinity((double)sortFunc(x))).ToList();
         var valueList = ListCoins.Where(x => !double.IsInfinity((double)sortFunc(x))).ToList();
 
-        ListCoins = new ObservableCollection<Coin>(SortedList(valueList, sortingOrder, sortFunc).Concat(infinityValues)); ;
+        ListCoins = [with(SortedList(valueList, sortingOrder, sortFunc).Concat(infinityValues))]; ;
     }
     public void SortListString(SortingOrder sortingOrder, Func<Coin, object> sortFunc)
     {
         if (ListCoins is null || !ListCoins.Any()) return;
         var list = ListCoins.ToList();
-        ListCoins = new ObservableCollection<Coin>(SortedList(list, sortingOrder, sortFunc));
+        ListCoins = [with(SortedList(list, sortingOrder, sortFunc))];
     }
 
 
@@ -116,7 +116,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         ListCoins = getResult.Match(
             list =>
             {
-                if (!list.Any()) return new();
+                if (!list.Any()) return [];
                 if (currentSortFunc(list.First()) is double)
                 {
                     //*** extract the Infinity values from the collection
@@ -124,14 +124,14 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
                     var infinityValues = list.Where(x => double.IsInfinity((double)currentSortFunc(x))).ToList();
                     var valuesList = list.Where(x => !double.IsInfinity((double)currentSortFunc(x))).ToList();
 
-                    return new ObservableCollection<Coin>(SortedList(valuesList, currentSortingOrder, currentSortFunc).Concat(infinityValues));
+                    return [with(SortedList(valuesList, currentSortingOrder, currentSortFunc).Concat(infinityValues))];
                 }
                 else
                 {
                     return new ObservableCollection<Coin>(SortedList(list, currentSortingOrder, currentSortFunc));
                 }
             },
-            err => new());
+            err => []);
         return ListCoins;
     }
 
@@ -150,7 +150,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
                     return new ObservableCollection<Coin>(valuesList.Concat(infinityValues));
                 },
-                err => new());
+                err => []);
 
         }
         catch (Exception ex)
@@ -164,11 +164,9 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
     {
         var updated = new ObservableCollection<Coin>();
 
-        if (ListCoins is null || !ListCoins.Any() || coin is null) { return new ObservableCollection<Coin>(); }
+        if (ListCoins is null || !ListCoins.Any() || coin is null) { return []; }
         try
         {
-            await UpdatePriceLevelEma(coin);
-            await EvaluatePriceLevelsAsync(coin);
 
             var context = Context;
 
@@ -179,13 +177,16 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
                 .Where(x => x.Id == coin.Id)
                 .SingleOrDefault();
 
+            await UpdatePriceLevelEma(updatedCoin);
+            await EvaluatePriceLevelsAsync(updatedCoin);
+            
             var index = ListCoins.IndexOf(coinToUpdate);
             ListCoins[index] = updatedCoin;
             updated.Add(updatedCoin);
         }
         catch (Exception ex) 
         { 
-            return new ObservableCollection<Coin>();
+            return [];
         }
 
         return updated;
@@ -209,10 +210,10 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
                 currentSortingOrder = sortingOrder;
             }
             sortedList = currentSortingOrder == SortingOrder.Ascending
-                ? new List<Coin>(list.OrderBy(currentSortFunc))
-                : new List<Coin>(list.OrderByDescending(currentSortFunc));
+                ? [.. list.OrderBy(currentSortFunc)]
+                : [.. list.OrderByDescending(currentSortFunc)];
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             //*** Log the exception and return the original list
             return list;
@@ -250,7 +251,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         {
             return new Result<List<Coin>>(ex);
         }
-        return coinList is not null ? coinList : new List<Coin>();
+        return coinList is not null ? coinList : [];
     }
 
     private async Task UpdatePriceLevelEma(Coin coin)
@@ -294,8 +295,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
             if ((level.Type == PriceLevelType.TakeProfit && newValue >= level.Value) ||
                 (level.Type == PriceLevelType.Buy && newValue <= level.Value) ||
-                (level.Type == PriceLevelType.Stop && newValue <= level.Value) ||
-                (level.Type == PriceLevelType.Ema && newValue <= level.Value))
+                (level.Type == PriceLevelType.Stop && newValue <= level.Value))
             {
                 level.Status = PriceLevelStatus.TaggedPrice;
                 continue;

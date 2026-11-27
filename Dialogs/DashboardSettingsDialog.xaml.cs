@@ -23,25 +23,18 @@ public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
     private readonly DashboardViewModel _viewModel;
     private readonly IMessenger _messenger;
     private readonly Settings _settings;
-    private DashboardSettingsSnapshot originalSettings; // to compare changes on unload
-    [ObservableProperty] bool isCardExpanded;
-    [ObservableProperty] bool isCardEnabled;
-
-    [ObservableProperty] private bool isScrollBarsExpanded;
+    private readonly DashboardSettingsSnapshot originalSettings; // to compare changes on unload
+    [ObservableProperty] public partial bool IsCardExpanded { get; set; }
+    [ObservableProperty] public partial bool IsCardEnabled { get; set; }
+    [ObservableProperty] public partial bool IsScrollBarsExpanded { get; set; }
     partial void OnIsScrollBarsExpandedChanged(bool value) => _viewModel.AppSettings.IsScrollBarsExpanded = value;
-    [ObservableProperty] private int closeToPerc;
+    [ObservableProperty] public partial int CloseToPerc { get; set; }
     partial void OnCloseToPercChanged(int value) => _viewModel.AppSettings.CloseToPerc = value;
-
-    //*** when below properties change then a DashboardSettingsChangedMessage will be sent on dialog unload
-    [ObservableProperty] private int withinRangePerc;
-
-    [ObservableProperty] private int maxPieCoins;
-    
-    [ObservableProperty] private int rsiPeriod;
-
-    [ObservableProperty] private int maPeriod;
-
-    [ObservableProperty] private int maTypeIndex;
+    [ObservableProperty] public partial int WithinRangePerc { get; set; }
+    [ObservableProperty] public partial int MaxPieCoins { get; set; }
+    [ObservableProperty] public partial int RsiPeriod { get; set; }
+    [ObservableProperty] public partial int MaPeriod { get; set; }
+    [ObservableProperty] public partial int MaTypeIndex { get; set; }
 
     public DashboardSettingsDialog(DashboardViewModel viewModel, IMessenger messenger, Settings settings)
     {
@@ -58,16 +51,13 @@ public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
         };
         InitializeComponent();
         DataContext = this;
-        isCardExpanded = true;
-        isCardEnabled = true;
+        IsCardExpanded = true;
+        IsCardEnabled = true;
         SetDialogTitleAndButtons();
         InitializeFields();
     }
     private void InitializeFields()
     {
-        var numberFormat = _viewModel.AppSettings.NumberFormat;
-        var appCulture = _viewModel.AppSettings.AppCultureLanguage;
-
         WithinRangePerc = _viewModel.AppSettings.WithinRangePerc;
         CloseToPerc = _viewModel.AppSettings.CloseToPerc;
         MaxPieCoins = _viewModel.AppSettings.MaxPieCoins;
@@ -83,7 +73,7 @@ public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
         };
     }
 
-    private string GetMaTypeByIndex(int index)
+    private static string GetMaTypeByIndex(int index)
     {
         return index switch
         {

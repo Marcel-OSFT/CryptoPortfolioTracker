@@ -19,7 +19,7 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
     public bool AnimateBorder { get; set; } = true;
     public bool IsPlaceholderSet { get; set; } = false;
 
-    private List<string> suitableItems = new();
+    private List<string> suitableItems = [];
     public event EventHandler? TextChanged;
     public event EventHandler<AutoSuggestBoxSuggestionChosenEventArgs>? SuggestionChosen;
     public event EventHandler<string>? SuggestionChosenOnEnter;
@@ -43,7 +43,7 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
         {
             if (GetValue(ItemsSourceProperty).GetType().Name == "Int32")
             {
-                return new List<string>();
+                return [];
             }
             return (List<string>)GetValue(ItemsSourceProperty);
         }
@@ -231,7 +231,7 @@ public sealed partial class AutoSuggestBoxWithValidation : UserControl
 
     private void PopulateSuitableItems()
     {
-        suitableItems = new();
+        suitableItems = [];
 
         //*** first check for exact match
         var exactMatch = ItemsSource.Where(x => x.ToLower() == MyText.ToLower()).FirstOrDefault();

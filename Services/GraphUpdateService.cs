@@ -135,14 +135,14 @@ public class GraphUpdateService : IGraphUpdateService
             await _exchangeRateService.LoadDailyExchangeRates(await GetOldestTransaction());
             await _graphService.LoadGraphFromJson(PortfolioSignature);
             await Task.Delay(10000);
-            if (didScheduledTaskComplete())
+            if (DidScheduledTaskComplete())
             {
                 await CheckForNewGraphData();
             }
 
             while (await timer.WaitForNextTickAsync(cts.Token))
             {
-                if (!IsPauseRequested && didScheduledTaskComplete())
+                if (!IsPauseRequested && DidScheduledTaskComplete())
                 {
                     if (resumeTask == null || resumeTask.IsCompleted )
                     {
@@ -210,40 +210,38 @@ public class GraphUpdateService : IGraphUpdateService
             Logger.Information("PriceUpdateService continued with existing context");
         }
     }
-    private bool didScheduledTaskComplete()
+    private bool DidScheduledTaskComplete()
     {
-        using (TaskService ts = new TaskService())
-        {
-            TaskFolder folder = ts.GetFolder("\\");
-            var task = folder.Tasks.Where(t => t.Name == AppConstants.ScheduledTaskName).FirstOrDefault();
-            
-            if (task != null)
-            {
-                if (task.LastRunTime.Date == DateTime.Today && task.LastTaskResult == 0)
-                {
-                    Logger.Information("{0} has completed its task today", AppConstants.ScheduledTaskName);
-                    ScheduledTaskLastUpdated = task.LastRunTime;
-                    ScheduledTaskState = task.State;
+        using TaskService ts = new();
+        TaskFolder folder = ts.GetFolder("\\");
+        var task = folder.Tasks.Where(t => t.Name == AppConstants.ScheduledTaskName).FirstOrDefault();
 
-                    return true;
-                }
-                else if (task.LastTaskResult != 0)
-                {
-                    Logger.Information("{0} has failed to run to completion", AppConstants.ScheduledTaskName);
-                }
-                else if (task.State == TaskState.Running)
-                {
-                    Logger.Information("{0} is running", AppConstants.ScheduledTaskName);
-                }
-                else
-                {
-                    Logger.Information("{0} not yet executed", AppConstants.ScheduledTaskName);
-                }
+        if (task != null)
+        {
+            if (task.LastRunTime.Date == DateTime.Today && task.LastTaskResult == 0)
+            {
+                Logger.Information("{0} has completed its task today", AppConstants.ScheduledTaskName);
                 ScheduledTaskLastUpdated = task.LastRunTime;
                 ScheduledTaskState = task.State;
+
+                return true;
             }
-            return false;
+            else if (task.LastTaskResult != 0)
+            {
+                Logger.Information("{0} has failed to run to completion", AppConstants.ScheduledTaskName);
+            }
+            else if (task.State == TaskState.Running)
+            {
+                Logger.Information("{0} is running", AppConstants.ScheduledTaskName);
+            }
+            else
+            {
+                Logger.Information("{0} not yet executed", AppConstants.ScheduledTaskName);
+            }
+            ScheduledTaskLastUpdated = task.LastRunTime;
+            ScheduledTaskState = task.State;
         }
+        return false;
     }
     private async Task<Result<bool>> CheckForNewGraphData()
     {
@@ -359,10 +357,12 @@ public class GraphUpdateService : IGraphUpdateService
             foreach (var deposit in deposits)
             {
                 var date = DateOnly.FromDateTime(deposit.Date);
-                var dataPoint = new DataPoint();
-                dataPoint.Date = date;
-                dataPoint.ValueUsd = deposit.InFlow;
-                dataPoint.ValueEur = deposit.InFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1);
+                var dataPoint = new DataPoint
+                {
+                    Date = date,
+                    ValueUsd = deposit.InFlow,
+                    ValueEur = deposit.InFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1)
+                };
                 _graphService.AddDataPointInFlow(dataPoint);
             }
         }
@@ -418,10 +418,12 @@ public class GraphUpdateService : IGraphUpdateService
             foreach (var withdraw in withdraws)
             {
                 var date = DateOnly.FromDateTime(withdraw.Date);
-                var dataPoint = new DataPoint();
-                dataPoint.Date = date;
-                dataPoint.ValueUsd = withdraw.OutFlow;
-                dataPoint.ValueEur = withdraw.OutFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1);
+                var dataPoint = new DataPoint
+                {
+                    Date = date,
+                    ValueUsd = withdraw.OutFlow,
+                    ValueEur = withdraw.OutFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1)
+                };
                 _graphService.AddDataPointOutFlow(dataPoint);
             }
         }
@@ -529,10 +531,11 @@ public class GraphUpdateService : IGraphUpdateService
                 }
                 else if (expectedDate.CompareTo(date) < 0)// No Data for this date
                 {
-                    var point = new DataPoint();
-                    point.Date = expectedDate;
-                    point.ValueUsd = 0;
-                    //point.ValueEur = 0;
+                    var point = new DataPoint
+                    {
+                        Date = expectedDate,
+                        ValueUsd = 0
+                    };
                     dateShift++;
                     //*** if GraphUpdate has been postponed into one of the next days, then it could be that a certain 
                     //*** datapoint has already been entered into the list
@@ -570,7 +573,7 @@ public class GraphUpdateService : IGraphUpdateService
                 .MaxBy(x => x.DataPoints.Count)?
                 .DataPoints
                 .Select(x => x.Date)
-                .ToList() ?? new List<DateOnly>();
+                .ToList() ?? [];
 
             foreach (var date in dates)
             {
@@ -602,7 +605,7 @@ public class GraphUpdateService : IGraphUpdateService
             Logger.Information("Historical Data updated and saved");
         }
     }
-    private async Task<Result<MarketChartById>> GetHistoricalPrices(AssetTotals asset)
+    private static async Task<Result<MarketChartById>> GetHistoricalPrices(AssetTotals asset)
     {
         var marketChart = new MarketChartById();
 
@@ -681,7 +684,7 @@ public class GraphUpdateService : IGraphUpdateService
         catch (Exception ex)
         {
             Logger.Warning(ex, $"GetAssets failed. Returned empty list");
-            return new List<AssetTotals>();
+            return [];
         }
         finally
         {
@@ -689,26 +692,20 @@ public class GraphUpdateService : IGraphUpdateService
         }
     }
 
-    private async Task<int> GetDaysBasedOnOldestMarketChartData()
+    private static async Task<int> GetDaysBasedOnOldestMarketChartData()
     {
-   
         try
         {
             if (!Directory.Exists(AppConstants.ChartsFolder))
             {
-                Logger.Warning(
-                    "MarketCharts folder does not exist: {ChartsFolder}",
-                    AppConstants.ChartsFolder);
+                Logger.Warning("MarketCharts folder does not exist: {ChartsFolder}", AppConstants.ChartsFolder);
 
                 return 0;
             }
 
             DateOnly oldestDate = DateOnly.MaxValue;
 
-            IEnumerable<string> marketChartFiles = Directory.EnumerateFiles(
-                AppConstants.ChartsFolder,
-                "MarketChart_*.json",
-                SearchOption.TopDirectoryOnly);
+            IEnumerable<string> marketChartFiles = Directory.EnumerateFiles(AppConstants.ChartsFolder, "MarketChart_*.json", SearchOption.TopDirectoryOnly);
 
             foreach (string fileName in marketChartFiles)
             {
@@ -720,8 +717,7 @@ public class GraphUpdateService : IGraphUpdateService
                     }
                     await using FileStream stream = File.OpenRead(fileName);
 
-                    decimal?[][]? prices =
-                        await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
+                    decimal?[][]? prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
 
                     if (prices is null)
                     {
@@ -730,9 +726,7 @@ public class GraphUpdateService : IGraphUpdateService
 
                     foreach (decimal?[]? pricePoint in prices)
                     {
-                        if (pricePoint is null ||
-                            pricePoint.Length == 0 ||
-                            !pricePoint[0].HasValue)
+                        if (pricePoint is null || pricePoint.Length == 0 || !pricePoint[0].HasValue)
                         {
                             continue;
                         }
@@ -743,10 +737,7 @@ public class GraphUpdateService : IGraphUpdateService
                             continue;
                         }
 
-                        DateTime pointDate = DateTime.UnixEpoch
-                            .AddMilliseconds((double)timestamp)
-                            .Date;
-
+                        DateTime pointDate = DateTime.UnixEpoch.AddMilliseconds((double)timestamp).Date;
                         DateOnly date = DateOnly.FromDateTime(pointDate);
 
                         if (date < oldestDate)
@@ -759,10 +750,7 @@ public class GraphUpdateService : IGraphUpdateService
                 {
                     // One corrupt market-chart file should not prevent the other
                     // market-chart files from being scanned.
-                    Logger.Warning(
-                        ex,
-                        "Could not scan market-chart file {FileName}",
-                        fileName);
+                    Logger.Warning(ex, "Could not scan market-chart file {FileName}", fileName);
                 }
             }
 
@@ -771,23 +759,13 @@ public class GraphUpdateService : IGraphUpdateService
                 return 0;
             }
 
-            int days = DateTime.UtcNow.Date
-                .Subtract(oldestDate.ToDateTime(TimeOnly.MinValue))
-                .Days + 1;
-
-            Logger.Information(
-                "Oldest market-chart data point is {OldestDate}; using {Days} days",
-                oldestDate,
-                days);
-
+            int days = DateTime.UtcNow.Date.Subtract(oldestDate.ToDateTime(TimeOnly.MinValue)).Days + 1;
+            Logger.Information("Oldest market-chart data point is {OldestDate}; using {Days} days", oldestDate, days);
             return Math.Max(days, 0);
         }
         catch (Exception ex)
         {
-            Logger.Warning(
-                ex,
-                "GetDaysBasedOnOldestMarketChartData failed. Returned 0 days");
-
+            Logger.Warning(ex, "GetDaysBasedOnOldestMarketChartData failed. Returned 0 days");
             return 0;
         }
     }

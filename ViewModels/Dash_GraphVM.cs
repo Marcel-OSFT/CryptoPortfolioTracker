@@ -27,18 +27,18 @@ namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class DashboardViewModel : BaseViewModel
 {
-    private ObservableCollection<DateTimePoint> valuesPortfolio = new();
-    private ObservableCollection<DateTimePoint> valuesInFlow = new();
-    private ObservableCollection<DateTimePoint> valuesOutFlow = new();
-    
-    [ObservableProperty] public ObservableCollection<ISeries> seriesGraph = new();
-    public Axis[] XAxesGraph { get; set; } = Array.Empty<Axis>();
-    public Axis[] YAxesGraph { get; set; } = Array.Empty<Axis>();
+    private ObservableCollection<DateTimePoint> valuesPortfolio = [];
+    private ObservableCollection<DateTimePoint> valuesInFlow = [];
+    private ObservableCollection<DateTimePoint> valuesOutFlow = [];
 
-    [ObservableProperty] public int progressValueGraph;
-    [ObservableProperty] public bool isUpdatingGraph;
-    [ObservableProperty] public bool isLoadingFromJsonGraph;
-  
+    [ObservableProperty] public partial ObservableCollection<ISeries> SeriesGraph { get; set; } = new();
+    public Axis[] XAxesGraph { get; set; } = [];
+    public Axis[] YAxesGraph { get; set; } = [];
+
+    [ObservableProperty] public partial int ProgressValueGraph { get; set; }
+    [ObservableProperty] public partial bool IsUpdatingGraph { get; set; }
+
+    [ObservableProperty] public partial bool IsLoadingFromJsonGraph { get; set; }
 
     public SolidColorPaint LegendTextPaintGraph { get; set; } = new()
     {
@@ -52,9 +52,9 @@ public partial class DashboardViewModel : BaseViewModel
     //    Stroke = new SolidColorPaint(SKColors.Black, 3)
     //};
 
-    [ObservableProperty] public double legendTextSizeGraph = 12;
+    [ObservableProperty] public partial double LegendTextSizeGraph { get; set; } = 12;
 
-    private static Func<double, string> labelerGraph = value => string.Format("$ {0:N0}", value);
+    private readonly static Func<double, string> labelerGraph = value => string.Format("$ {0:N0}", value);
 
     partial void OnIsUpdatingGraphChanged(bool value)
     {
@@ -138,8 +138,8 @@ public partial class DashboardViewModel : BaseViewModel
 
         GetValuesGraph();
 
-        SeriesGraph = new ObservableCollection<ISeries>
-        {
+        SeriesGraph =
+        [
             new LineSeries<DateTimePoint>
             {   Tag = "Portfolio",
                 LineSmoothness=0.2,
@@ -168,15 +168,15 @@ public partial class DashboardViewModel : BaseViewModel
                 Fill = new SolidColorPaint(SKColors.Green),
                 Name = loc.GetLocalizedString("GraphicView_OutFlowSeriesTitle"), //"Outflow",
             }
-        };
+        ];
         
     }
 
     private void GetValuesGraph()
     {
-        valuesPortfolio = new ObservableCollection<DateTimePoint>(_graphService.GetPortfolioValues());
-        valuesInFlow = new ObservableCollection<DateTimePoint>(_graphService.GetInFlowValues());
-        valuesOutFlow = new ObservableCollection<DateTimePoint>(_graphService.GetOutFlowValues());
+        valuesPortfolio = [with(_graphService.GetPortfolioValues())];
+        valuesInFlow = [with(_graphService.GetInFlowValues())];
+        valuesOutFlow = [with(_graphService.GetOutFlowValues())];
         
     }
 
@@ -199,10 +199,10 @@ public partial class DashboardViewModel : BaseViewModel
 
         if (XAxesGraph is not null)
         {
-            XAxesGraph = Array.Empty<Axis>();
+            XAxesGraph = [];
         }
-        XAxesGraph = new Axis[]
-        {
+        XAxesGraph =
+        [
             new DateTimeAxis(TimeSpan.FromDays(1), date => date.ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci))
             {
                 LabelsPaint = new SolidColorPaint
@@ -215,16 +215,14 @@ public partial class DashboardViewModel : BaseViewModel
                 Padding = new LiveChartsCore.Drawing.Padding(10,10),
                 
             }
-        };
+        ];
     }
 
   
     private void SetYAxesGraph()
     {
-        var loc = Localizer.Get();
-
-        YAxesGraph = new Axis[]
-        {
+        YAxesGraph =
+        [
             new Axis
             {
                 MinLimit = 0,
@@ -236,10 +234,10 @@ public partial class DashboardViewModel : BaseViewModel
                 Labeler = labelerYAxis,
                 SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
             }
-        };
+        ];
     }
 
-    private SolidColorPaint CreateSolidColorPaint(SKColor color)
+    private static SolidColorPaint CreateSolidColorPaint(SKColor color)
     {
         return new SolidColorPaint
         {

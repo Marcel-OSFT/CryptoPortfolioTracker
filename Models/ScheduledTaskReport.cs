@@ -7,7 +7,7 @@ public class ScheduledTaskReport
 {
     public DateTime CompletedTimeStamp { get; set; }
     public ScheduledTaskStatus Status { get; set; } = ScheduledTaskStatus.NotStarted;
-    public List<string> FaultyChartsApiId { get; set; } = new List<string>();
+    public List<string> FaultyChartsApiId { get; set; } = [];
 }
 
 

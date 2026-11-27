@@ -3,19 +3,18 @@ namespace CryptoPortfolioTracker.Dialogs;
 public sealed partial class CopyPortfolioDialog : BaseDialog, IDialog<CopyPortfolioDialogResult>
 {
     public CopyPortfolioDialogResult Result { get; private set; }
-    private Portfolio? _portfolioToCopy;
+
+    private readonly PortfolioService _portfolioService;
+    private readonly Portfolio? _portfolioToCopy;
     public string NewPortfolioName { get; private set; }
     public bool NeedPartialCopy { get; private set; }
 
-    public readonly AdminViewModel _viewModel;
-
-    public CopyPortfolioDialog(AdminViewModel viewModel, CopyPortfolioDialogParameters parameters)
+    public CopyPortfolioDialog(PortfolioService portfolioservice, CopyPortfolioDialogParameters parameters)
     {
         this.InitializeComponent();
-        _viewModel = viewModel;
+        _portfolioService = portfolioservice;
         _portfolioToCopy = parameters.portfolio;
         SetDialogTitleAndButtons();
-       
     }
 
 
@@ -43,7 +42,7 @@ public sealed partial class CopyPortfolioDialog : BaseDialog, IDialog<CopyPortfo
 
     private void PortfolioName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
     {
-        var doesExist = _viewModel._portfolioService.DoesPortfolioNameExist(txtName.Text);
+        var doesExist = _portfolioService.DoesPortfolioNameExist(txtName.Text);
 
         txtName.Text = MkOsft.NormalizeName(txtName.Text);
         

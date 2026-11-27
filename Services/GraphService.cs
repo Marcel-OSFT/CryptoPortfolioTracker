@@ -57,10 +57,10 @@ public partial class GraphService : ObservableObject, IGraphService
 
     private readonly IExchangeRateService _exchangeRateService;
 
-    private List<HistoricalDataByIdRev> HistoricalDataByIdsBufferList { get; set; } = new();
+    private List<HistoricalDataByIdRev> HistoricalDataByIdsBufferList { get; set; } = [];
 
-    [ObservableProperty] private bool isLoadingFromJson;
-    
+    [ObservableProperty] public partial bool IsLoadingFromJson { get; set; }
+
     public GraphService(IExchangeRateService exchangeRateService, IAppState appState) 
     {
         _appState = appState;
@@ -69,7 +69,7 @@ public partial class GraphService : ObservableObject, IGraphService
             OnPropertyChanged(nameof(Currency));
         };
         _exchangeRateService = exchangeRateService;
-        HistoricalDataByIdsBufferList = new();
+        HistoricalDataByIdsBufferList = [];
     }
 
     public async Task LoadGraphFromJson(string portfolioSignature)
@@ -88,7 +88,7 @@ public partial class GraphService : ObservableObject, IGraphService
             });
 
 
-            HistoricalDataByIdsBufferList = new();
+            HistoricalDataByIdsBufferList = [];
 
             if (PortfolioGraph == null)
             {
@@ -202,22 +202,21 @@ public partial class GraphService : ObservableObject, IGraphService
 
     private static List<DataPoint> RemoveDuplicates(List<DataPoint> dataPoints)
     {
-        return dataPoints
+        return [.. dataPoints
             .GroupBy(x => new { x.Date, x.ValueUsd })
-            .Select(g => g.First())
-            .ToList();
+            .Select(g => g.First())];
     }
 
     private List<DataPoint> RemoveLeadingZeros(List<DataPoint> dataPoints, DateOnly date, double initialValue)
     {
         var filteredDataPoints = dataPoints.Where(x => x.Date >= date).ToList();
         filteredDataPoints.Add(new DataPoint { Date = date.AddDays(-1), ValueUsd = initialValue, ValueEur = initialValue / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1) });
-        return filteredDataPoints.OrderBy(x => x.Date).ToList();
+        return [.. filteredDataPoints.OrderBy(x => x.Date)];
     }
 
     public void ClearHistoricalDataBuffer()
     {
-        HistoricalDataByIdsBufferList = new();
+        HistoricalDataByIdsBufferList = [];
     }
 
     public async Task RegisterModification(Transaction transactionA, Transaction? transactionB = null)

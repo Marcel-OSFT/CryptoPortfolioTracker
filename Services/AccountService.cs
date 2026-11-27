@@ -26,15 +26,15 @@ public interface IAccountService
     void ClearAccountsList();
     //Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(List<int> Ids);
     Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(System.Collections.Generic.HashSet<int> Ids);
-    bool hasAtLeastOneAccount();
+    bool HasAtLeastOneAccount();
 }
 
 public partial class AccountService : ObservableObject, IAccountService
 {
     private readonly IAppState _appState;
     private PortfolioContext Context => _appState.Context;
-    private ObservableCollection<Account>? ListAccounts { get; set; } = new ObservableCollection<Account>();
-    private ObservableCollection<AssetAccount>? ListAssetAccounts { get; set; } = new();
+    private ObservableCollection<Account>? ListAccounts { get; set; } = [];
+    private ObservableCollection<AssetAccount>? ListAssetAccounts { get; set; } = [];
 
     public AccountService(IAppState appState)
     {
@@ -46,7 +46,7 @@ public partial class AccountService : ObservableObject, IAccountService
     }
 
 
-    public bool hasAtLeastOneAccount()
+    public bool HasAtLeastOneAccount()
     {
         var context = Context;
 
@@ -62,7 +62,7 @@ public partial class AccountService : ObservableObject, IAccountService
     {
         var getAccountsResult = await GetAccounts();
         ListAccounts = getAccountsResult.Match(
-            list => new ObservableCollection<Account>(list.OrderByDescending(x => x.TotalValue)),
+            list => [with(list.OrderByDescending(x => x.TotalValue))],
             err => new ObservableCollection<Account>()
         );
         return ListAccounts;
@@ -72,7 +72,7 @@ public partial class AccountService : ObservableObject, IAccountService
     {
         var getResult = await GetAccountsByAsset(coinId);
         ListAssetAccounts = getResult.Match(
-            list => new ObservableCollection<AssetAccount>(list.OrderByDescending(x => x.Qty)),
+            list => [with(list.OrderByDescending(x => x.Qty))],
             err => new ObservableCollection<AssetAccount>()
         );
 
@@ -117,7 +117,7 @@ public partial class AccountService : ObservableObject, IAccountService
     public async Task<bool> AddToListAccounts(Account? newAccount)
     {
         if (newAccount is null) { return false; }
-        if (ListAccounts is null ) { ListAccounts = new(); }
+        ListAccounts ??= [];
         try
         {
             ListAccounts.Add(newAccount);
@@ -128,10 +128,10 @@ public partial class AccountService : ObservableObject, IAccountService
     }
     public async Task<ObservableCollection<Account>> UpdateListAccounts(Account? account)
     {
-        ObservableCollection<Account> updated = new();
+        ObservableCollection<Account> updated = [];
 
-        if (account is null) { return new(); }
-        if (ListAccounts is null) { ListAccounts = new(); }
+        if (account is null) { return []; }
+        ListAccounts ??= [];
         try
         {
             var context = Context;
@@ -149,7 +149,7 @@ public partial class AccountService : ObservableObject, IAccountService
 
             updated.Add(updatedAccount);
         }
-        catch (Exception) { return new ObservableCollection<Account>(); }
+        catch (Exception) { return []; }
 
         return updated;
     }
@@ -159,7 +159,7 @@ public partial class AccountService : ObservableObject, IAccountService
         if (transaction == null) return;
         if (ListAssetAccounts is null || !ListAssetAccounts.Any())
         {
-            ListAssetAccounts = new();
+            ListAssetAccounts = [];
         }
 
         (AssetAccount? toRemove, AssetAccount? toAdd, List<AssetAccount> toUpdate) = await ResolveAffectedAssetAccounts(transaction);
@@ -198,7 +198,7 @@ public partial class AccountService : ObservableObject, IAccountService
         var affectedAssetAccountIds = transaction.Mutations
             .Select(x => x.Asset.Id).ToHashSet();
 
-        var contextAssetAccounts = (await GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => new());
+        List<AssetAccount> contextAssetAccounts = (await GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => []);
         var contextAssetAccountIds = contextAssetAccounts.Select(x => x.AssetId).ToHashSet();
 
 
@@ -428,7 +428,7 @@ public partial class AccountService : ObservableObject, IAccountService
         {
             return new Result<List<AssetAccount>>(ex);
         }
-        assetAccounts ??= new List<AssetAccount>();
+        assetAccounts ??= [];
 
         return assetAccounts;
     }

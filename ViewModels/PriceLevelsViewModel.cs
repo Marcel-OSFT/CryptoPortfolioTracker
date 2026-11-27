@@ -1,31 +1,32 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Controls;
 using CryptoPortfolioTracker.Dialogs;
+using CryptoPortfolioTracker.Enums;
 using CryptoPortfolioTracker.Helpers;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
 using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Enums;
 using CryptoPortfolioTracker.Services;
 using CryptoPortfolioTracker.Views;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Serilog;
 using Serilog.Core;
-using WinUI3Localizer;
-using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.UI.Xaml;
-using Windows.UI.ViewManagement;
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Windows.UI.ViewManagement;
+using WinUI3Localizer;
+using static WinUI3Localizer.LanguageDictionary;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>
 {
-    public IPriceLevelService _priceLevelService { get; private set; }
+    private readonly IPriceLevelService _priceLevelService;
     //public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
     private readonly IAppState _appState;
 
@@ -37,15 +38,16 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
     //{
     //    PortfolioName = newValue.Name;
     //}
-    public static PriceLevelsViewModel Current;
-    [ObservableProperty] private string sortGroup = "Library";
+    //public static PriceLevelsViewModel Current;
+    [ObservableProperty] public partial string SortGroup { get; set; } = "Library";
+
     private SortingOrder currentSortingOrder = SortingOrder.Descending;
     private Func<CoinDisplay, object> currentSortFunc = x => x.PriceLevels.Where(t => t.Type == PriceLevelType.TakeProfit).First().DistanceToValuePerc;
 
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LoadingVisibility))]
-    private bool isLoading;
+    public partial bool IsLoading { get; set; }
 
     public Visibility LoadingVisibility => IsLoading ? Visibility.Visible : Visibility.Collapsed;
 
@@ -57,7 +59,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
     public PriceLevelsViewModel(IAppState appState, IPriceLevelService priceLevelService, IMessenger messenger, Settings appSettings, IDialogService dialogService) : base(appSettings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(PriceLevelsViewModel).Name.PadRight(22));
-        Current = this;
+       // Current = this;
         _priceLevelService = priceLevelService;
 
         messenger.Register<UpdatePricesMessage>(this);
@@ -142,11 +144,11 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
 
         if (currentSortingOrder == SortingOrder.Ascending)
         {
-            ListCoins = new ObservableCollection<CoinDisplay>(ListCoins.OrderBy(currentSortFunc));
+            ListCoins = [with(ListCoins.OrderBy(currentSortFunc))];
         }
         else
         {
-            ListCoins = new ObservableCollection<CoinDisplay>(ListCoins.OrderByDescending(currentSortFunc));
+            ListCoins = [with(ListCoins.OrderByDescending(currentSortFunc))];
         }
     }
 
@@ -215,7 +217,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
     private bool CanResetPriceLevels(CoinDisplay coin)
     {
         var item = ListCoins.FirstOrDefault(x => x.Id == coin.Id);
-        return item != null ? item.PriceLevels.Any(x => x.Value != 0) ? true : false : false;
+        return item != null && (item.PriceLevels.Any(x => x.Value != 0));
     }
 
     private async Task PopulateCoinsList()
@@ -225,12 +227,11 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
+            ? [.. list.OrderBy(currentSortFunc)]
             : list.OrderByDescending(currentSortFunc).ToList();
 
-        ListCoins = new ObservableCollection<CoinDisplay>(sorted);
+        ListCoins = [with(sorted)];
         CoinsCount = ListCoins.Count;
-
     }
 
     private async Task RefreshCoinsListAsync()
@@ -239,30 +240,32 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        foreach (var item in refreshedList)
+        foreach (var coin in refreshedList)
         {
-            // Find the corresponding item in the existing collection and update its properties
-            var existingItem = ListCoins?.FirstOrDefault(x => x.Id == item.Id);
-            if (existingItem != null)
-            {
-                existingItem.PriceLevels = item.PriceLevels;
-                existingItem.Price = item.Price;
-                existingItem.Change1Month = item.Change1Month;
-                existingItem.Change24Hr = item.Change24Hr;
-            }
+            UpdateCoinInList(coin);
         }
-
     }
 
     private async Task UpdateCoinsList(Coin coin)
     {
-        var updated = (await _priceLevelService.UpdateCoinsList(coin))
+        var updatedCoin = (await _priceLevelService.UpdateCoinsList(coin))
             .Select(ModelMapper.MapToDisplay)
-            .ToList();
+            .SingleOrDefault();
 
-        await ReplaceOrAddUpdatedItems(ListCoins, updated, x => x.Id);
+        UpdateCoinInList(updatedCoin);
     }
 
-
+    private void UpdateCoinInList(CoinDisplay? coin)
+    {
+        if (coin is null) { return;  }
+        var existingItem = ListCoins?.FirstOrDefault(x => x.Id == coin.Id);
+        if (existingItem != null)
+        {
+            existingItem.PriceLevels = coin.PriceLevels;
+            existingItem.Price = coin.Price;
+            existingItem.Change1Month = coin.Change1Month;
+            existingItem.Change24Hr = coin.Change24Hr;
+        }
+    }
 }
 

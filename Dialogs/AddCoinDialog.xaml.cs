@@ -16,20 +16,22 @@ public partial class AddCoinDialog : BaseDialog, IDialog<Coin>, IRecipient<ShowB
     public readonly CoinLibraryViewModel _viewModel;
     private readonly ILibraryService _libraryService;
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static AddCoinDialog Current;
+    public static AddCoinDialog Current { get; private set; }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     private CoinFullDataById? coinFullDataById;
     public Coin? selectedCoin;
     
     private readonly DialogAction _dialogAction;
-    
-    [ObservableProperty] private Visibility bePatientVisibility;
-    [ObservableProperty] private List<string> coinList;
-    [ObservableProperty] private List<Narrative> narratives;
-    [ObservableProperty] private string coinName;
-    //[ObservableProperty] private string selectedNarrative;
-    [ObservableProperty] private Narrative initialNarrative = new();
 
+    [ObservableProperty] public partial Visibility BePatientVisibility { get; set; }
+
+    [ObservableProperty] public partial List<string> CoinList { get; set; }
+
+    [ObservableProperty] public partial List<Narrative> Narratives { get; set; }
+
+    [ObservableProperty] public partial string CoinName { get; set; }
+
+    [ObservableProperty] public partial Narrative InitialNarrative { get; set; } = new();
 
     public AddCoinDialog(CoinLibraryViewModel viewModel, ILibraryService libraryService, IMessenger messenger, AddCoinDialogParameters parameters)
     {
@@ -38,8 +40,8 @@ public partial class AddCoinDialog : BaseDialog, IDialog<Coin>, IRecipient<ShowB
         CoinName = "";
         Current = this;
         _dialogAction = parameters.dialogAction;
-        CoinList = parameters.searchList ?? new List<string>();
-        Narratives = parameters.narratives ?? new List<Narrative>();
+        CoinList = parameters.searchList ?? [];
+        Narratives = parameters.narratives ?? [];
         InitialNarrative = Narratives.Where(x => x.Name == "- Not Assigned -").FirstOrDefault();
         InitializeComponent();
         Loaded += (_, _) =>

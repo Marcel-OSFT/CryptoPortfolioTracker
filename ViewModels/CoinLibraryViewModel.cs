@@ -28,10 +28,10 @@ public partial class CoinLibraryViewModel : BaseViewModel
     public static CoinLibraryViewModel Current { get; private set; }
 
     public Settings AppSettings => _appSettings;
-    public List<Narrative> Narratives { get; private set;  } = new();
+    public List<Narrative> Narratives { get; private set;  } = [];
 
-    public List<string> SearchListGecko { get; private set; } = new();
-    public List<CoinList> CoinListGecko { get; private set; } = new();
+    public List<string> SearchListGecko { get; private set; } = [];
+    public List<CoinList> CoinListGecko { get; private set; } = [];
     [ObservableProperty] public partial ObservableCollection<CoinDisplay> CoinsList { get; set; } = new();
 
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
@@ -44,20 +44,16 @@ public partial class CoinLibraryViewModel : BaseViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAddCoinDialogCommand))]
-    private bool isAllCoinDataRetrieved;
+    public partial bool IsAllCoinDataRetrieved { get; set; }
+    [ObservableProperty] public partial string SortGroup { get; set; } = "Library";
 
-    [ObservableProperty]
-    private string sortGroup = "Library";
+    [ObservableProperty] public partial long CoinsCount { get; set; }
 
-    [ObservableProperty]
-    private long coinsCount;
+    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    private string explainerText = string.Empty;
+    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    private string viewTitle = string.Empty;
-    private string standardStablecoinsApiId = "usd-coin, euro-coin, societe-generale-forge-eurcv, tether";
+    private const string standardStablecoinsApiId = "usd-coin, euro-coin, societe-generale-forge-eurcv, tether";
 
 
     public CoinLibraryViewModel(
@@ -104,7 +100,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
         var narrativesResult = await _narrativeService.GetNarratives();
         narrativesResult.IfSucc(list =>
         {
-            Narratives = new List<Narrative>(list);
+            Narratives = [.. list];
         });
     }
 
@@ -206,11 +202,11 @@ public partial class CoinLibraryViewModel : BaseViewModel
 
         if (currentSortingOrder == SortingOrder.Ascending)
         {
-            CoinsList = new ObservableCollection<CoinDisplay>(CoinsList.OrderBy(currentSortFunc));
+            CoinsList = [with(CoinsList.OrderBy(currentSortFunc))];
         }
         else
         {
-            CoinsList = new ObservableCollection<CoinDisplay>(CoinsList.OrderByDescending(currentSortFunc));
+            CoinsList = [with(CoinsList.OrderByDescending(currentSortFunc))];
         }
     }
 
@@ -218,13 +214,6 @@ public partial class CoinLibraryViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanShowAddCoinDialog))]
     public async Task ShowAddCoinDialog()
     {
-        //var narrativesResult = await _narrativeService.GetNarratives();
-        //narrativesResult.IfSucc(list =>
-        //{
-        //    Narratives.Clear();
-        //    Narratives.AddRange(list);
-        //});
-
         Logger.Information("Showing Coin Dialog");
 
         var loc = Localizer.Get();
@@ -323,7 +312,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
     }
 
-    private bool CanMergePreListingCoin(CoinDisplay coin)
+    private static bool CanMergePreListingCoin(CoinDisplay coin)
     {
         return coin.Name.Contains("_pre-listing");
     }
@@ -469,7 +458,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
     {
         //*** prevent Stablecoins to get another narrative assigned
         var item = CoinsList.FirstOrDefault(x => x.Id == coin.Id);
-        return item != null ? !coin.Narrative.Name.Contains("Stablecoin", StringComparison.OrdinalIgnoreCase) : false;
+        return item != null && !coin.Narrative.Name.Contains("Stablecoin", StringComparison.OrdinalIgnoreCase);
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteCoin))]
@@ -502,7 +491,7 @@ public partial class CoinLibraryViewModel : BaseViewModel
         // check if coin is one of the standard Stabelcoins
         bool isStandard = standardStablecoinsApiId.Contains(item.ApiId);
 
-        return item.IsAsset || isStandard ? false : true;
+        return !item.IsAsset && !isStandard;
     }
 
     [RelayCommand]
@@ -522,10 +511,10 @@ public partial class CoinLibraryViewModel : BaseViewModel
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
+            ? [.. list.OrderBy(currentSortFunc)]
             : list.OrderByDescending(currentSortFunc).ToList();
 
-        CoinsList = new ObservableCollection<CoinDisplay>(sorted);
+        CoinsList = [with(sorted)];
         CoinsCount = CoinsList.Count;
     }
 

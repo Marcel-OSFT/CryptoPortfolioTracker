@@ -12,58 +12,58 @@ namespace CryptoPortfolioTracker.Views;
 public partial class DashboardView : Page, IDisposable
 {
    private readonly DashboardViewModel _viewModel;
-    public static DashboardView? Current;
+    //public static DashboardView? Current;
 
 
     private FullScreenMode toggleFsMode = FullScreenMode.None;
 
-    private readonly List<ColumnDefinition> _defaultColumns = new()
-    {
+    private readonly List<ColumnDefinition> _defaultColumns =
+    [
         new ColumnDefinition { Width = new GridLength(67, GridUnitType.Star) },
         new ColumnDefinition { Width = new GridLength(33, GridUnitType.Star), MaxWidth = 300 }
-    };
+    ];
 
-    private readonly List<ColumnDefinition> _extendedColumns = new()
-    {
+    private readonly List<ColumnDefinition> _extendedColumns =
+    [
         new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
         new ColumnDefinition { Width = new GridLength(0) },
-    };
+    ];
 
-    private readonly List<RowDefinition> _defaultRows = new()
-    {
+    private readonly List<RowDefinition> _defaultRows =
+    [
         new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
-    };
+    ];
 
-    private readonly List<RowDefinition> _extendedRowsAllPies = new()
-    {
+    private readonly List<RowDefinition> _extendedRowsAllPies =
+    [
         new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) },
         new RowDefinition { Height = new GridLength(0) },
         new RowDefinition { Height = new GridLength(0) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
-    };
-    private readonly List<RowDefinition> _extendedRowsGraph = new()
-    {
+    ];
+    private readonly List<RowDefinition> _extendedRowsGraph =
+    [
         new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
         new RowDefinition { Height = new GridLength(0) },
         new RowDefinition { Height = new GridLength(0) },
-    };
-    private readonly List<RowDefinition> _extendedRowsHeatMap = new()
-    {
+    ];
+    private readonly List<RowDefinition> _extendedRowsHeatMap =
+    [
         new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) },
         new RowDefinition { Height = new GridLength(0) },
         new RowDefinition { Height = new GridLength(33, GridUnitType.Star) },
         new RowDefinition { Height = new GridLength(0) },
-    };
+    ];
 
 
 
     public DashboardView(DashboardViewModel dashboardVm)
     {
-        Current = this;
+        //Current = this;
         InitializeComponent();
         _viewModel = dashboardVm;
         DataContext = _viewModel;
@@ -76,11 +76,7 @@ public partial class DashboardView : Page, IDisposable
     {
         _viewModel.ViewLoading();
     }
-
-    private void View_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
-    {
-        //_viewModel.ViewLoading();
-    }
+    
     
     public void Dispose()
     {
@@ -94,7 +90,6 @@ public partial class DashboardView : Page, IDisposable
         {
             if (_viewModel != null)
             {
-                _viewModel.Terminate();
                 //_viewModel = null;
             }
         }

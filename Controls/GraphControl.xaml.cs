@@ -28,11 +28,6 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
         _viewModel.ConstructGraph();
     }
 
-    private async void Control_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
-    {
-       // await _viewModel.GraphControlLoading();
-    }
-
     private void Graph_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         _viewModel.ChangeLabelSizeGraph(e);

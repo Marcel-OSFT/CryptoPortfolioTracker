@@ -25,10 +25,6 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
         DataContext = _viewModel;
     }
 
-    private void Control_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
-    {
-        //_viewModel.HeatMapControlLoading();
-    }
     private void Control_Loaded(object sender, RoutedEventArgs e)
     {
         _viewModel.HeatMapControlLoaded();

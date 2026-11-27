@@ -29,46 +29,23 @@ public interface INarrativeOrderViewModel
 
 public sealed partial class NarrativesViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, INarrativeOrderViewModel
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static NarrativesViewModel Current;
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-
-    public INarrativeService _narrativeService {  get; private set; }
-    public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
-
-    public IAssetService _assetService { get; private set; }
-
+    public static NarrativesViewModel Current { get; private set; }
     private readonly IAppState _appState;
+    private readonly IAssetService _assetService;
+    private readonly INarrativeService _narrativeService;
+    public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
     [ObservableProperty] public partial string ExplainerText { get; set; }
     [ObservableProperty] public partial string ViewTitle { get; set; }
-
-    //[ObservableProperty] public string portfolioName = string.Empty;
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
-    //[ObservableProperty] public Portfolio currentPortfolio;
-
-    //partial void OnCurrentPortfolioChanged(Portfolio? oldValue, Portfolio newValue)
-    //{
-    //    PortfolioName = newValue.Name;
-    //}
-
-
     private SortingOrder currentSortingOrder;
     private Func<AssetTotalsDisplay, object> currentSortFunc;
     private SortingOrder currentSortingOrderNarr;
     private Func<NarrativeDisplay, object> currentSortFuncNarr;
-
-
-    [ObservableProperty] private string sortGroup;
-    
+    [ObservableProperty] public partial string SortGroup { get; set; }
     public NarrativeDisplay? selectedNarrative = null;
-    private bool _isAssetsListViewInitialized;
-
-    [ObservableProperty] private string glyphPrivacy = "\uE890";
-
-    [ObservableProperty] private bool isPrivacyMode;
-
-
+    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
     partial void OnIsPrivacyModeChanged(bool value)
     {
         GlyphPrivacy = value ? "\uED1A" : "\uE890";
@@ -77,13 +54,10 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     }
 
     [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
-
     [ObservableProperty] public partial ObservableCollection<NarrativeDisplay> ListNarratives { get; set; } = new ObservableCollection<NarrativeDisplay>();
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial int? SelectedNarrativeId { get; private set; }
-
     [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
-    public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
 
     public event EventHandler? NarrativeOrderChanged;
     protected void RaiseNarrativeOrderChanged()
@@ -116,12 +90,10 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         IsPrivacyMode =AppSettings.AreValuesMasked;
     }
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ShowNarrativeDialogToAddCommand))]
-    private bool isExtendedView = false;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ShowNarrativeDialogToAddCommand))]
+    public partial bool IsExtendedView { get; set; } = false;
 
-    [ObservableProperty] private bool isAssetsExtendedView = false;
-
+    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
 
     public void Receive(UpdatePricesMessage message)
     {
@@ -259,11 +231,11 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
 
         if (currentSortingOrder == SortingOrder.Ascending)
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderBy(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
         }
         else
         {
-            ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(ListAssetTotals.OrderByDescending(currentSortFunc));
+            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
         }
 
     }
@@ -276,11 +248,11 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
 
         if (currentSortingOrderNarr == SortingOrder.Ascending)
         {
-            ListNarratives = new ObservableCollection<NarrativeDisplay>(ListNarratives.OrderBy(currentSortFuncNarr));
+            ListNarratives = [with(ListNarratives.OrderBy(currentSortFuncNarr))];
         }
         else
         {
-            ListNarratives = new ObservableCollection<NarrativeDisplay>(ListNarratives.OrderByDescending(currentSortFuncNarr));
+            ListNarratives = [with(ListNarratives.OrderByDescending(currentSortFuncNarr))];
         }
 
     }
@@ -423,7 +395,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         if (narrative == null || narrative.Name == "- Not Assigned -") return false;
 
         var item = ListNarratives.FirstOrDefault(x => x.Id == narrative.Id);
-        return item != null ? item.IsHoldingCoins ? false : true : false;
+        return item != null && !item.IsHoldingCoins;
     }
 
     [RelayCommand]
@@ -479,10 +451,10 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
             .ToList();
 
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFunc).ToList()
+            ? [.. list.OrderBy(currentSortFunc)]
             : list.OrderByDescending(currentSortFunc).ToList();
 
-        ListAssetTotals = new ObservableCollection<AssetTotalsDisplay>(sorted);
+        ListAssetTotals = [with(sorted)];
     }
 
     [RelayCommand]
@@ -499,10 +471,10 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
             .ToList();
 
         var sorted = currentSortingOrderNarr == SortingOrder.Ascending
-            ? list.OrderBy(currentSortFuncNarr).ToList()
+            ? [.. list.OrderBy(currentSortFuncNarr)]
             : list.OrderByDescending(currentSortFuncNarr).ToList();
 
-        ListNarratives = new ObservableCollection<NarrativeDisplay>(sorted);
+        ListNarratives = [with(sorted)];
 
     }
 
@@ -573,11 +545,11 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         }
         var copy = new List<AssetTotalsDisplay>(ListAssetTotals);
         var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? copy.OrderBy(currentSortFunc).ToList()
+            ? [.. copy.OrderBy(currentSortFunc)]
             : copy.OrderByDescending(currentSortFunc).ToList();
 
         await CollectionReorderHelper.ApplyOrderedSequence(ListAssetTotals, sorted, x => x.Coin.Id, IsAssetsExtendedView);
-        if (isExtendedView)
+        if (IsExtendedView)
         {
             RaiseNarrativeOrderChanged();
         }
@@ -591,10 +563,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         {
             // Find the corresponding item in the existing collection and update its properties
             var existingItem = ListNarratives?.FirstOrDefault(x => x.Id == item.Id);
-            if (existingItem != null)
-            {
-                existingItem.TotalValue = item.TotalValue;
-            }
+            existingItem?.TotalValue = item.TotalValue;
         }
     }
 

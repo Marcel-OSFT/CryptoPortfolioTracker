@@ -119,8 +119,10 @@ public class Functions
             return "-";
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         if (value is double number && format == "$ {0:0.########}")
         {
@@ -149,8 +151,10 @@ public class Functions
             return "-";
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         if (value is double number && format == "$ {0:0.########}")
         {
@@ -181,19 +185,21 @@ public class Functions
             return "-";
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var symbol = _settings.Currency == "eur" ? "€" : "$";
         var rate = symbol == "€" ? _exchangeRateService.EurUsdRate : 1.0;
 
-        if (value is double number && format == "{0:0.########}")
-        {
-            long integerPartLength = Math.Abs((long)number).ToString().Length;
-            int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
-            decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
-            format = "{0:F" + decimalPlaces.ToString() + "}";
-        }
+        //if (value is double number && format == "{0:0.########}")
+        //{
+        //    long integerPartLength = Math.Abs((long)number).ToString().Length;
+        //    int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
+        //    decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
+        //    format = "{0:F" + decimalPlaces.ToString() + "}";
+        //}
         return string.Format(ci, symbol + " " + format, value / rate);
     }
 
@@ -216,8 +222,10 @@ public class Functions
             return "-";
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var symbol = _settings.Currency == "eur" ? "€" : "$";
         var rate = symbol == "€" ? _exchangeRateService.EurUsdRate : 1.0;
@@ -285,8 +293,10 @@ public class Functions
             return "-";
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var symbol = _settings.Currency == "eur" ? "€" : "$";
 
@@ -307,8 +317,10 @@ public class Functions
             return value.ToString();
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         if (double.IsInfinity((double)value))
         {
@@ -324,8 +336,10 @@ public class Functions
             return value.ToString();
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         if (double.IsInfinity((double)value))
         {
@@ -356,7 +370,7 @@ public class Functions
         }
         return (double)value < 0 ? new SolidColorBrush(Colors.Red) : greenColor;
     }
-    public Int32 FontSizeToImageSize(double value)
+    public static Int32 FontSizeToImageSize(double value)
     {
         switch (value)
         {
@@ -441,8 +455,10 @@ public class Functions
             return value.ToString();
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var isValueAsterix = _settings.AreValuesMasked;
 
@@ -457,13 +473,13 @@ public class Functions
         }
         return string.Format(ci, format, value);
     }
-    public static SolidColorBrush PriceLevelTypeToColor(ICollection<PriceLevelDisplay> value)
+
+    public static SolidColorBrush PriceLevelTypeToForegroundColor(ICollection<PriceLevelDisplay> value)
     {
         bool isDarkTheme = _settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
 
-        SolidColorBrush atTpColor = isDarkTheme ? new SolidColorBrush(Colors.LimeGreen) : new SolidColorBrush(Colors.DarkGreen);
-        SolidColorBrush atBuyColor = isDarkTheme ? new SolidColorBrush(Colors.LightBlue) : new SolidColorBrush(Colors.Blue);
-        SolidColorBrush atStopColor = isDarkTheme ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Colors.DarkRed);
+        SolidColorBrush aboveLevelColor = isDarkTheme ? new SolidColorBrush(Colors.LimeGreen) : new SolidColorBrush(Colors.DarkGreen);
+        SolidColorBrush belowLevelColor = isDarkTheme ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Colors.DarkRed);
         SolidColorBrush baseColor = isDarkTheme ? new SolidColorBrush(Colors.White) : new SolidColorBrush(Colors.Black);
 
         if (value is List<PriceLevelDisplay> levels)
@@ -474,9 +490,9 @@ public class Functions
                 {
                     return level.Type switch
                     {
-                        PriceLevelType.TakeProfit => atTpColor,
-                        PriceLevelType.Buy => atBuyColor,
-                        PriceLevelType.Stop => atStopColor,
+                        PriceLevelType.TakeProfit => aboveLevelColor,
+                        PriceLevelType.Buy => belowLevelColor,
+                        PriceLevelType.Stop => belowLevelColor,
                         _ => baseColor
                     };
                 }
@@ -485,6 +501,35 @@ public class Functions
 
         return baseColor;
     }
+
+    public static SolidColorBrush PriceLevelTypeToBackgroundColor(ICollection<PriceLevelDisplay> value)
+    {
+        bool isDarkTheme = _settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
+
+        SolidColorBrush baseColor = new(Colors.Transparent);
+        SolidColorBrush belowBuyColor = isDarkTheme ? new SolidColorBrush(Colors.LimeGreen) { Opacity = 0.1} : new SolidColorBrush(Colors.DarkGreen) { Opacity = 0.1};
+        SolidColorBrush belowStopColor = new(Colors.DarkOrange) { Opacity = 0.1 };
+
+        if (value is List<PriceLevelDisplay> levels)
+        {
+            foreach (var level in levels)
+            {
+                if (level.Status == PriceLevelStatus.TaggedPrice)
+                {
+                    return level.Type switch
+                    {
+                        PriceLevelType.Buy => belowBuyColor,
+                        PriceLevelType.Stop => belowStopColor,
+                        _ => baseColor
+                    };
+                }
+            }
+        }
+
+        return baseColor;
+    }
+
+
     public static string GetAndFormatAssetAverageCost(ICollection<AssetDisplay> value, string parameter)
     {
         double avgCost = 0;
@@ -509,8 +554,10 @@ public class Functions
             return string.Empty;
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         if (!string.IsNullOrWhiteSpace(parameter))
         {
@@ -526,7 +573,7 @@ public class Functions
     public static ICollection<CoinDisplay> FilterAssetCoins(ICollection<CoinDisplay> value)
     {
         //*** TotalValue is taken into account to avoid rare layoutCycle error in case of Coin is an Asset (has mutations) but TotalValue of Narrative is 0.
-        ICollection<CoinDisplay> assetCoins = new List<CoinDisplay>();
+        ICollection<CoinDisplay> assetCoins = [];
 
         if (value is null || !value.Any()) return assetCoins; 
         
@@ -540,58 +587,54 @@ public class Functions
         return assetCoins;
     }
 
-    public static SolidColorBrush PriceLevelToColor(ICollection<PriceLevelDisplay> value1, int index, string parameter)
+    public static SolidColorBrush PriceLevelToColor(ICollection<PriceLevelDisplay> value1, int index)
     {
-        var baseColor = new SolidColorBrush(Colors.White);
-        var grayedOutColor = new SolidColorBrush(Colors.Gray);
-        SolidColorBrush withinRangeColor;
-        SolidColorBrush closeToColor;
-
-        if (index > value1.Count - 1) return grayedOutColor;
-        var value = (value1 as List<PriceLevelDisplay>)[index].DistanceToValuePerc;
-
         bool isDarkTheme = _settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
+        var baseColor = isDarkTheme ? new SolidColorBrush(Colors.White) : new SolidColorBrush(Colors.Black);
+        var grayedOutColor = new SolidColorBrush(Colors.Gray);
+        
+        if (!(value1 is List<PriceLevelDisplay> priceLevels && index <= priceLevels.Count - 1)) { return grayedOutColor; }
+        
+        SolidColorBrush withinRangeColor = isDarkTheme ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.DarkGreen);
+        SolidColorBrush closeToColor = isDarkTheme ? new SolidColorBrush(Colors.LimeGreen) : new SolidColorBrush(Colors.Green);
 
-        (withinRangeColor, closeToColor) = parameter switch
+        var levelValue = priceLevels[index].Value;
+        var dist = priceLevels[index].DistanceToValuePerc;
+
+        if (levelValue <= 0)
         {
-            "TpLevel" or "TpDist" => isDarkTheme
-                ? (new SolidColorBrush(Colors.Green), new SolidColorBrush(Colors.LimeGreen))
-                : (new SolidColorBrush(Colors.DarkGreen), new SolidColorBrush(Colors.LimeGreen)),
-            "BuyLevel" or "BuyDist" => (new SolidColorBrush(Colors.MediumBlue), new SolidColorBrush(Colors.LightBlue)),
-            "StopLevel" or "StopDist" => (new SolidColorBrush(Colors.DarkRed), new SolidColorBrush(Colors.Red)),
-            "EmaLevel" or "EmaDist" => (new SolidColorBrush(Colors.DarkRed), new SolidColorBrush(Colors.Red)),
-            _ => (baseColor, baseColor)
-        };
+            return grayedOutColor;
+        }
 
         var WithinRangePerc = _settings.WithinRangePerc;
         var CloseToLevelPerc = _settings.CloseToPerc;
 
-        if (index < 3 && value is double val)
+        if (index < 3 && dist is double val)
         {
             if (double.IsInfinity(val))
             {
                 return grayedOutColor;
             }
-            if (val >= (-1 * CloseToLevelPerc))
+            if (Math.Abs(val) <= CloseToLevelPerc)
             {
                 return closeToColor;
             }
-            if (val >= (-1 * WithinRangePerc))
+            if (Math.Abs(val) <= WithinRangePerc)
             {
                 return withinRangeColor;
             }
         }
-        else if (index == 3 && value is double val2 )
+        else if (index == 3 && dist is double val2)
         {
             if (double.IsInfinity(val2))
             {
                 return grayedOutColor;
             }
-            if (val2 <= (-1 * CloseToLevelPerc))
+            if (Math.Abs(val2) <= CloseToLevelPerc)
             {
                 return closeToColor;
             }
-            if (val2 <= (-1 * WithinRangePerc))
+            if (Math.Abs(val2) <= WithinRangePerc)
             {
                 return withinRangeColor;
             }
@@ -616,8 +659,10 @@ public class Functions
             return value.ToString();
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var isValueAsterix = _settings.AreValuesMasked;
 
@@ -644,8 +689,10 @@ public class Functions
             return value.ToString();
         }
 
-        var ci = new CultureInfo(_settings.AppCultureLanguage);
-        ci.NumberFormat = _settings.NumberFormat;
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
 
         var isValueAsterix = _settings.AreValuesMasked;
 
@@ -659,16 +706,62 @@ public class Functions
             return "-";
         }
 
-        if (value is double number && format == "$ {0:0.########}" && number > 0)
-        {
-            long integerPartLength = Math.Abs((long)number).ToString().Length;
-            int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
-            decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
-            format = "$ {0:F" + decimalPlaces.ToString() + "}";
-            // '$ {0:F5}'
-        }
+        //if (value is double number && format == "$ {0:0.########}" && number > 0)
+        //{
+        //    long integerPartLength = Math.Abs((long)number).ToString().Length;
+        //    int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
+        //    decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
+        //    format = "$ {0:F" + decimalPlaces.ToString() + "}";
+        //    // '$ {0:F5}'
+        //}
         return string.Format(ci, format, value);
     }
+
+    public static string FormatEmaLevelToString(ICollection<PriceLevelDisplay> value1, int index)
+    {
+        if (index > value1.Count - 1) return "-";
+
+        var value = (value1.ElementAt(index) as PriceLevelDisplay).Value;
+
+        string format = Math.Abs(value) switch
+        {
+            >= 100000d =>     "0",
+            >= 10000d =>      "0.#",
+            >= 10d =>         "0.##",
+            >= 1d =>          "0.###",
+            >= 0.1d =>        "0.####",
+            >= 0.01d =>       "0.#####",
+            >= 0.001d =>      "0.######",
+            >= 0.0001d =>     "0.#######",
+            _ => "0.########"
+        };
+
+
+        if (format == null || format == string.Empty)
+        {
+            return value.ToString();
+        }
+
+        var ci = new CultureInfo(_settings.AppCultureLanguage)
+        {
+            NumberFormat = _settings.NumberFormat
+        };
+
+        var isValueAsterix = _settings.AreValuesMasked;
+
+        if (isValueAsterix)
+        {
+            return "********";
+        }
+
+        if (double.IsInfinity((double)value))
+        {
+            return "-";
+        }
+
+        return value.ToString(format, ci);
+    }
+
     public static SolidColorBrush ValueToRedOrGreenBackground(double value)
     {
         var greenColor = new SolidColorBrush(Color.FromArgb(100, SKColors.LimeGreen.Red, SKColors.LimeGreen.Green, SKColors.LimeGreen.Blue));
@@ -727,13 +820,17 @@ public class Functions
         CultureInfo ci;
         if (_settings.NumberFormat.NumberDecimalSeparator == ",")
         {
-            ci = new CultureInfo("nl-NL");
-            ci.NumberFormat = _settings.NumberFormat;
+            ci = new CultureInfo("nl-NL")
+            {
+                NumberFormat = _settings.NumberFormat
+            };
         }
         else
         {
-            ci = new CultureInfo("en-US");
-            ci.NumberFormat = _settings.NumberFormat;
+            ci = new CultureInfo("en-US")
+            {
+                NumberFormat = _settings.NumberFormat
+            };
         }
 
         var maxQty = _double.ToString("0.########", ci);
@@ -743,7 +840,7 @@ public class Functions
             length = 10;
         }
 
-        var finalString = " (max " + maxQty.Substring(0, length) + ")";
+        var finalString = string.Concat(" (max ", maxQty.AsSpan(0, length), ")");
         return _double >= 0 ? header + finalString : header;
     }
 
@@ -804,7 +901,7 @@ public class Functions
         }
         
         GridLength gridDef = parameter.EndsWith('*')
-       ? new GridLength(Convert.ToDouble(parameter.Substring(0, parameter.Length - 1)), GridUnitType.Star)
+       ? new GridLength(Convert.ToDouble(parameter[..^1]), GridUnitType.Star)
        : new GridLength(Convert.ToDouble(parameter));
 
         switch (value)

@@ -21,7 +21,7 @@ namespace CryptoPortfolioTracker.Controls
 {
     public sealed partial class PriceLevelsListViewControl : UserControl
     {
-        public readonly PriceLevelsViewModel _viewModel;
+        //public readonly PriceLevelsViewModel _viewModel;
 
         //***********************************************//
         //** All databound fields are in the viewModel**//
@@ -29,8 +29,8 @@ namespace CryptoPortfolioTracker.Controls
         public PriceLevelsListViewControl()
         {
             InitializeComponent();
-            _viewModel = PriceLevelsViewModel.Current;
-            DataContext = _viewModel;
+            //_viewModel = PriceLevelsViewModel.Current;
+            //DataContext = _viewModel;
         }
     }
 }

@@ -1,13 +1,5 @@
-﻿
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Reflection.Emit;
-
-namespace CryptoPortfolioTracker.Models
-{ 
+﻿namespace CryptoPortfolioTracker.Models
+{
     public partial class PriceLevelDisplay : BaseModel
     {
         public PriceLevelDisplay()
@@ -15,16 +7,26 @@ namespace CryptoPortfolioTracker.Models
 
         }
 
-        [ObservableProperty] private int id;
-        [ObservableProperty] private PriceLevelType type;
-        [ObservableProperty] private double value;
-        [ObservableProperty] private string note;
-        [ObservableProperty] private PriceLevelStatus status;
-        [ObservableProperty] private double distanceToValuePerc;
+        [ObservableProperty] public partial int Id { get; set; }
 
-        [ObservableProperty] private CoinDisplay coin;
+        [ObservableProperty] public partial PriceLevelType Type { get; set; }
+
+        [ObservableProperty] public partial double Value { get; set; }
+
+        [ObservableProperty] public partial string Note { get; set; }
+
+        [ObservableProperty] public partial PriceLevelStatus Status { get; set; }
+
+        [ObservableProperty] public partial double DistanceToValuePerc { get; set; }
+
+        [ObservableProperty] public partial CoinDisplay Coin { get; set; }
 
         partial void OnValueChanged(double oldValue, double newValue)
+        {
+            CalculateDistanceToValue(newValue);
+        }
+
+        public void CalculateDistanceToValue(double newValue)
         {
             if (Coin == null || Coin.Price == 0 || newValue == 0)
             {
@@ -34,6 +36,7 @@ namespace CryptoPortfolioTracker.Models
             var dist = (100 * (Coin.Price - newValue) / Value);
             DistanceToValuePerc = dist;
         }
+
 
     }
 }

@@ -1,36 +1,19 @@
 ﻿
 namespace CryptoPortfolioTracker.Models;
 
-public class ExchangeRateMissingMessage
+public class ExchangeRateMissingMessage(DateOnly date, string reason)
 {
-    public DateOnly Date { get; }
-    public string Reason { get; }
-
-    public ExchangeRateMissingMessage(DateOnly date, string reason)
-    {
-        Date = date;
-        Reason = reason;
-    }
-
+    public DateOnly Date { get; } = date;
+    public string Reason { get; } = reason;
 }
 
-public class DashboardSettingsChangedMessage
+public class DashboardSettingsChangedMessage(IEnumerable<string> changedSettings)
 {
-    public IReadOnlyCollection<string> ChangedSettings { get; }
-
-    public DashboardSettingsChangedMessage(IEnumerable<string> changedSettings)
-    {
-        ChangedSettings = changedSettings?.ToList() ?? new List<string>();
-    }
+    public IReadOnlyCollection<string> ChangedSettings { get; } = changedSettings?.ToList() ?? [];
 }
-public class UpdateProgressValueMessage
+public class UpdateProgressValueMessage(int value)
 {
-    public int ProgressValue { get; }
-
-    public UpdateProgressValueMessage(int value)
-    {
-        ProgressValue = value;
-    }
+    public int ProgressValue { get; } = value;
 }
 
 public class UpdatePricesMessage

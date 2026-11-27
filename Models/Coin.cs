@@ -18,8 +18,8 @@ public partial class Coin : BaseModel
     {
         IsAsset = false;
         Note = string.Empty;
-        Assets = new List<Asset>();
-        PriceLevels = new List<PriceLevel>();
+        Assets = [];
+        PriceLevels = [];
         Narrative = new();
     }
 
@@ -53,7 +53,7 @@ public partial class Coin : BaseModel
 
 
     public static Coin Empty()
-        => new Coin
+        => new()
         {
             Id = 0,
             ApiId = string.Empty,
@@ -70,8 +70,8 @@ public partial class Coin : BaseModel
             Change24Hr = 0,
             Note = string.Empty,
             IsAsset = false,
-            Assets = new List<Asset>(),
-            PriceLevels = new List<PriceLevel>(),
+            Assets = [],
+            PriceLevels = [],
             Narrative = new(),
         };
 

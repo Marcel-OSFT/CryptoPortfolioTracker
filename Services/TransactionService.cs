@@ -67,7 +67,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
     private readonly IAppConstants _appConstants;
     private readonly IAppState _appState;
     private PortfolioContext Context => _appState.Context;
-    public ObservableCollection<Transaction>? ListAssetTransactions { get; private set; } = new();
+    public ObservableCollection<Transaction>? ListAssetTransactions { get; private set; } = [];
 
     public TransactionService(IAppState appState, IAppConstants appConstants)
     {
@@ -84,7 +84,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         var getResult = await GetTransactionsByAsset(assetId);
         ListAssetTransactions = getResult.Match(
             list => new ObservableCollection<Transaction>(list),
-            err => new());
+            err => []);
         
         return ListAssetTransactions;
     }
@@ -92,12 +92,12 @@ public partial class TransactionService :  ObservableObject, ITransactionService
     {
         if (ListAssetTransactions is not null)
         {
-            ListAssetTransactions = new();
+            ListAssetTransactions = [];
         }
     }
     public async Task<ObservableCollection<Transaction>> UpdateListAssetTransactions(Transaction updatedTransaction)
     {
-        ObservableCollection<Transaction> updated = new();
+        ObservableCollection<Transaction> updated = [];
 
         if (ListAssetTransactions is null || !ListAssetTransactions.Any()) { return updated; }
 
@@ -134,7 +134,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
     public async Task<Result<Coin>> GetCoinBySymbol(string coinName, string coinSymbol)
@@ -202,7 +202,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
     public async Task<Result<bool>> IsCoinStablecoin(string symbolName)
@@ -266,7 +266,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
     public async Task<Result<int>> GetAssetIdByCoinAndAccount(Coin coin, Account account)
@@ -306,7 +306,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
     public async Task<Result<List<string>>> GetCoinSymbolsWithBalanceByAccount(string accountName)
     {
@@ -325,7 +325,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
     public async Task<Result<List<string>>> GetCoinSymbolsExcludingStablecoinsFromAssets()
@@ -351,7 +351,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
     public async Task<Result<List<string>>> GetCoinSymbolsExcludingStablecoinsFromLibrary()
     {
@@ -374,7 +374,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
     public async Task<Result<List<string>>> GetStablecoinsFromAssets()
@@ -400,7 +400,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
     public async Task<Result<List<string>>> GetStablecoinsFromLibrary()
     {
@@ -423,7 +423,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
     public async Task<Result<double[]>> GetPrice(string symbolName, string accountName)
     {
@@ -449,7 +449,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<double[]>(ex);
         }
-        return _result ?? (new double[] { 0, 0 });
+        return _result ?? ([0, 0]);
     }
 
     public async Task<Result<double>> GetQuantity(string symbolName, string accountName)
@@ -534,7 +534,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
 
 
@@ -559,7 +559,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<string>>(ex);
         }
-        return _result.OrderBy(x => x).ToList() ?? new List<string>();
+        return _result.OrderBy(x => x).ToList() ?? [];
     }
     
     public async Task<Result<int>> AddTransaction(Transaction transaction)
@@ -582,7 +582,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 //Asset? currentAsset = null;
                 Asset? addedAsset = null;
                 Asset? currentAsset = null;
-                
+
                 CheckForExistingAsset(context, mutation, addedAsset, ref currentAsset);
 
                 if (currentAsset != null)
@@ -634,7 +634,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         }
     }
 
-    private void CheckForExistingAsset(PortfolioContext context, Mutation? mutation, Asset? addedAsset, ref Asset? currentAsset)
+    private static void CheckForExistingAsset(PortfolioContext context, Mutation? mutation, Asset? addedAsset, ref Asset? currentAsset)
     {
         currentAsset = mutation.Asset is not null
                             ? context.Assets
@@ -993,7 +993,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
     {
         var context = Context;
         if (assetId <= 0) { return new List<Transaction>(); }
-        List<Transaction> assetTransactions = new();
+        List<Transaction> assetTransactions = [];
         try
         {
             assetTransactions = await context.Mutations
@@ -1024,7 +1024,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             return new Result<List<Transaction>>(ex);
         }
-        assetTransactions ??= new List<Transaction>();
+        assetTransactions ??= [];
 
         return assetTransactions;
     }
@@ -1251,7 +1251,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         return true;
     }
 
-    private Result<Asset> CreateNewAsset(PortfolioContext? context, Mutation mutation)
+    private static Result<Asset> CreateNewAsset(PortfolioContext? context, Mutation mutation)
     {
         Asset asset;
         try
@@ -1437,7 +1437,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 if (!mutations.Where(x => x.Type == TransactionKind.Transfer)
                     .Select(x => x.Direction)
                     .OrderBy(x => x)
-                    .SequenceEqual(new[] { MutationDirection.In, MutationDirection.Out }))
+                    .SequenceEqual([MutationDirection.In, MutationDirection.Out]))
                 {
                     return new Result<bool>(new ArgumentException("Transfer must contain one IN and one OUT mutation."));
                 }

@@ -3,16 +3,16 @@ namespace CryptoPortfolioTracker.Dialogs;
 public sealed partial class NarrativeDialog : BaseDialog, IDialog<Narrative>
 {
     public Narrative Result { get; private set;}
-    public readonly NarrativesViewModel _viewModel;
     public Narrative? newNarrative;
+    private readonly INarrativeService _narrativeService;
     private readonly Narrative? _narrativeToEdit;
 
     private readonly DialogAction _dialogAction;
 
-    public NarrativeDialog(NarrativesViewModel viewModel, NarrativeDialogParameters parameters)
+    public NarrativeDialog(INarrativeService narrativeService, NarrativeDialogParameters parameters)
     {
         InitializeComponent();
-        _viewModel = viewModel;
+        _narrativeService = narrativeService;
         _narrativeToEdit = parameters.narrative;
         SetDialogTitleAndButtons(parameters.dialogAction);
         _dialogAction = parameters.dialogAction;
@@ -56,7 +56,7 @@ public sealed partial class NarrativeDialog : BaseDialog, IDialog<Narrative>
 
     private void NarrativeName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
     {
-        var doesExist = _viewModel._narrativeService.DoesNarrativeNameExist(txtNarrativeName.Text);
+        var doesExist = _narrativeService.DoesNarrativeNameExist(txtNarrativeName.Text);
 
         bool notAllowed = txtNarrativeName.Text.Contains("stablecoin", StringComparison.OrdinalIgnoreCase);
 

@@ -98,7 +98,7 @@ public partial class App : Application
         Window?.Activate();
     }
 
-    private async Task MoveUserPreferencesToSettingsIfNeeded()
+    private static async Task MoveUserPreferencesToSettingsIfNeeded()
     {
         if (File.Exists(AppConstants.AppDataPath + "\\prefs.xml"))
         {
@@ -146,7 +146,7 @@ public partial class App : Application
         }
     }
 
-    private async Task InitializeLocalizer()
+    private static async Task InitializeLocalizer()
     {
         var stringsFolderPath = Path.Combine(AppContext.BaseDirectory, "Strings");
 

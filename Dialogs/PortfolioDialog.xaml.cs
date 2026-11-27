@@ -3,22 +3,21 @@ namespace CryptoPortfolioTracker.Dialogs;
 public sealed partial class PortfolioDialog : BaseDialog, IDialog<Portfolio>
 {
     public Portfolio Result { get; private set; }
-    private Portfolio? _portfolioToEdit;
-    public Portfolio? newPortfolio;
 
-    public readonly AdminViewModel _viewModel;
+    private readonly PortfolioService _portfolioService;
+    private readonly Portfolio? _portfolioToEdit;
+    public Portfolio? newPortfolio;
 
     private readonly DialogAction _dialogAction;
 
-    public PortfolioDialog(AdminViewModel viewModel, PortfolioDialogParameters parameters)
+    public PortfolioDialog(PortfolioService portfolioService, PortfolioDialogParameters parameters)
     {
         this.InitializeComponent();
-        _viewModel = viewModel;
+        _portfolioService = portfolioService;
         _portfolioToEdit = parameters.portfolio;
         SetDialogTitleAndButtons(parameters.dialogAction);
         _dialogAction = parameters.dialogAction;
     }
-
 
     private void SetDialogTitleAndButtons(DialogAction dialogAction)
     {
@@ -59,7 +58,7 @@ public sealed partial class PortfolioDialog : BaseDialog, IDialog<Portfolio>
 
     private void PortfolioName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
     {
-        var doesExist = _viewModel._portfolioService.DoesPortfolioNameExist(txtName.Text);
+        var doesExist = _portfolioService.DoesPortfolioNameExist(txtName.Text);
 
         txtName.Text = MkOsft.NormalizeName(txtName.Text);
 

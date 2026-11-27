@@ -30,7 +30,7 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
 {
     private IAssetOrderViewModel? assetsViewModel;
 
-    private List<string> listAssetNames = new();
+    private List<string> listAssetNames = [];
 
     public List<string> ListAssetNames
     {
@@ -144,10 +144,7 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
             return;
         }
 
-        if (assetsViewModel is not null)
-        {
-            assetsViewModel.AssetOrderChanged -= OnAssetOrderChanged;
-        }
+        assetsViewModel?.AssetOrderChanged -= OnAssetOrderChanged;
         subscribedViewModel = args.NewValue as IAssetOrderViewModel;
         assetsViewModel = null;
         SubscribeToViewModel();
@@ -167,7 +164,7 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
     {
         if (itemsSource is ObservableCollection<AssetTotalsDisplay> assetsList)
         {
-            ListAssetNames = new List<string>(assetsList.Select(x => x.Coin.Name).Distinct().ToList());
+            ListAssetNames = [.. assetsList.Select(x => x.Coin.Name).Distinct().ToList()];
             AssetsListView.SelectedIndex = 0;
         }
     }

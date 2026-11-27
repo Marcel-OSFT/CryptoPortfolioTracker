@@ -347,7 +347,7 @@ public class PriceUpdateService : IPriceUpdateService
         return coinIdsPerPage;
     }
 
-    private async Task<Result<List<CoinMarkets>>> GetMarketDataFromGecko(string coinIds, int dataPerPage)
+    private static async Task<Result<List<CoinMarkets>>> GetMarketDataFromGecko(string coinIds, int dataPerPage)
     {
         var retries = 0;
 
@@ -497,11 +497,7 @@ public class PriceUpdateService : IPriceUpdateService
             {
                 //// Reflect the changes in the Coin entity also in the PortfolioContext
                 var entity = await MainContext.Coins.FindAsync(coin.Id);
-                if (entity != null)
-                {
-                    entity.IsMissingFromSource = false;
-                    //await MainContext.Entry(entity).ReloadAsync();
-                }
+                entity?.IsMissingFromSource = false;
             }
             return coin;
         }

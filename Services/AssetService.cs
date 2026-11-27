@@ -30,7 +30,7 @@ public partial class AssetService : ObservableObject, IAssetService
     private readonly IAppState _appState;
     private readonly IExchangeRateService _exchangeRateService;
     private readonly ICapitalFlowService _capitalFlowService;
-    private ObservableCollection<AssetTotals>? ListAssetTotals { get; set; } = new();
+    private ObservableCollection<AssetTotals>? ListAssetTotals { get; set; } = [];
     private double TotalAssetsValue { get; set; }
     private double TotalAssetsCostBase { get; set; }
     private double TotalAssetsPnLPerc { get; set; }
@@ -54,36 +54,36 @@ public partial class AssetService : ObservableObject, IAssetService
 
     public async Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsList()
     {
-        var getResult = await GetAssetTotalsFromContext(IsHidingZeroBalances);
+        var getResult = await GetAssetTotalsFromContext();
         ListAssetTotals = getResult.Match(
            list => new ObservableCollection<AssetTotals>(list),
-           err => new());
-        VisibleAssetsCount = ListAssetTotals.Count();
+           err => []);
+        VisibleAssetsCount = ListAssetTotals.Count;
 
         return ListAssetTotals;
     }
 
     public async Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsByAccountList(Account account)
     {
-        if (account == null) return new ObservableCollection<AssetTotals>();
+        if (account == null) return [];
 
         var getResult = await GetAssetsByAccountFromContext(account.Id);
         ListAssetTotals = getResult.Match(
             list => new ObservableCollection<AssetTotals>(list),
-            err => new());
-        VisibleAssetsCount = ListAssetTotals.Count();
+            err => []);
+        VisibleAssetsCount = ListAssetTotals.Count;
         
         return ListAssetTotals;
     }
     public async Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsByNarrativeList(Narrative narrative)
     {
-        if (narrative == null) return new ObservableCollection<AssetTotals>();
+        if (narrative == null) return [];
 
         var getResult = await GetAssetsByNarrativeFromContext(narrative.Id);
         ListAssetTotals = getResult.Match(
             list => new ObservableCollection<AssetTotals>(list),
-            err => new());
-        VisibleAssetsCount = ListAssetTotals.Count();
+            err => []);
+        VisibleAssetsCount = ListAssetTotals.Count;
 
         return ListAssetTotals;
     }
@@ -165,7 +165,7 @@ public partial class AssetService : ObservableObject, IAssetService
     {
         if (transaction is null) { return; }
 
-        if (ListAssetTotals is null) { ListAssetTotals = new ObservableCollection<AssetTotals>(); }
+        ListAssetTotals ??= [];
 
         (Coin assetToRemove, AssetTotals assetToAdd, List<AssetTotals> assetsToUpdate) = await ResolveAffectedAssets(transaction);
 
@@ -241,10 +241,9 @@ public partial class AssetService : ObservableObject, IAssetService
     public List<Asset> GetAffectedAssetsFromContext(System.Collections.Generic.HashSet<int> coinIds)
     {
         var context = Context;
-        return context.Assets
+        return [.. context.Assets
             .Include(x => x.Coin)
-            .Where(x => coinIds.Contains(x.Coin.Id))
-            .ToList();
+            .Where(x => coinIds.Contains(x.Coin.Id))];
 
     }
 
@@ -271,9 +270,9 @@ public partial class AssetService : ObservableObject, IAssetService
             .Include(t => t.Transaction)
             .Select(m => new
             {
-                Date = m.Transaction.TimeStamp.Date,
-                Qty = m.Qty,
-                Price = m.Price
+                m.Transaction.TimeStamp.Date,
+                m.Qty,
+                m.Price
             })
             .ToListAsync();
 
@@ -404,7 +403,7 @@ public partial class AssetService : ObservableObject, IAssetService
     }
 
     
-    private async Task<Result<List<AssetTotals>>> GetAssetTotalsFromContext(bool excludeZeroBalance)
+    private async Task<Result<List<AssetTotals>>> GetAssetTotalsFromContext()
     {
         var context = Context;
         List<AssetTotals> assetsTotals = null;
@@ -420,26 +419,24 @@ public partial class AssetService : ObservableObject, IAssetService
 
             if (IsHidingZeroBalances)
             {
-                assetsTotals = groupedAssets
+                assetsTotals = [.. groupedAssets
                     .Select(groupedAsset => new AssetTotals
                     {
                         Coin = groupedAsset.Key,
                         Qty = groupedAsset.Sum(x => x.Qty),
                         CostBase = groupedAsset.Sum(x => x.AverageCostPrice * x.Qty)
                     })
-                    .Where(x => x.Qty > 0)
-                    .ToList();
+                    .Where(x => x.Qty > 0)];
             }
             else
             {
-                assetsTotals = groupedAssets
+                assetsTotals = [.. groupedAssets
                     .Select(groupedAsset => new AssetTotals
                     {
                         Coin = groupedAsset.Key,
                         Qty = groupedAsset.Sum(x => x.Qty),
                         CostBase = groupedAsset.Sum(x => x.AverageCostPrice * x.Qty)
-                    })
-                    .ToList();
+                    })];
             }
 
             await CalculateNetInvestmentsAsync(assetsTotals);
@@ -452,7 +449,7 @@ public partial class AssetService : ObservableObject, IAssetService
         {
             return new Result<List<AssetTotals>>(ex);
         }
-        assetsTotals ??= new List<AssetTotals>();
+        assetsTotals ??= [];
 
         return assetsTotals;
     }
@@ -486,7 +483,7 @@ public partial class AssetService : ObservableObject, IAssetService
         {
             return new Result<AssetTotals>(ex);
         }
-        if (assetTotal == null) { new Result<AssetTotals>(new Exception("assetTotals equals null")); }
+        if (assetTotal == null) { return new Result<AssetTotals>(new Exception("assetTotals equals null")); }
         return assetTotal;
     }
 

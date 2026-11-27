@@ -20,7 +20,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
 {
     public readonly NarrativesViewModel _viewModel;
     private INarrativeOrderViewModel? narrativesViewModel;
-    private readonly List<ScrollViewer> gridViewScrollViewers = new();
+    private readonly List<ScrollViewer> gridViewScrollViewers = [];
 
     //***********************************************//
     //** All databound fields are in the viewModel**//
@@ -53,8 +53,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
 
     private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        if (narrativesViewModel is not null)
-            narrativesViewModel.NarrativeOrderChanged -= OnNarrativeOrderChanged;
+        narrativesViewModel?.NarrativeOrderChanged -= OnNarrativeOrderChanged;
 
         narrativesViewModel = null;
         SubscribeToViewModel();
@@ -106,21 +105,13 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
                     }
                     listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
                 }
-
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             Debug.WriteLine("AccountsListViewControl - KeepIntoView -> Exception");
         }
     }
-
-
-
-
-
-
-
 
     private void IconGridView_Loaded(object sender, RoutedEventArgs e)
     {
@@ -137,9 +128,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
     private void IconGrid_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         //if (sender is GridView gridView && gridView.Items.Count == 0) return;
-        if (sender is GridView gridView) return;
-
-       // Task.Delay(100);
+        if (sender is GridView) return;
 
         //// use the cached ScrollViewer to set the HorizontalScrollBarVisibility
         foreach (var scrollViewer in gridViewScrollViewers)
@@ -174,7 +163,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         
     }
 
-    private ScrollViewer GetScrollViewerFromGridView(GridView gridView)
+    private static ScrollViewer GetScrollViewerFromGridView(GridView gridView)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(gridView); i++)
         {
@@ -195,7 +184,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         return null;
     }
 
-    private ScrollViewer GetScrollViewerFromGridView(DependencyObject element)
+    private static ScrollViewer GetScrollViewerFromGridView(DependencyObject element)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
         {
@@ -227,8 +216,7 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
     {
         if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement)
         {
-            var narrative = parentElement.Tag as NarrativeDisplay;
-            if (narrative != null)
+            if (parentElement.Tag is NarrativeDisplay narrative)
             {
                 await _viewModel.NarrativeItemClicked(narrative);
             }

@@ -13,19 +13,22 @@ namespace CryptoPortfolioTracker.Models
         public PriceLevel()
         {
             Coin = new Coin();
-            note = string.Empty;
+            Note = string.Empty;
         }
 
-        [ObservableProperty] private int id;
-        [ObservableProperty] private PriceLevelType type;
-        [ObservableProperty] private double value;
-        [ObservableProperty] private string note;
-        [ObservableProperty] private PriceLevelStatus status;
-       // [ObservableProperty] [NotMapped] public double distanceToValuePerc;
+        [ObservableProperty] public partial int Id { get; set; }
+
+        [ObservableProperty] public partial PriceLevelType Type { get; set; }
+
+        [ObservableProperty] public partial double Value { get; set; }
+
+        [ObservableProperty] public partial string Note { get; set; }
+
+        [ObservableProperty] public partial PriceLevelStatus Status { get; set; }
         [NotMapped] public double DistanceToValuePerc { get; set; }
 
         //******* Navigation Properties
-        [ObservableProperty] private Coin coin;
+        [ObservableProperty] public partial Coin Coin { get; set; }
 
         partial void OnValueChanged(double oldValue, double newValue)
         {

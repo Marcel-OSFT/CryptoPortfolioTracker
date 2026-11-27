@@ -3,16 +3,14 @@ namespace CryptoPortfolioTracker.Dialogs;
 public sealed partial class AccountDialog : BaseDialog, IDialog<Account>
 {
     public Account? Result { get; private set; }
-    public readonly AccountsViewModel _viewModel;
-    public Account? newAccount;
+    private readonly IAccountService _accountService;
     private readonly Account? _accountToEdit;
-
     private readonly DialogAction _dialogAction;
 
-    public AccountDialog(AccountsViewModel viewModel, AccountDialogParameters parameters)
+    public AccountDialog(IAccountService accountService ,AccountDialogParameters parameters)
     {
         InitializeComponent();
-        _viewModel = viewModel;
+        _accountService = accountService;
         _accountToEdit = parameters.account;
         SetDialogTitleAndButtons(parameters.dialogAction);
         _dialogAction = parameters.dialogAction;
@@ -46,7 +44,6 @@ public sealed partial class AccountDialog : BaseDialog, IDialog<Account>
             Name = txtAccountName.Text,
             About = DescriptionText.Text,
         };
-        newAccount = account;
         Result = account;
     }
 
@@ -58,7 +55,7 @@ public sealed partial class AccountDialog : BaseDialog, IDialog<Account>
 
     private void AccountName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
     {
-        var doesExist = _viewModel._accountService.DoesAccountNameExist(txtAccountName.Text);
+        var doesExist = _accountService.DoesAccountNameExist(txtAccountName.Text);
 
         if (doesExist && _dialogAction == DialogAction.Edit)
         {

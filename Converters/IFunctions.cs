@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Media;
 using CryptoPortfolioTracker.Models;
 using System.Collections.Generic;
 
-namespace CryptoPortfolioTracker.Services;
+namespace CryptoPortfolioTracker.Converters;
 
 public interface IFunctions
 {
@@ -26,7 +26,7 @@ public interface IFunctions
     string Int32ToString(int value, string format);
     bool InvertBool(bool value);
     bool InvertBool(bool? value);
-    SolidColorBrush PriceLevelToColor(ICollection<PriceLevel> value1, int index, string parameter);
+    SolidColorBrush PriceLevelToColor(ICollection<PriceLevel> value1, int index);
     SolidColorBrush PriceLevelTypeToColor(ICollection<PriceLevel> value);
     string SetNotAssignedToEmpty(string value);
     ImageSource StringToImageSource(string value);

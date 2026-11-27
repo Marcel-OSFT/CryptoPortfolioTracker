@@ -12,7 +12,7 @@ public partial class Transaction : BaseModel
 {
     public Transaction()
     {
-        Mutations = new Collection<Mutation>();
+        Mutations = [];
         Details = new TransactionDetails
         {
             //FeeCoinSymbol = "ETH",
@@ -25,7 +25,7 @@ public partial class Transaction : BaseModel
     public int Id { get; set; }
     public DateTime TimeStamp { get; set; }
     public string Note { get; set; } = string.Empty;
-    [ObservableProperty] private ICollection<Mutation> mutations;
+    [ObservableProperty] public partial ICollection<Mutation> Mutations { get; set; }
     [NotMapped] public Asset? RequestedAsset { get; set; } = null;
     [NotMapped] public TransactionDetails Details { get; set; }
 

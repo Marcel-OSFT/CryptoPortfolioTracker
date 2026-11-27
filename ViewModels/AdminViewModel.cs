@@ -31,38 +31,37 @@ namespace CryptoPortfolioTracker.ViewModels
 
     public partial class Backup : ObservableObject
     {
-        [ObservableProperty] private string fileName;
+        [ObservableProperty] public partial string FileName { get; set; }
         public DateTime BackupDate { get; set; }
     }
    
     public partial class AdminViewModel : BaseViewModel
     {
-        public static AdminViewModel Current;
         private readonly IMessenger _messenger;
         public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
-
-        public PortfolioService _portfolioService { get; private set; }
+        private readonly PortfolioService _portfolioService;
         [ObservableProperty] public partial string ExplainerText { get; set; }
         [ObservableProperty] public partial string ViewTitle { get; set; }
 
-        [ObservableProperty] private ObservableCollection<Portfolio> listPortfolios = new();
-        [ObservableProperty] private ObservableCollection<Backup> backups = new();
-        [ObservableProperty] private Backup? selectedBackup;
-        [ObservableProperty] private string? selectedBrowseFolder;
-        [ObservableProperty] private Portfolio? selectedPortfolio;
-        
-        //[ObservableProperty] public partial int? SelectedPortfolioId { get; set; }
+        [ObservableProperty] public partial ObservableCollection<Portfolio> ListPortfolios { get; set; } = new();
+
+        [ObservableProperty] public partial ObservableCollection<Backup> Backups { get; set; } = new();
+
+        [ObservableProperty] public partial Backup? SelectedBackup { get; set; }
+
+        [ObservableProperty] public partial string? SelectedBrowseFolder { get; set; }
+
+        [ObservableProperty] public partial Portfolio? SelectedPortfolio { get; set; }
+
         partial void OnSelectedPortfolioChanged(Portfolio? oldValue, Portfolio? newValue)
         {
             Backups = newValue != null ? PortfolioService.GetBackups(newValue.Signature) : new();
             SelectedBackup = Backups.FirstOrDefault();
-            
         }
 
         public AdminViewModel(PortfolioService portfolioService, IMessenger messenger, Settings appSettings, IDialogService dialogService) : base(appSettings, dialogService, messenger)
         {
             Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(AdminViewModel).Name.PadRight(22));
-            Current = this;
             _portfolioService = portfolioService;
             _messenger = messenger;
         }
@@ -94,10 +93,12 @@ namespace CryptoPortfolioTracker.ViewModels
             }
         }
 
-        private async Task<StorageFolder> PickFolderAsync()
+        private static async Task<StorageFolder> PickFolderAsync()
         {
-            var folderPicker = new FolderPicker();
-            folderPicker.SuggestedStartLocation = PickerLocationId.Desktop;
+            var folderPicker = new FolderPicker
+            {
+                SuggestedStartLocation = PickerLocationId.Desktop
+            };
             folderPicker.FileTypeFilter.Add("*");
 
             // WinUI 3 requires setting the window handle for the picker
@@ -278,11 +279,13 @@ namespace CryptoPortfolioTracker.ViewModels
             return SelectedPortfolio != null;
         }
 
-        public async Task<string> GetBackupFilenameAsync()
+        public static async Task<string> GetBackupFilenameAsync()
         {
-            var savePicker = new FileSavePicker();
-            savePicker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
-            savePicker.FileTypeChoices.Add("Backup File", new List<string>() { ".bak" });
+            var savePicker = new FileSavePicker
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+            };
+            savePicker.FileTypeChoices.Add("Backup File", [".bak"]);
             savePicker.SuggestedFileName = "backup";
 
             // WinUI requires a window handle for the picker
@@ -596,7 +599,7 @@ namespace CryptoPortfolioTracker.ViewModels
         }
 
 
-        private Either<Error,bool> RestoreNeededMarketCharts(string chartsTempPath, string chartsFolder)
+        private static Either<Error,bool> RestoreNeededMarketCharts(string chartsTempPath, string chartsFolder)
         {
             //*** what are the conditions to restore market charts? ***
             //*** - restore if MarketChart does not exist
@@ -642,7 +645,7 @@ namespace CryptoPortfolioTracker.ViewModels
         }
 
 
-        private void CleanUpMarketChartsFolder()
+        private static void CleanUpMarketChartsFolder()
         {
             try
             {
@@ -673,7 +676,7 @@ namespace CryptoPortfolioTracker.ViewModels
         }
 
         [RelayCommand]
-        private void BrowseBackup()
+        private static void BrowseBackup()
         {
             // Implement browse logic to allow user to select a backup file
         }
@@ -744,7 +747,7 @@ namespace CryptoPortfolioTracker.ViewModels
         {
             var list = await _portfolioService.GetPortfolios();
 
-            ListPortfolios = new ObservableCollection<Portfolio>(list.ToList());
+            ListPortfolios = [with([.. list])];
         }
 
 

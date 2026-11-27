@@ -16,21 +16,16 @@ namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChangedMessage>
 {
+    protected readonly IDialogService _dialogService;
+    protected readonly Settings _appSettings;
     private protected ILogger Logger { get; set; }
     protected readonly ILocalizer loc = Localizer.Get();
-
-    [ObservableProperty] private double? fontLevel1;
-    [ObservableProperty] private double? fontLevel2;
-    [ObservableProperty] private double? fontLevel3;
-
-    [ObservableProperty]
-    protected bool isScrollBarsExpanded;
-    protected readonly IDialogService _dialogService;
-
-    protected readonly Settings _appSettings;
+    [ObservableProperty] public partial double? FontLevel1 { get; set; }
+    [ObservableProperty] public partial double? FontLevel2 { get; set; }
+    [ObservableProperty] public partial double? FontLevel3 { get; set; }
+    [ObservableProperty] public partial bool IsScrollBarsExpanded { get; set; }
 
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     public BaseViewModel(Settings appSettings, IDialogService dialogService, IMessenger messenger)
     {
         _dialogService = dialogService; 
@@ -39,14 +34,11 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
         messenger.Register<FontSizeChangedMessage>(this);
         SetFontLevels();
     }
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
     public void Receive(FontSizeChangedMessage message)
     {
         SetFontLevels();
     }
-
-
 
     protected void SetFontLevels()
     {
@@ -78,7 +70,7 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
     }
 
 
-    protected async Task ReplaceOrAddUpdatedItems<T>(ObservableCollection<T> collection, IEnumerable<T> updatedItems, Func<T, int> keySelector)
+    protected static async Task ReplaceOrAddUpdatedItems<T>(ObservableCollection<T> collection, IEnumerable<T> updatedItems, Func<T, int> keySelector)
     {
         var updatedList = updatedItems.ToList();
 

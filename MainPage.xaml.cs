@@ -15,9 +15,7 @@ namespace CryptoPortfolioTracker;
 [ObservableObject]
 public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static MainPage Current;
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    public static MainPage Current { get; private set; }
     public IGraphUpdateService _graphUpdateService;
     public IPriceUpdateService _priceUpdateService;
     private readonly IQuestPdfService _pdfService;
@@ -155,7 +153,6 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
 
         //*** MarketChartsUpdateTask
         var state = _graphUpdateService.ScheduledTaskState;
-        var lastUpdated = _graphUpdateService.ScheduledTaskLastUpdated;
         bool isAlive = state != TaskState.Disabled && state != TaskState.Unknown;
 
         string stateDisplay = loc.GetLocalizedString("MainPage_Status_StateUnknow");
@@ -455,7 +452,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     }
 
 
-    private async void DisplayTestPDF()
+    private static async void DisplayTestPDF()
     {
         try
         {
