@@ -8,7 +8,6 @@
     xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
     xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
-    xmlns:core="using:Microsoft.Xaml.Interactions.Core"
     x:Name="Root"
     xmlns:l="using:WinUI3Localizer"
     xmlns:helpers="using:CryptoPortfolioTracker.Helpers"
@@ -19,6 +18,7 @@
     Loaded="Control_Loaded"
     mc:Ignorable="d">
 
+    <!--xmlns:core="using:Microsoft.Xaml.Interactions.Core"-->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

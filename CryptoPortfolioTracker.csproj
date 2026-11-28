@@ -8,12 +8,14 @@
     <RootNamespace>CryptoPortfolioTracker</RootNamespace>
     <Platforms>x64</Platforms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <PublishProfile>win10-$(Platform).pubxml</PublishProfile>
+    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
+	  <SatelliteResourceLanguages>en-US;nl-NL</SatelliteResourceLanguages>
     <ApplicationIcon>Assets\AppIcons\CryptoPortfolioTracker.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateTestArtifacts>True</GenerateTestArtifacts>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+	<SelfContained>true</SelfContained>
     <Version>1.4.1.0</Version>
     <StartupObject></StartupObject>
     <Nullable>enable</Nullable>
@@ -27,6 +29,12 @@
     <SuppressPseudoWarning Condition="'$(Configuration)' == 'Debug'">true</SuppressPseudoWarning>
     <DefaultLanguage>en-US</DefaultLanguage>
   </PropertyGroup>
+
+	<PropertyGroup>      
+		<EnableMsixTooling>true</EnableMsixTooling>
+		<WindowsPackageType>None</WindowsPackageType>
+	</PropertyGroup>
+	
   <ItemGroup>
     <PackageReference Include="AK.Toolkit.WinUI3.ScrollBarExtensions" Version="1.1.0" />
     <PackageReference Include="CoinGeckoFluentApi.Client" Version="1.0.0-preview.1" />
@@ -177,9 +185,9 @@
     <Folder Include="Reporting\Queries\" />
     <Folder Include="Resources\" />
   </ItemGroup>
-  <ItemGroup>
+  <!--<ItemGroup>
     <XliffResource Include="MultilingualResources\CryptoPortfolioTracker.nl.xlf" />
-  </ItemGroup>
+  </ItemGroup>-->
   <ItemGroup>
     <Content Update="Assets\AppIcons\CryptoPortfolioTracker.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -321,11 +329,6 @@
     <Warning Text="$(MSBuildProjectFile) is Multilingual build enabled, but the Multilingual App Toolkit is unavailable during the build. If building with Visual Studio, please check to ensure that toolkit is properly installed." />
   </Target>
 
-	<PropertyGroup>
-		<!-- Keep only these satellite resource languages in build/publish output -->
-		<SatelliteResourceLanguages>en-US;nl-NL</SatelliteResourceLanguages>
-	</PropertyGroup>
-	
   <ItemGroup>
     <PRIResource Update="Strings\en-us\Resources.resw">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -364,28 +367,28 @@
 	  </Compile>
 	</ItemGroup>
 
-	<Target Name="RemoveWorkloadAssets" AfterTargets="Build" BeforeTargets="CopyFilesToPublishDirectory">
+	<Target Name="RemoveWorkloadAssets" AfterTargets="Publish">
 		<ItemGroup>
-			<WorkloadFiles Include="$(OutDir)workloads.*.json" />
-			<WorkloadFiles Include="$(OutDir)workloads.json" />
-			<WorkloadFiles Include="$(OutDir)Microsoft.Windows.Workloads*.dll" />
+			<WorkloadFiles Include="$(PublishDir)workloads.*.json" />
+			<WorkloadFiles Include="$(PublishDir)workloads.json" />
+			<WorkloadFiles Include="$(PublishDir)Microsoft.Windows.Workloads*.dll" />
 		</ItemGroup>
 		<Delete Files="@(WorkloadFiles)" />
 	</Target>
 	
 
-	<Target Name="RemoveFoldersWithMuiFiles" AfterTargets="Build">
+	<Target Name="RemoveFoldersWithMuiFiles" AfterTargets="Publish">
 		<ItemGroup>
-			<RemovingFiles Include="$(OutDir)*\*.mui" Exclude="$(OutDir)en-US\*.mui;$(OutDir)nl-NL\*.mui" />
+			<RemovingFiles Include="$(PublishDir)*\*.mui" Exclude="$(PublishDir)en-US\*.mui;$(PublishDir)nl-NL\*.mui" />
 			<RemovingFolders Include="@(RemovingFiles->'%(RootDir)%(Directory)')" />
 		</ItemGroup>
 		<RemoveDir Directories="@(RemovingFolders)" />
-		<Message Text="Removed unnecessary language folders from Build" Importance="high" />
+		<Message Text="Removed unnecessary language folders from Publish" Importance="high" />
 	</Target>
 
-	<Target Name="RemoveNonWindowsRuntimes" AfterTargets="Build">
-		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;if (Test-Path '$(OutDir)runtimes') { Get-ChildItem -Path '$(OutDir)runtimes' -Directory | Where-Object { $_.Name -notlike 'win*' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } }&quot;" />
-		<Message Text="Removed Non-Windows runtimes from Build" Importance="high" />
+	<Target Name="RemoveNonWindowsRuntimes" AfterTargets="Publish">
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;if (Test-Path '$(PublishDir)runtimes') { Get-ChildItem -Path '$(PublishDir)runtimes' -Directory | Where-Object { $_.Name -notlike 'win*' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } }&quot;" />
+		<Message Text="Removed Non-Windows runtimes from Publish" Importance="high" />
 	</Target>
 
 	
