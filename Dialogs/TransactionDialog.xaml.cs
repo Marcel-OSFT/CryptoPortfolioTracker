@@ -121,7 +121,7 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
 
 
 
-    partial void OnFeeCoinChanged(string? oldValue, string newValue)
+    partial void OnFeeCoinChanged(string oldValue, string newValue)
     {
         if (!ASBoxFeeCoin.IsEntryMatched) return;
 

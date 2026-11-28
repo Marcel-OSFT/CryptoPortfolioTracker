@@ -3,7 +3,7 @@ namespace CryptoPortfolioTracker.Dialogs;
 [ObservableObject]
 public sealed partial class AddPriceLevelsDialog : BaseDialog, IDialog<ICollection<PriceLevel>>
 {
-    public ICollection<PriceLevel> Result { get; private set; }
+    public ICollection<PriceLevel> Result { get; private set; } = [];
     private readonly PriceLevelsViewModel _viewModel;
     private readonly Settings _appSettings;
     [ObservableProperty] private double tpValue;

@@ -32,7 +32,7 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
         }
     }
 
-    private string coinName;
+    private string coinName = string.Empty;
 
     public string CoinName
     {
@@ -102,7 +102,8 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
     }
     private void AutoSuggestBox_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs e)
     {
-        BringSearchedItemIntoView(e.SelectedItem.ToString());
+        if (e.SelectedItem?.ToString() is { } selectedItem)
+            BringSearchedItemIntoView(selectedItem);
         ClearSearchBox();
     }
 

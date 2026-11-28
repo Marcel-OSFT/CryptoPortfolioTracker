@@ -18,7 +18,7 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
     //** All databound fields are in the viewModel**//
     //*********************************************//
 
-    public event EventHandler<RoutedEventArgs> ToggleButtonClick;
+    public event EventHandler<RoutedEventArgs>? ToggleButtonClick;
 
     public GraphControl()
     {

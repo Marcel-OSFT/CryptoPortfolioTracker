@@ -47,7 +47,7 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
 
     private object? subscribedViewModel;
 
-    private string coinName;
+    private string coinName = string.Empty;
     public string CoinName
     {
         get => coinName;
@@ -87,7 +87,7 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
     public AssetsListViewControl()
     {
         InitializeComponent();
-        CoinName = "";
+        //CoinName = "";
     }
 
     private void SubscribeToViewModel()
@@ -176,7 +176,12 @@ public partial class AssetsListViewControl : UserControl, INotifyPropertyChanged
     }
     private void AutoSuggestBox_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs e)
     {
-        BringSearchedItemIntoView(e.SelectedItem.ToString());
+        if (e is null || e.SelectedItem == null) { return;  }
+        
+        if (e.SelectedItem.ToString() is string selectedItem )
+        {
+            BringSearchedItemIntoView(selectedItem);
+        }
         ClearSearchBox();
     }
 

@@ -7,9 +7,9 @@ public sealed partial class AssignNarrativeDialog : BaseDialog, IDialog<Narrativ
     private readonly CoinLibraryViewModel _viewModel;
 
     private Coin _coin;
-    [ObservableProperty] private List<Narrative> narratives;
-    [ObservableProperty] private Narrative selectedNarrative;
-    [ObservableProperty] private string about;
+    [ObservableProperty] public partial List<Narrative> Narratives { get; set; }
+    [ObservableProperty] public partial Narrative SelectedNarrative { get; set; }
+    [ObservableProperty] public partial string About { get; set; }
 
     partial void OnSelectedNarrativeChanged(Narrative? oldValue, Narrative newValue)
     {
@@ -22,7 +22,7 @@ public sealed partial class AssignNarrativeDialog : BaseDialog, IDialog<Narrativ
         _viewModel = viewModel;
         Narratives = parameters.narratives ?? new List<Narrative>();
         SelectedNarrative = Narratives.Where(x => x.Name == _coin.Narrative.Name).FirstOrDefault();
-
+        About = string.Empty;
         InitializeComponent();
         SetDialogTitleAndButtons();
     }

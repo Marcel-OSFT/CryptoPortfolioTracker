@@ -71,7 +71,7 @@ public sealed partial class AboutDialog : BaseDialog, IDialog<bool>
                 using var fs = new FileStream(temp_file, FileMode.Create);
                 await response.Content.CopyToAsync(fs);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 /* Handle exceptions */
                 return;

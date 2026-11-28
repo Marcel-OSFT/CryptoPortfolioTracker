@@ -101,7 +101,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     }
 
     public event EventHandler? AssetOrderChanged;
-    protected void RaiseAssetOrderChanged()
+    private void RaiseAssetOrderChanged()
     {
         AssetOrderChanged?.Invoke(this, EventArgs.Empty);
     }

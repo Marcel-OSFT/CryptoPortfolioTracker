@@ -1,11 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Converters;
 using CryptoPortfolioTracker.Reporting.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection; // <-- Add this line
-
-using System.Reflection;
-using static CryptoPortfolioTracker.Services.PortfolioService;
 using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker;
@@ -14,7 +9,7 @@ public partial class App : Application
 {
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 
-    private Mutex _mutex;
+    private Mutex? _mutex;
     private const string MutexName = "MyUniqueWinUIMutex";
     private static ILogger? Logger;
     public static readonly SemaphoreSlim UpdateSemaphore = new(1, 1);
@@ -25,14 +20,12 @@ public partial class App : Application
     public static Window? Splash { get; set; }
     public static ILocalizer? Localizer { get; private set; }
     public static IServiceProvider Container { get; private set; }
-
-    private static readonly TaskCompletionSource<bool>? dialogCompletionSource; // = new TaskCompletionSource<bool>();
     private IDialogService _dialogService;
-
-    public static Task DialogCompletionTask => dialogCompletionSource?.Task ?? Task.CompletedTask;
     private static readonly byte[] keyBytes = [77, 121, 83, 117, 112, 101, 114, 83, 101, 99, 114, 101, 116, 75, 101, 121, 49, 50, 51];
     private const string TriggerTime = "02:00"; // 2 AM daily
-   
+
+    private static readonly TaskCompletionSource<bool>? dialogCompletionSource; // = new TaskCompletionSource<bool>();
+    public static Task DialogCompletionTask => dialogCompletionSource?.Task ?? Task.CompletedTask;
 
     public static bool IsDuressMode { get; set; } = false;
 
@@ -44,7 +37,7 @@ public partial class App : Application
 
         AppConstants.GetAppEnvironmentals();
         Container = RegisterServices();
-        
+
     }
 
     protected async override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
@@ -62,7 +55,7 @@ public partial class App : Application
         InitializeLogger();
         await InitializeLocalizer();
 
-        MoveUserPreferencesToSettingsIfNeeded();
+        await MoveUserPreferencesToSettingsIfNeeded();
 
 
         var authService = Container.GetRequiredService<AuthenticationService>();
@@ -89,9 +82,9 @@ public partial class App : Application
         await scheduledTaskService.SetupScheduledTaskAsync(Splash);
 
         await Container.GetService<PortfolioService>().InitializeAsync();
-        
 
-    var iconCacheService = new IconCacheService(AppConstants.IconsPath, Container.GetService<PortfolioService>(), Logger);
+
+        var iconCacheService = new IconCacheService(AppConstants.IconsPath, Container.GetService<PortfolioService>(), Logger);
         await iconCacheService.CacheLibraryIconsAsync();
 
         Window = Container.GetService<MainWindow>();
@@ -120,7 +113,7 @@ public partial class App : Application
             if (!createdNew && !AdminCheck.IsRunAsAdmin())
             {
                 //await ShowErrorMessage("Another instance of the application is already running.");
-                await _dialogService.ShowMessageAsync("Error","Another instance of the application is already running. Please close the other instance before starting a new one.");
+                await _dialogService.ShowMessageAsync("Error", "Another instance of the application is already running. Please close the other instance before starting a new one.");
                 _mutex.Close();
                 _mutex = null;
                 Application.Current.Exit();
@@ -131,15 +124,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            //var dialog = new ContentDialog
-            //{
-            //    Title = "Error",
-            //    Content = $"Failed to check for single instance: {ex.Message}",
-            //    CloseButtonText = "OK"
-            //};
-
-            //await dialog.ShowAsync();
-
             await _dialogService.ShowMessageAsync("Error", $"Failed to check for single instance: {ex.Message}");
 
             return false;
@@ -167,7 +151,7 @@ public partial class App : Application
             Logger?.Error(ex, "Failed to set language.");
         }
     }
-    
+
     private static IServiceProvider RegisterServices()
     {
         var services = new ServiceCollection();
@@ -300,82 +284,10 @@ public partial class App : Application
         e.Handled = true;
 
         // Show a user-friendly message
-        //_ = ShowErrorMessage(e.Message);
         _ = await _dialogService.ShowMessageAsync("An error occurred", e.Message);
     }
 
-    //public static async Task ShowErrorMessage(string message)
-    //{
-    //    Window? tempWindow = null;
-    //    var xamlRoot = MainPage.Current?.XamlRoot;
-    //    if (xamlRoot == null && Splash is not null)
-    //    {
-    //        xamlRoot = Splash.Content.XamlRoot;
-    //    }
-    //    else if (xamlRoot == null)
-    //    {
-    //        tempWindow = new SplashScreen();
-    //        tempWindow.Activate();
-    //        await Task.Delay(1000);
-    //        xamlRoot = tempWindow?.Content.XamlRoot;
-    //    }
-    //    var dialog = new ContentDialog
-    //    {
-    //        Title = "Error",
-    //        Content = message,
-    //        CloseButtonText = "OK",
-    //        XamlRoot = xamlRoot
-    //    };
 
-    //    await dialog.ShowAsync();
 
-    //    tempWindow?.Close();
-    //}
-
-    //public static async Task<ContentDialogResult> ShowMessageDialog(string title, string message, string primaryButtonText = "OK", string closeButtonText = "")
-    //{
-    //    Window? tempWindow = null;
-    //    var xamlRoot = MainPage.Current?.XamlRoot;
-    //    if (xamlRoot == null && Splash is not null)
-    //    {
-    //        xamlRoot = Splash.Content.XamlRoot;
-    //    }
-    //    else if (xamlRoot == null)
-    //    {
-    //        tempWindow = new SplashScreen();
-    //        tempWindow.Activate();
-    //        await Task.Delay(1000);
-    //        xamlRoot = tempWindow?.Content.XamlRoot;
-    //    }
-    //    var dialog = new ContentDialog()
-    //    {
-    //        Title = title,
-    //        XamlRoot = xamlRoot,
-    //        Content = message,
-    //        PrimaryButtonText = primaryButtonText,
-    //        CloseButtonText = closeButtonText,
-    //        RequestedTheme = _appSettings.AppTheme
-    //    };
-
-    //    var result = await ShowContentDialogAsync(dialog);
-    //    return result;
-    //}
-
-    //public static async Task<ContentDialogResult> ShowContentDialogAsync(ContentDialog dialog)
-    //{
-    //    dialogCompletionSource = new TaskCompletionSource<bool>();
-
-    //    dialog.Closed += (s, e) => dialogCompletionSource.TrySetResult(true);
-
-    //    var result = await dialog.ShowAsync();
-
-    //    // Ensure the completion source is set in case Closed wasn't triggered
-    //    if (!dialogCompletionSource.Task.IsCompleted)
-    //        dialogCompletionSource.TrySetResult(true);
-
-    //    return result;
-    //}
-
-    
 
 }

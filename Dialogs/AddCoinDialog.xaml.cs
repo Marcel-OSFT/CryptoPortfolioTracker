@@ -4,6 +4,7 @@ using LanguageExt.Common;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
+using System.Runtime.CompilerServices;
 using Windows.UI.Popups;
 
 namespace CryptoPortfolioTracker.Dialogs;
@@ -15,9 +16,7 @@ public partial class AddCoinDialog : BaseDialog, IDialog<Coin>, IRecipient<ShowB
     public Coin? Result { get; private set; }
     public readonly CoinLibraryViewModel _viewModel;
     private readonly ILibraryService _libraryService;
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static AddCoinDialog Current { get; private set; }
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    public static AddCoinDialog? Current { get; private set; }
     private CoinFullDataById? coinFullDataById;
     public Coin? selectedCoin;
     

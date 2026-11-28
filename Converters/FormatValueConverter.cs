@@ -8,14 +8,14 @@ using System.Reflection;
 
 namespace CryptoPortfolioTracker.Converters;
 
-public class FormatValueToString : IValueConverter
+public partial class FormatValueToString : IValueConverter
 {
     private readonly Settings _settings;
     // Parameterless ctor so XAML can instantiate the converter.
     public FormatValueToString() : this(ResolveSettings()) { }
 
     // Existing ctor for manual DI usage.
-    public FormatValueToString(Settings? settings)
+    public FormatValueToString(Settings settings)
     {
         _settings = settings;
     }
@@ -78,7 +78,6 @@ public class FormatValueToString : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
     {
-        double result;
         try
         {
             CultureInfo ci;
@@ -105,7 +104,7 @@ public class FormatValueToString : IValueConverter
         }
         catch
         {
-            result = 0;
+            return 0;
         }
         return 0;
     }

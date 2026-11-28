@@ -90,7 +90,7 @@ public partial class AccountsListViewControl : UserControl
 
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             Debug.WriteLine("AccountsListViewControl - KeepIntoView -> Exception");
         }
@@ -111,7 +111,7 @@ public partial class AccountsListViewControl : UserControl
     
     private void IconGrid_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (sender is GridView gridView) return;
+        if (sender is GridView) return;
 
         //// use the chached ScrollViewer to set the HorizontalScrollBarVisibility
         foreach (var scrollViewer in gridViewScrollViewers)

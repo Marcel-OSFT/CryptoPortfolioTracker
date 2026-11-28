@@ -39,7 +39,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     private readonly IAppState _appState;
 
     public event EventHandler? AccountOrderChanged;
-    protected void RaiseAccountOrderChanged()
+    private void RaiseAccountOrderChanged()
     {
         AccountOrderChanged?.Invoke(this, EventArgs.Empty);
     }
