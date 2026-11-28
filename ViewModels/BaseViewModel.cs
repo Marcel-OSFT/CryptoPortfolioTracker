@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
-using CommunityToolkit.WinUI.UI;
+using CommunityToolkit.WinUI;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Services;
 using LanguageExt;
