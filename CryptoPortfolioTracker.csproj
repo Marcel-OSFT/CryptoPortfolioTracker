@@ -45,6 +45,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="EntityFramework" Version="6.5.2" />
+    <PackageReference Include="Flurl" Version="4.0.0" />
+    <PackageReference Include="Flurl.Http" Version="4.0.2" />
     <PackageReference Include="LanguageExt.Core" Version="4.4.9" />
     <PackageReference Include="LiveChartsCore" Version="2.0.0-rc4.5" />
     <PackageReference Include="LiveChartsCore.Behaviours" Version="2.0.0-rc4.5" />
@@ -337,11 +339,17 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <Compile Remove="Migrations\Coin\**" />
+	  <Compile Remove="Tests\**" />
 	  <Content Remove="Migrations\Coin\**" />
+	  <Content Remove="Tests\**" />
 	  <EmbeddedResource Remove="Migrations\Coin\**" />
+	  <EmbeddedResource Remove="Tests\**" />
 	  <None Remove="Migrations\Coin\**" />
+	  <None Remove="Tests\**" />
 	  <Page Remove="Migrations\Coin\**" />
+	  <Page Remove="Tests\**" />
 	  <PRIResource Remove="Migrations\Coin\**" />
+	  <PRIResource Remove="Tests\**" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Remove="Controls\PortfolioHeaderControl.xaml" />
@@ -356,9 +364,7 @@
 	  </Compile>
 	</ItemGroup>
 
-	<Target Name="RemoveWorkloadAssets"
-        AfterTargets="Build"
-        BeforeTargets="CopyFilesToPublishDirectory">
+	<Target Name="RemoveWorkloadAssets" AfterTargets="Build" BeforeTargets="CopyFilesToPublishDirectory">
 		<ItemGroup>
 			<WorkloadFiles Include="$(OutDir)workloads.*.json" />
 			<WorkloadFiles Include="$(OutDir)workloads.json" />

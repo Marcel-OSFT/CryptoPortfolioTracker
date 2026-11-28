@@ -1,13 +1,13 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.11.12315.225 stable
+VisualStudioVersion = 18.11.12315.225
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CryptoPortfolioTracker", "CryptoPortfolioTracker.csproj", "{75512AE8-0E1D-4584-A2F5-230AFAB3ED20}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketChartsUpdateService", "..\CPTScheduledTask\MarketChartsUpdateService.csproj", "{06DEA8D3-23F3-4EA9-A116-C2922D758FC0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CryptoPortfolioTracker.Tests", "..\CryptoPortfolioTracker.Tests\CryptoPortfolioTracker.Tests.csproj", "{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CryptoPortfolioTracker.Tests", "Tests\CryptoPortfolioTracker.Tests\CryptoPortfolioTracker.Tests.csproj", "{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,14 +33,14 @@ Global
 		{06DEA8D3-23F3-4EA9-A116-C2922D758FC0}.Release|Any CPU.Build.0 = Release|Any CPU
 		{06DEA8D3-23F3-4EA9-A116-C2922D758FC0}.Release|x64.ActiveCfg = Release|Any CPU
 		{06DEA8D3-23F3-4EA9-A116-C2922D758FC0}.Release|x64.Build.0 = Release|Any CPU
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Debug|Any CPU.ActiveCfg = Debug|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Debug|Any CPU.Build.0 = Debug|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Debug|x64.ActiveCfg = Debug|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Debug|x64.Build.0 = Debug|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Release|Any CPU.ActiveCfg = Release|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Release|Any CPU.Build.0 = Release|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Release|x64.ActiveCfg = Release|x64
-		{1C78C7EC-C8B6-4927-B155-6DFBA64B4DAF}.Release|x64.Build.0 = Release|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Debug|Any CPU.Build.0 = Debug|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Debug|x64.ActiveCfg = Debug|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Debug|x64.Build.0 = Debug|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Release|Any CPU.ActiveCfg = Release|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Release|Any CPU.Build.0 = Release|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Release|x64.ActiveCfg = Release|x64
+		{D824AB5E-899B-66A4-CA11-3E8130DCAB3F}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
