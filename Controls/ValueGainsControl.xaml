@@ -217,7 +217,7 @@
                 Series="{Binding SeriesCapFlow}"
                 XAxes="{Binding XAxesCapitalFlow}"
                 YAxes="{Binding YAxesCapitalFlow}"
-                ZoomMode="X"
+                ZoomMode="X" Background="Transparent"
                 LegendTextSize="{Binding LegendTextSizeCapitalFlow}"  
                 LegendTextPaint="{Binding LegendTextPaintCapitalFlow}"
                 LegendPosition="Bottom"

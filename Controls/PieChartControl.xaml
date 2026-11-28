@@ -30,7 +30,7 @@
         <lvc:PieChart Grid.Row="1" SizeChanged="Pie_SizeChanged" UpdateStarted ="Pie_UpdateStarted" Margin="0,-10,0,0"
             x:Name="pie" x:FieldModifier="public"
             Series="{Binding SeriesPie, ElementName=Root}"
-            IsClockwise="False"
+            IsClockwise="False" Background="Transparent"
             InitialRotation="-90">
             
         </lvc:PieChart>

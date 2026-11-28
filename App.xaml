@@ -12,6 +12,8 @@
                 <ResourceDictionary Source="Resources/Styles.xaml"/>
                 <ResourceDictionary Source="Resources/MK_Styles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="SystemAccentColor">#EEBC3F</Color>
+
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#EEBC3F" />
             <!-- Primary button -->
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#EEBC3F" />

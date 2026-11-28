@@ -46,7 +46,7 @@
             ZoomMode="Both" 
             XAxes="{Binding XAxesGraph}"
             YAxes="{Binding YAxesGraph}"
-            LegendPosition="Right"
+            LegendPosition="Right" Background="Transparent"
             LegendTextPaint="{Binding LegendTextPaintGraph}"
             LegendTextSize="{Binding LegendTextSizeGraph}"  
             TooltipTextSize="11">
