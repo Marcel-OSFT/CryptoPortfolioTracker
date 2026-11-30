@@ -851,8 +851,6 @@ public class Functions
             return GridLength.Auto;
         }
 
-        double scale = root?.RasterizationScale ?? 1.0;
-
         double width = 0;
 
         if (value && trueRowDef.Contains('*'))
@@ -867,17 +865,17 @@ public class Functions
             {
                 case "Small":
                     {
-                        width = scale * (Convert.ToInt16(trueRowDef) - 4);
+                        width = Convert.ToInt16(trueRowDef) - 4;
                         break;
                     }
                 case "Normal":
                     {
-                        width = scale * Convert.ToInt16(trueRowDef);
+                        width = Convert.ToInt16(trueRowDef);
                         break;
                     }
                 case "Large":
                     {
-                        width = scale * (Convert.ToInt16(trueRowDef) + 8);
+                        width = Convert.ToInt16(trueRowDef) + 8;
                         break;
                     }
             }

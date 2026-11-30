@@ -16,20 +16,31 @@ namespace CryptoPortfolioTracker.Dialogs;
 [ObservableObject]
 public sealed partial class AboutDialog : BaseDialog, IDialog<bool>
 {
-    public bool Result { get; private set; }
-    [ObservableProperty] private string imagePath;
-    [ObservableProperty] private string btcImage;
-    [ObservableProperty] private string ethImage;
-    [ObservableProperty] private string usdcImage;
-    [ObservableProperty] private string version;
+    #region Private Fields
+
     [ObservableProperty] private string btcAddress;
+    [ObservableProperty] private string btcImage;
     [ObservableProperty] private string ethAddress;
+    [ObservableProperty] private string ethImage;
+    [ObservableProperty] private string imageCPT;
     [ObservableProperty] private string usdcArbAddress;
     [ObservableProperty] private string usdcBscAddress;
+    [ObservableProperty] private string usdcImage;
+    [ObservableProperty] private string version;
+
+    #endregion Private Fields
+
+    #region Public Properties
+
+    public bool Result { get; private set; }
+
+    #endregion Public Properties
+
+    #region Public Constructors
 
     public AboutDialog()
     {
-        ImagePath = AppConstants.AppPath + "\\Assets\\CryptoPortfolioTracker.ico";
+        ImageCPT = AppConstants.AppPath + "\\Assets\\AppIcons\\CPT_multi.ico";
         BtcImage = AppConstants.AppPath + "\\Assets\\bitcoin.png";
         EthImage = AppConstants.AppPath + "\\Assets\\ethereum.png";
         UsdcImage = AppConstants.AppPath + "\\Assets\\usdc.png";
@@ -43,19 +54,11 @@ public sealed partial class AboutDialog : BaseDialog, IDialog<bool>
         SetDialogTitleAndButtons();
     }
 
-    private void SetDialogTitleAndButtons()
-    {
-        Title = loc.GetLocalizedString("AboutDialog_Title");
-        PrimaryButtonText = loc.GetLocalizedString("Common_CloseButton");
-        IsPrimaryButtonEnabled = true;
-    }
+    #endregion Public Constructors
 
-    private async void Dialog_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
-    {
-        await GetCryptoAddresses();
-    }
+    #region Public Methods
 
-    public async Task GetCryptoAddresses()
+    private async Task GetCryptoAddresses()
     {
         /* Temporary output file to work with (located in AppData)*/
         var temp_file = AppConstants.AppDataPath + "\\addresses.txt";
@@ -97,10 +100,26 @@ public sealed partial class AboutDialog : BaseDialog, IDialog<bool>
         }
     }
 
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private async void Dialog_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
+    {
+        await GetCryptoAddresses();
+    }
+
     private void PrimaryButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs e)
     {
         Result = true;
     }
 
-}
+    private void SetDialogTitleAndButtons()
+    {
+        Title = loc.GetLocalizedString("AboutDialog_Title");
+        PrimaryButtonText = loc.GetLocalizedString("Common_CloseButton");
+        IsPrimaryButtonEnabled = true;
+    }
 
+    #endregion Private Methods
+}

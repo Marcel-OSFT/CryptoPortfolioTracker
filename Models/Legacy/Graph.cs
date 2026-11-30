@@ -38,6 +38,37 @@ public partial class GraphV1
             }
         }
     }
+}
 
-    
+
+[Serializable]
+public partial class GraphV2
+{
+    public GraphV2()
+    {
+        DataPointsPortfolio = new List<DataPointV2>();
+        DataPointsInFlow = new List<DataPointV2>();
+        DataPointsOutFlow = new List<DataPointV2>();
+    }
+
+    public int Version { get; set; }
+    public List<DataPointV2> DataPointsPortfolio { get; set; }
+    public List<DataPointV2> DataPointsInFlow { get; set; }
+    public List<DataPointV2> DataPointsOutFlow { get; set; }
+    public GraphStatus GraphStatus { get; set; }
+    public bool IsModificationRequested { get; set; }
+
+    private DateOnly modifyFromDate;
+    public DateOnly ModifyFromDate
+    {
+        get { return modifyFromDate; }
+        set
+        {
+            if (value != modifyFromDate)
+            {
+                modifyFromDate = value;
+                IsModificationRequested = modifyFromDate.Equals(DateOnly.MinValue) ? false : true;
+            }
+        }
+    }
 }

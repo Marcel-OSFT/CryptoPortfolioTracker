@@ -41,7 +41,6 @@ public class PriceUpdateService : IPriceUpdateService
     private readonly PeriodicTimer timer;
     private readonly CancellationTokenSource cts = new();
     private readonly IIndicatorService _indicatorService;
-    private readonly Settings _appSettings;
     private readonly IPriceLevelService _priceLevelService;
     private readonly IExchangeRateService _exchangeRateService;
     private readonly IAssetService _assetService;
@@ -63,11 +62,9 @@ public class PriceUpdateService : IPriceUpdateService
                                 IExchangeRateService exchangeRateService,
                                 IAppState appState,
                                 IMessenger messenger,
-                                Settings appSettings,
                                 IIndicatorService indicatorService)
     {
         _indicatorService = indicatorService;
-        _appSettings = appSettings;
         _appState = appState;
         _appState.ContextChanged += (_, _) =>
         {
@@ -173,7 +170,7 @@ public class PriceUpdateService : IPriceUpdateService
                     currentContext = UpdateContext;
                     await UpdateExchangeRate();
                     await UpdatePricesAllCoins();
-                });
+                }, cts.Token);
             }
         }
         else
@@ -191,8 +188,8 @@ public class PriceUpdateService : IPriceUpdateService
     private async Task UpdatePricesAllCoins()
     {
         IsUpdating = true;
-        await Task.Delay(100);
-        await App.UpdateSemaphore.WaitAsync();
+        await Task.Delay(100, cts.Token);
+        await App.UpdateSemaphore.WaitAsync(cts.Token);
         bool isReleased = false;
         var context = UpdateContext;
         
@@ -202,11 +199,11 @@ public class PriceUpdateService : IPriceUpdateService
                 .Where(x => x.Name.Length <= 12 || (x.Name.Length > 12 && x.Name.Substring(x.Name.Length - 12) != "_pre-listing"))
                 .Include(x => x.PriceLevels)
                 .Select(x => x.ApiId)
-                .ToListAsync();
+                .ToListAsync(cts.Token);
 
             isReleased = App.UpdateSemaphore.Release() == 0;
 
-            if (!coinIdsTemp.Any())
+            if (coinIdsTemp.Count == 0)
             {
                 return;
             }
@@ -242,12 +239,11 @@ public class PriceUpdateService : IPriceUpdateService
 
                 if (nrOfPages > 1)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(30));
+                    await Task.Delay(TimeSpan.FromSeconds(30), cts.Token);
                 }
 
                 MainPage.Current.DispatcherQueue.TryEnqueue(async () =>
                 { //*** due to price changes , we need to recalculate the total values of the assets and sort the list again, so that the UI is updated correctly
-                    //_assetService.SortList();
                     await _assetService.CalculateAssetsTotalValues();
                 });
             }
@@ -268,7 +264,7 @@ public class PriceUpdateService : IPriceUpdateService
             if (!isReleased)
             {
                 App.UpdateSemaphore.Release();
-            };
+            }
             IsUpdating = false;
         }
     }
@@ -296,7 +292,7 @@ public class PriceUpdateService : IPriceUpdateService
         var context = MainContext;
         var coinsToMarkMissing = await context.Coins
                                     .Where(x => missing.Contains(x.ApiId))
-                                    .ToListAsync();
+                                    .ToListAsync(cts.Token);
 
         foreach(var coin in coinsToMarkMissing)
         {
@@ -304,19 +300,7 @@ public class PriceUpdateService : IPriceUpdateService
         }
     }
 
-    private async Task SetMissingFlagOnMainContext()
-    {
-        var coins = await MainContext.Coins
-                        .Where(x => x.Name.Length <= 12 || (x.Name.Length > 12 && x.Name.Substring(x.Name.Length - 12) != "_pre-listing"))
-                        .Include(x => x.PriceLevels)
-                        .ToListAsync();
-
-        //*** set IsMissingFromSource to true. This will reset to false if the coin data is available
-        foreach (var coin in coins)
-        {
-            coin.IsMissingFromSource = true;
-        }
-    }
+    
 
     private static List<string> ShiftCoinIdsRandom(List<string> coinIds)
     {
@@ -443,8 +427,8 @@ public class PriceUpdateService : IPriceUpdateService
 
     private async Task<Result<Coin>> UpdatePriceCoin(CoinMarkets coinData)
     {
-        await App.UpdateSemaphore.WaitAsync();
-        await Task.Delay(10);
+        await App.UpdateSemaphore.WaitAsync(cts.Token);
+        await Task.Delay(10, cts.Token);
         var context = UpdateContext;
         context.ChangeTracker?.Clear();
 
@@ -452,12 +436,13 @@ public class PriceUpdateService : IPriceUpdateService
         {
             var coin = await context.Coins
                 .Include(x => x.PriceLevels)
-                .SingleAsync(c => c.ApiId.ToLower() == coinData.Id.ToLower());
+                .SingleAsync(c => c.ApiId.Equals(coinData.Id, StringComparison.OrdinalIgnoreCase), cts.Token);
 
             var oldPrice = coin.Price;
             var newPrice = coinData.CurrentPrice ?? 0;
 
-            if (oldPrice != newPrice)
+            var epsilon = 0.000000001d;
+            if (Math.Abs(oldPrice - newPrice) > epsilon)
             {
                 coin.Price = newPrice;
                 coin.MarketCap = coinData.MarketCap ?? 0;
@@ -472,14 +457,14 @@ public class PriceUpdateService : IPriceUpdateService
                 context.Coins.Update(coin);
                 Logger.Information("Updating {0} {1} => {2}", coin.Name, oldPrice, newPrice);
 
-                await context.SaveChangesAsync();
+                await context.SaveChangesAsync(cts.Token);
 
                 //// Reflect the changes in the Coin entity also in the PortfolioContext
                 var entity = await MainContext.Coins.FindAsync(coin.Id);
                 if (entity != null)
                 {
                     entity.IsMissingFromSource = false;
-                    await MainContext.Entry(entity).ReloadAsync();
+                    await MainContext.Entry(entity).ReloadAsync(cts.Token);
                 }
 
                 if (coin.Narrative.Name != "Stablecoin" && !coin.Name.EndsWith("pre-listing"))
@@ -490,8 +475,6 @@ public class PriceUpdateService : IPriceUpdateService
                     await _priceLevelService.EvaluatePriceLevelsAsync(coin);
                 }
 
-                // notify UI of derived changes
-                //coin.NotifyDerivedValuesChanged();
             }
             else //*** price didn't change but coin data is available so reset flag to false
             {

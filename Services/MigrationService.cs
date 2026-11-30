@@ -45,17 +45,22 @@ namespace CryptoPortfolioTracker.Services
                     switch (version.GetInt32())
                     {
                         case < 2:
-                            await MigrateGraphV1ToV2(fileName, signature);
+                            await MigrateGraphV1ToV3(fileName, signature);
                             break;
 
                         case 2:
+                            // Already up to date
+                            await MigrateGraphV2ToV3(fileName, signature);
+                            break;
+
+                        case 3:
                             // Already up to date
                             break;
                     }
                 }
                 else //*** Version field not found at all
                 {
-                    await MigrateGraphV1ToV2(fileName, signature);
+                    await MigrateGraphV1ToV3(fileName, signature);
                 }
             }
             catch (Exception ex)
@@ -64,8 +69,8 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        
-        private async Task MigrateGraphV1ToV2(string fileName, string signature)
+
+        private async Task MigrateGraphV1ToV3(string fileName, string signature)
         {
             var graphV1 = new GraphV1();
 
@@ -78,8 +83,27 @@ namespace CryptoPortfolioTracker.Services
 
             if (graphV1 != null)
             {
-                var graphV2 = await MigrateGraphDataToV2(graphV1, signature);
-                SaveGraphDataToJson(graphV2,fileName);
+                var graphV2 = await MigrateGraphDataV1ToV3(graphV1, signature);
+                SaveGraphDataToJson(graphV2, fileName);
+                Logger.Information("Graph data successfully migrated to version)");
+            }
+        }
+
+        private async Task MigrateGraphV2ToV3(string fileName, string signature)
+        {
+            var graphV2 = new GraphV2();
+
+            await LoadGraphDataFromJson(fileName, async stream =>
+            {
+                graphV2 = await System.Text.Json.JsonSerializer.DeserializeAsync<GraphV2>(stream);
+                Logger.Information("Graph data de-serialized successfully ({0} data points)", graphV2.DataPointsPortfolio.Count);
+            });
+
+
+            if (graphV2 != null)
+            {
+                var graphV3 = await MigrateGraphDataV2ToV3(graphV2, signature);
+                SaveGraphDataToJson(graphV3, fileName);
                 Logger.Information("Graph data successfully migrated to version)");
             }
         }
@@ -124,7 +148,7 @@ namespace CryptoPortfolioTracker.Services
         }
 
         
-        public async Task<Graph> MigrateGraphDataToV2(GraphV1 source, string signature)
+        public async Task<Graph> MigrateGraphDataV1ToV3(GraphV1 source, string signature)
         {
             if (source == null)
                 throw new ArgumentNullException(nameof(source));
@@ -147,8 +171,8 @@ namespace CryptoPortfolioTracker.Services
                 .Select(x => new DataPoint
                 {
                     Date = x.Date,
-                    ValueUsd = x.Value,
-                    ValueEur = x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1)
+                    ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
                 })
                 .ToList() ?? new List<DataPoint>();
 
@@ -156,8 +180,8 @@ namespace CryptoPortfolioTracker.Services
                 .Select(x => new DataPoint
                 {
                     Date = x.Date,
-                    ValueUsd = x.Value,
-                    ValueEur = x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1)
+                    ValueUsd = Math.Round(x.Value,2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
                 })
                 .ToList() ?? new List<DataPoint>();
 
@@ -165,8 +189,52 @@ namespace CryptoPortfolioTracker.Services
                 .Select(x => new DataPoint
                 {
                     Date = x.Date,
-                    ValueUsd = x.Value,
-                    ValueEur = x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1)
+                    ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
+                })
+                .ToList() ?? new List<DataPoint>();
+
+            return target;
+        }
+
+        public async Task<Graph> MigrateGraphDataV2ToV3(GraphV2 source, string signature)
+        {
+            if (source == null)
+                throw new ArgumentNullException(nameof(source));
+
+            var target = new Graph
+            {
+                Version = 3,
+                GraphStatus = source.GraphStatus,
+                IsModificationRequested = source.IsModificationRequested,
+                ModifyFromDate = source.ModifyFromDate,
+                Signature = signature
+            };
+
+            target.DataPointsPortfolio = source.DataPointsPortfolio?
+                .Select(x => new DataPoint
+                {
+                    Date = x.Date,
+                    ValueUsd = Math.Round(x.ValueUsd, 2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.ValueEur, 2, MidpointRounding.AwayFromZero)
+                })
+                .ToList() ?? new List<DataPoint>();
+
+            target.DataPointsInFlow = source.DataPointsInFlow?
+                .Select(x => new DataPoint
+                {
+                    Date = x.Date,
+                    ValueUsd = Math.Round(x.ValueUsd, 2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.ValueEur, 2, MidpointRounding.AwayFromZero)
+                })
+                .ToList() ?? new List<DataPoint>();
+
+            target.DataPointsOutFlow = source.DataPointsOutFlow?
+                .Select(x => new DataPoint
+                {
+                    Date = x.Date,
+                    ValueUsd = Math.Round(x.ValueUsd, 2, MidpointRounding.AwayFromZero),
+                    ValueEur = Math.Round(x.ValueEur, 2, MidpointRounding.AwayFromZero)
                 })
                 .ToList() ?? new List<DataPoint>();
 

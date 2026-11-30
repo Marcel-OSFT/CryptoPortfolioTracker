@@ -38,7 +38,7 @@ public sealed partial class MainWindow : Window
         //Window.CenterOnScreen();
 #endif
         _manager.AppWindow.Title = "Crypto Portfolio Tracker";
-        _manager.AppWindow.SetIcon(AppConstants.AppPath + "\\Assets\\AppIcons\\CryptoPortfolioTracker.ico");
+        _manager.AppWindow.SetIcon(AppConstants.AppPath + "\\Assets\\AppIcons\\CPT_multi.ico");
        
         
         SetTitleBar(null);

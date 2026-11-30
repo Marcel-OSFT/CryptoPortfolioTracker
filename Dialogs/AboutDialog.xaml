@@ -33,7 +33,7 @@
             </Grid.RowDefinitions>
                 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" Grid.Row="0" Margin="100,0,0,0">
-            <Image Source="{x:Bind ImagePath, Mode=OneWay}" Width="70" Height="70" VerticalAlignment="Center" Margin="0,0,30,0" />
+            <Image Source="{x:Bind ImageCPT, Mode=OneWay}" Width="70" Height="70" VerticalAlignment="Center" Margin="0,0,30,0" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock  Text="Crypto Portfolio Tracker" 
                             Foreground="Goldenrod" 
@@ -50,7 +50,7 @@
                                 HorizontalTextAlignment="Center" 
                                 FontSize="14"/>
                 </StackPanel>
-                <TextBlock Text="mk-osft © 2025" Foreground="Gray" HorizontalTextAlignment="Center" FontSize="14"/>
+                <TextBlock Text="mk-osft © 2026" Foreground="Gray" HorizontalTextAlignment="Center" FontSize="14"/>
             </StackPanel>
         </StackPanel>
 

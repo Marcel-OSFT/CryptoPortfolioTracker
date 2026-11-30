@@ -10,8 +10,8 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
-	  <SatelliteResourceLanguages>en-US;nl-NL</SatelliteResourceLanguages>
-    <ApplicationIcon>Assets\AppIcons\CryptoPortfolioTracker.ico</ApplicationIcon>
+	  <SatelliteResourceLanguages>en-US;nl</SatelliteResourceLanguages>
+    <ApplicationIcon>Assets\AppIcons\CPT_multi.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateTestArtifacts>True</GenerateTestArtifacts>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -22,16 +22,17 @@
 	<LangVersion>preview</LangVersion>
 	<WindowsSdkPackageVersion>10.0.26100.56</WindowsSdkPackageVersion>
   </PropertyGroup>
-  <PropertyGroup Label="MultilingualAppToolkit">
+  
+	
+<!--<PropertyGroup Label="MultilingualAppToolkit">
     <MultilingualAppToolkitVersion>4.0</MultilingualAppToolkitVersion>
     <MultilingualFallbackLanguage>en-US</MultilingualFallbackLanguage>
     <TranslationReport Condition="'$(Configuration)' == 'Release'">true</TranslationReport>
     <SuppressPseudoWarning Condition="'$(Configuration)' == 'Debug'">true</SuppressPseudoWarning>
     <DefaultLanguage>en-US</DefaultLanguage>
-  </PropertyGroup>
+  </PropertyGroup>-->
 
 	<PropertyGroup>      
-		<EnableMsixTooling>true</EnableMsixTooling>
 		<WindowsPackageType>None</WindowsPackageType>
 	</PropertyGroup>
 	
@@ -189,13 +190,10 @@
     <XliffResource Include="MultilingualResources\CryptoPortfolioTracker.nl.xlf" />
   </ItemGroup>-->
   <ItemGroup>
-    <Content Update="Assets\AppIcons\CryptoPortfolioTracker.ico">
+    <Content Update="Assets\AppIcons\CPT_multi.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Update="Assets\bitcoin1_HeaderImage.jpg">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\CryptoPortfolioTracker.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Update="Assets\MarketChart_ExchangeRates.json">
@@ -324,13 +322,13 @@
     <DebugType>full</DebugType>
     <Optimize>False</Optimize>
   </PropertyGroup>
-  <Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
+  <!--<Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
   <Target Name="MATPrerequisite" BeforeTargets="PrepareForBuild" Condition="!Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets')" Label="MultilingualAppToolkit">
     <Warning Text="$(MSBuildProjectFile) is Multilingual build enabled, but the Multilingual App Toolkit is unavailable during the build. If building with Visual Studio, please check to ensure that toolkit is properly installed." />
-  </Target>
+  </Target>-->
 
   <ItemGroup>
-    <PRIResource Update="Strings\en-us\Resources.resw">
+    <PRIResource Update="Strings\en-US\Resources.resw">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </PRIResource>
   </ItemGroup>
@@ -355,8 +353,14 @@
 	  <PRIResource Remove="Tests\**" />
 	</ItemGroup>
 	<ItemGroup>
+	  <Content Remove="ClassDiagram1.png" />
+	</ItemGroup>
+	<ItemGroup>
 	  <None Remove="Controls\PortfolioHeaderControl.xaml" />
 	  <None Remove="Dialogs\AuthenticationDialog.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Include="ClassDiagram1.png" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Compile Update="Migrations\20240618132839_AddTargetLevelsToCoinEntity.cs">

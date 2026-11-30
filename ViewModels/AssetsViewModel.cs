@@ -117,7 +117,6 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                             Settings settings) : base (settings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(AssetsViewModel).Name.PadRight(22));
-        //Current = this;
 
         messenger.Register<UpdatePricesMessage>(this);
         messenger.Register<PortfolioConnectionChangedMessage>(this);
@@ -311,7 +310,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
 
     private void SortList(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
     {
-        if (ListAssetTotals is null || !ListAssetTotals.Any()) return;
+        if (ListAssetTotals is null || ListAssetTotals.Count == 0) return;
 
         currentSortFunc = sortFunc;
         currentSortingOrder = sortingOrder;
@@ -355,9 +354,9 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         if (clickedAsset == null) return;
         
         var result = await PopulateAccountsByAssetList(clickedAsset.Coin.Id);
-        if (result != null && result.Any())
+        if (result != null && result.Count != 0)
         {
-            var firstAccount = result.First();
+            var firstAccount = result[0];
             if (firstAccount is not null)
             {
                 await PopulateTransactionsByAssetList(firstAccount.AssetId);
@@ -433,7 +432,6 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [RelayCommand]
     public async Task ShowTransactionDialogToEdit(TransactionDisplay transactionToEdit)
     {
-        List<int>? accountsAffectedAssetIds = null;
         var domainTransactionToEdit = ModelMapper.MapToDomain(transactionToEdit);
         var loc = Localizer.Get();
         try
@@ -480,7 +478,6 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     public async Task DeleteTransaction(TransactionDisplay transaction)
     {
         var loc = Localizer.Get();
-        List<int>? accountsAffectedAssetIds = null;
         var domainTransaction = ModelMapper.MapToDomain(transaction);
         try
         {
@@ -600,10 +597,9 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
 
     private async Task RefreshAssetTotalsList(SortingOrder currentSortingOrder, Func<AssetTotalsDisplay, object> currentSortFunc)
     {
-        if (ListAssetTotals is null || !ListAssetTotals.Any()) { return;  }
+        if (ListAssetTotals is null || ListAssetTotals.Count == 0) { return;  }
 
         var selectedApiId = SelectedAssetApiId; // store the selected asset API ID before updating the list
-        //var selectedName = ListAssetTotals.Where(x => x.Coin.ApiId == SelectedAssetApiId).Select(x => x.Coin.Name).Single();
         
         var refreshedList = (await _assetService.PopulateAssetTotalsList()).Select(ModelMapper.MapToDisplay).ToList();
 
@@ -677,7 +673,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
             IsBlankInstall = VisibleAssetsCount == 0;
         }
 
-        if (assetsToUpdate is not null && assetsToUpdate.Any())
+        if (assetsToUpdate is not null && assetsToUpdate.Count != 0)
         {
             await ReplaceOrAddUpdatedItems(ListAssetTotals, assetsToUpdate, x => x.Coin.Id);
             if (!string.IsNullOrEmpty(selectedApiId))
@@ -761,8 +757,6 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
 
         var existingAssetAccountIds = existingAssetAccounts.Select(x => x.AssetId).ToHashSet();
 
-        var contextIds = contextAssetAccounts.Select(x => x.AssetId).ToHashSet();
-
         //*** now we can determine Remove, Add and Update portions
         var assetAccountToRemove = existingAssetAccounts.FirstOrDefault(x => !contextAssetAccountIds.Contains(x.AssetId));
         var assetAccountToAdd = contextAssetAccounts.FirstOrDefault(x => !existingAssetAccountIds.Contains(x.AssetId));
@@ -808,7 +802,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         {
             ListAssetAccounts.Add(toAdd);
         }
-        if (toUpdate is not null && toUpdate.Any())
+        if (toUpdate is not null && toUpdate.Count != 0)
         {
             await ReplaceOrAddUpdatedItems(ListAssetAccounts, toUpdate, x => x.AssetId);
             if (selectedId.HasValue)

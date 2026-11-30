@@ -38,7 +38,7 @@
                 <!--<ColumnDefinition Width="*"/>-->
             </Grid.ColumnDefinitions>
             
-            <controls:PortfolioHeaderControl
+            <controls:PortfolioHeaderControl IsTabStop="False"
                 x:Name="PortfolioHeader"
                 Grid.Row="0"
                 Grid.RowSpan="2"

@@ -1,20 +1,8 @@
-﻿
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
+﻿using CryptoPortfolioTracker.Infrastructure.Response.Coins;
 using LanguageExt.Common;
 using LiveChartsCore.Defaults;
-using Serilog;
-using Serilog.Core;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
-using System.Threading.Tasks;
 
 namespace CryptoPortfolioTracker.Services;
 
@@ -61,7 +49,7 @@ public partial class GraphService : ObservableObject, IGraphService
 
     [ObservableProperty] public partial bool IsLoadingFromJson { get; set; }
 
-    public GraphService(IExchangeRateService exchangeRateService, IAppState appState) 
+    public GraphService(IExchangeRateService exchangeRateService, IAppState appState)
     {
         _appState = appState;
         _appState.CurrencyChanged += (_, _) =>
@@ -69,7 +57,6 @@ public partial class GraphService : ObservableObject, IGraphService
             OnPropertyChanged(nameof(Currency));
         };
         _exchangeRateService = exchangeRateService;
-        HistoricalDataByIdsBufferList = [];
     }
 
     public async Task LoadGraphFromJson(string portfolioSignature)
@@ -143,18 +130,18 @@ public partial class GraphService : ObservableObject, IGraphService
                     Logger.Information("Graph data de-serialized successfully ({0} data points)", PortfolioGraph.DataPointsPortfolio.Count);
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Logger.Error("Restoring and de-serializing backup graph failed");
                 return new Result<bool>(false);
             }
-            return new Result<bool>(true); ;
+            return new Result<bool>(true);
         }
         Logger.Error("No backup graph available");
         return new Result<bool>(false);
     }
-    
-   public async Task SaveGraphToJson(string portfolioSignature)
+
+    public async Task SaveGraphToJson(string portfolioSignature)
     {
         try
         {
@@ -175,7 +162,7 @@ public partial class GraphService : ObservableObject, IGraphService
         }
     }
 
-   
+
     private async Task CleanUpGraph(string portfolioSignature)
     {
         // Remove duplicate entries
@@ -237,13 +224,9 @@ public partial class GraphService : ObservableObject, IGraphService
 
             var earliestDate = dateB.CompareTo(dateA) <= 0 ? dateB : dateA;
 
-            if (modDate.Equals(DateOnly.MinValue))
+            if (earliestDate.CompareTo(modDate) <= 0)
             {
                 modDate = earliestDate;
-            }
-            else
-            {
-                modDate = earliestDate.CompareTo(modDate) <= 0 ? earliestDate : modDate;
             }
 
             PortfolioGraph.ModifyFromDate = modDate;
@@ -287,37 +270,46 @@ public partial class GraphService : ObservableObject, IGraphService
     {
         var values = new ObservableCollection<DateTimePoint>();
 
-        if (PortfolioGraph == null) return values;
+        if (PortfolioGraph == null)
+        {
+            return values;
+        }
 
         foreach (var dataPoint in PortfolioGraph.DataPointsPortfolio)
         {
-            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM")), dataPoint.GetValue(_appState.Currency));
+            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)), dataPoint.GetValue(_appState.Currency));
             values.Add(dateTimePoint);
         }
         return values;
     }
-    
+
     public ObservableCollection<DateTimePoint> GetInFlowValues()
     {
         var values = new ObservableCollection<DateTimePoint>();
-        if (PortfolioGraph == null) return values;
+        if (PortfolioGraph == null)
+        {
+            return values;
+        }
 
         foreach (var dataPoint in PortfolioGraph.DataPointsInFlow)
         {
-            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM")), dataPoint.GetValue(_appState.Currency));
+            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)), dataPoint.GetValue(_appState.Currency));
             values.Add(dateTimePoint);
         }
         return values;
     }
-    
+
     public ObservableCollection<DateTimePoint> GetOutFlowValues()
     {
         var values = new ObservableCollection<DateTimePoint>();
-        if (PortfolioGraph is null) return values;
+        if (PortfolioGraph is null)
+        {
+            return values;
+        }
 
         foreach (var dataPoint in PortfolioGraph.DataPointsOutFlow)
         {
-            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM")), dataPoint.GetValue(_appState.Currency));
+            var dateTimePoint = new DateTimePoint(dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM",CultureInfo.InvariantCulture)), dataPoint.GetValue(_appState.Currency));
             values.Add(dateTimePoint);
         }
         return values;
@@ -410,5 +402,5 @@ public partial class GraphService : ObservableObject, IGraphService
         return HistoricalDataByIdsBufferList.FirstOrDefault()?.DataPoints.MinBy(x => x.Date)?.Date ?? DateOnly.MinValue;
     }
 
-    
+
 }

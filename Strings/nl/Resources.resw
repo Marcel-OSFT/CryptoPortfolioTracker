@@ -395,10 +395,7 @@ Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfo
     <value>Een Storting is een transactie waarbij ‘nieuwe’ cryptovaluta uw portefeuille binnenstromen. De bron kan elke fiat-bankrekening zijn, maar wordt niet geregistreerd. Alleen het ontvangende account wordt geregistreerd.</value>
   </data>
   <data name="TransactionDialog_FeeCoinHeader.Text" xml:space="preserve">
-    <value>Munt</value>
-  </data>
-  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
-    <value>Kosten</value>
+    <value>Transactiekosten</value>
   </data>
   <data name="TransactionDialog_FeeQty.PlaceholderText" xml:space="preserve">
     <value>Kosten opgeven...</value>
@@ -873,9 +870,6 @@ Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfo
   </data>
   <data name="AboutDialog_Title" xml:space="preserve">
     <value>Over</value>
-  </data>
-  <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
-    <value>Deze app haalt zijn gegevens op met behulp van de openbare API van CoinGecko, een Crypto-marktgegevensaggregator.</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub2.Text" xml:space="preserve">
     <value>De openbare API van CoinGecko heeft een snelheidslimiet van 5 tot 15 oproepen per minuut, afhankelijk van de gebruiksomstandigheden wereldwijd. Meestal blijkt het rond de 5 verzoeken per minuut te zijn. Wanneer er een 'Too Many Requests' optreedt, wordt er een time-out van 30 seconden aangehouden voordat het verzoek opnieuw wordt geprobeerd.</value>
@@ -1643,5 +1637,17 @@ Begin met de volgende stappen:
 3. Ga naar 'Portefeuille' en kies 'Transactie Toevoegen'.
 4. Selecteer het type transactie en voer het aantal, de prijs, het account en eventuele transactiekosten in.
 5. Sla de transactie op om je asset-saldi en gemiddelde kosten bij te werken.</value>
+  </data>
+  <data name="TransactionDialog_Notification.Title" xml:space="preserve">
+    <value>Waarschuwing mbt hoeveelheid</value>
+  </data>
+  <data name="TransactionDialog_Notification.Message" xml:space="preserve">
+    <value>De hoeveelheid was beperkt tot het beschikbare maximum</value>
+  </data>
+  <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
+    <value>Deze app haalt zijn gegevens op met behulp van de openbare API van CoinGecko, een Crypto-marktgegevensaggregator.</value>
+  </data>
+  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
+    <value>Hoeveelheid</value>
   </data>
 </root>

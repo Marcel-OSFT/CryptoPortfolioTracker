@@ -1,88 +1,79 @@
-﻿
-using ABI.Microsoft.UI.Xaml.Controls;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Dialogs;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.Views;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using LanguageExt;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Serilog;
-using Serilog.Core;
-using System;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Threading.Tasks;
-using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public interface IAccountOrderViewModel
 {
+    #region Public Events
+
     event EventHandler? AccountOrderChanged;
+
+    #endregion Public Events
 }
 
-
-public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, IAccountOrderViewModel
+public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>, IAccountOrderViewModel
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static AccountsViewModel Current { get; private set; }
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+    #region Private Fields
 
     private readonly IAccountService _accountService;
-    private readonly IAssetService _assetService;
     private readonly IAppState _appState;
+    private readonly IAssetService _assetService;
+    private Func<AssetTotalsDisplay, object> currentSortFunc;
+    private SortingOrder currentSortingOrder;
+
+    #endregion Private Fields
+
+    #region Public Events
 
     public event EventHandler? AccountOrderChanged;
-    private void RaiseAccountOrderChanged()
-    {
-        AccountOrderChanged?.Invoke(this, EventArgs.Empty);
-    }
 
+    #endregion Public Events
 
-    public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
+    #region Public Properties
 
-    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
-    
-    private SortingOrder currentSortingOrder;
-    private Func<AssetTotalsDisplay, object> currentSortFunc;
-    [ObservableProperty] public partial string SortGroup { get; set; }
-    public AccountDisplay? SelectedAccount { get; set; } = null;
+    public static AccountsViewModel Current { get; private set; }
+    [ObservableProperty] public partial int AccountsCount { get; set; }
+
+    public Settings AppSettings => base._appSettings;
+
+    [ObservableProperty] public partial string ExplainerText { get; set; }
 
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
-    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
-
-    partial void OnIsPrivacyModeChanged(bool value)
-    {
-        GlyphPrivacy = value ? "\uED1A" : "\uE890";
-
-        AppSettings.AreValuesMasked = value;
-
-        //*** force a repaint of the UI to (un)mask values
-        MaskRelatedUiRefresh();
-    }
-
-    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
+    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAccountDialogToAddCommand))]
     public partial bool IsExtendedView { get; set; } = false;
 
-    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
-    [ObservableProperty] public partial string ExplainerText { get; set; }
-    [ObservableProperty] public partial string ViewTitle { get; set; }
-    [ObservableProperty] public partial ObservableCollection<AccountDisplay> ListAccounts { get; set; } = new();
-    [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
-    [ObservableProperty] public partial int AccountsCount { get; set; }
-    [ObservableProperty] public partial int? SelectedAccountId { get; set; }
-    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
     public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
+
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
+
+    [ObservableProperty] public partial ObservableCollection<AccountDisplay> ListAccounts { get; set; } = new();
+
+    [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
+
+    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
+
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
+
+    public AccountDisplay? SelectedAccount { get; set; } = null;
+
+    [ObservableProperty] public partial int? SelectedAccountId { get; set; }
+
+    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
+
+    // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
+    [ObservableProperty] public partial string SortGroup { get; set; }
+
+    [ObservableProperty] public partial string ViewTitle { get; set; }
+
+    #endregion Public Properties
+
+    #region Public Constructors
 
     public AccountsViewModel(IAccountService accountService, IAssetService assetService, IAppState appState, Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
     {
@@ -98,111 +89,24 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         };
         messenger.Register<UpdatePricesMessage>(this);
 
-        //CurrentPortfolio = _appState.CurrentPortfolio;
-
         SortGroup = "Accounts";
         currentSortFunc = x => x.MarketValue;
         currentSortingOrder = SortingOrder.Descending;
 
-        _assetService.IsHidingZeroBalances = AppSettings.IsHidingZeroBalances; 
-        IsPrivacyMode =AppSettings.AreValuesMasked;
+        _assetService.IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        IsPrivacyMode = AppSettings.AreValuesMasked;
     }
 
-    
+    #endregion Public Constructors
 
-    public void Receive(UpdatePricesMessage message)
-    {
-        _ = RefreshAccountsList();
-        _ = RefreshAssetTotalsList();
-        AccountsCount = ListAccounts.Count;
-    }
-
-    /// <summary>
-    /// Initialize async task is called from the View_Loaded event of the associated View
-    /// this to prevent to have it called from the ViewModels constructor
-    /// </summary>
-    /// <returns></returns>
-    public async Task ViewLoading()
-    {
-        ExplainerText = loc.GetLocalizedString("Accounts_Explainer");
-        ViewTitle = loc.GetLocalizedString("Accounts_Title");
-        //CurrentPortfolio = _appState.CurrentPortfolio;
-        //PortfolioName = CurrentPortfolio.Name;
-
-        IsPrivacyMode =AppSettings.AreValuesMasked;
-        await PopulateAccountsList();
-        
-    }
-
-    private void MaskRelatedUiRefresh()
-    {
-        var tempListAccounts = ListAccounts;
-        ListAccounts = null;
-        ListAccounts = tempListAccounts;
-
-        var tempListAssetTotals = ListAssetTotals;
-        ListAssetTotals = null;
-        ListAssetTotals = tempListAssetTotals;
-    }
-
-    public void Terminate()
-    {
-        _accountService.ClearAccountsList();
-        _accountService.ClearAccountsByAssetList();
-        ListAccounts.Clear();
-        SelectedAccount = null;
-        IsExtendedView = false;
-    }
+    #region Public Methods
 
     [RelayCommand]
-    public void ToggleSearch(bool? isChecked)
+    public static void AssetItemClicked(AssetTotalsDisplay clickedAsset)
     {
-        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-    
-    [RelayCommand]
-    public void SortOnName(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Coin.Name);
+        //In the AccountsView we ignore this command. The AssetsListViewControl is used in the AssetsView as well.
     }
 
-    [RelayCommand]
-    public void SortOn24Hour(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Coin.Change24Hr);
-    }
-
-    [RelayCommand]
-    public void SortOn1Month(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Coin.Change1Month);
-    }
-
-    [RelayCommand]
-    public void SortOnMarketValue(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.MarketValue);
-    }
-
-    [RelayCommand]
-    public void SortOnCostBase(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.CostBase);
-    }
-
-    [RelayCommand]
-    public void SortOnPnL(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.ProfitLoss);
-    }
-
-    [RelayCommand]
-    public void SortOnPnLPerc(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.ProfitLossPerc);
-    }
-
-    
     [RelayCommand]
     public static void SortOnNetInvestment(SortingOrder sortingOrder)
     {
@@ -210,106 +114,32 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
     }
 
     [RelayCommand]
-    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
+    public async Task AccountItemClicked(AccountDisplay clickedAccount)
     {
-        SortList(sortingOrder, x => x.NetProfitLossPerc);
-
-    }
-    private void SortList(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
-    {
-        if (ListAssetTotals is null || !ListAssetTotals.Any()) return;
-
-        currentSortFunc = sortFunc;
-        currentSortingOrder = sortingOrder;
-
-        if (currentSortingOrder == SortingOrder.Ascending)
+        //Clicked a new Account.... -> Resize Account ListView to small and Show Assets for this Account
+        if (SelectedAccount == null || SelectedAccount.Id != clickedAccount.Id)
         {
-            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
+            IsExtendedView = true;
+            await ShowAssets(clickedAccount);
+            SelectedAccount = clickedAccount;
         }
-        else
+        //clicked the already selected Account.... ->
+        else if (SelectedAccount != null && SelectedAccount.Id == clickedAccount.Id)
         {
-            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
-        }
-
-    }
-
-
-    [RelayCommand(CanExecute = nameof(CanShowAccountDialogToAdd))]
-    public async Task ShowAccountDialogToAdd()
-    {
-       
-        var loc = Localizer.Get();
-        try
-        {
-            Logger.Information("Showing AccountDialog for Adding");
-
-            var newAccount = await _dialogService.ShowAsync<AccountDialog, Account>(new AccountDialogParameters(DialogAction.Add, null));
-
-            if (newAccount != null)
+            // if Assets are not shown -> Decrease Account Listview to small and show assets for this account
+            if (!IsExtendedView)
             {
-                Logger.Information("Adding Account ({0})", newAccount.Name);
-                await (await _accountService.CreateAccount(newAccount))
-                    .Match(Succ: async succ => await AddToListAccounts(newAccount),
-                        Fail: async err =>
-                        {
-                            await _dialogService.ShowMessageAsync(
-                            loc.GetLocalizedString("Messages_AccountAddFailed_Title"),
-                            err.Message,
-                            loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Adding Account failed");
-                        });
+                IsExtendedView = true;
+                await ShowAssets(clickedAccount);
+                SelectedAccount = clickedAccount;
+            }
+            else //if Assets are shown -> close Assets List and resize Accounts Listview to full-size
+            {
+                ListAssetTotals?.Clear();
+                IsExtendedView = false;
+                SelectedAccount = null;
             }
         }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Showing Account Dialog failed");
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_AccountDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-        
-    }
-    private bool CanShowAccountDialogToAdd()
-    {
-        return !IsExtendedView;
-    }
-
-    [RelayCommand]
-    public async Task ShowAccountDialogToEdit(AccountDisplay account)
-    {
-      
-        var loc = Localizer.Get();
-        try
-        {
-            Logger.Information("Showing Account Dialog for Editing");
-            var domainAccount = ModelMapper.MapToDomain(account);
-            var newAccount = await _dialogService.ShowAsync<AccountDialog, Account>(new AccountDialogParameters(DialogAction.Edit, domainAccount));
-
-            if (newAccount != null)
-            {
-                Logger.Information("Editing Account ({0})", account.Name);
-                await (await _accountService.EditAccount(newAccount, domainAccount))
-                    .Match(Succ: async succ => await UpdateListAccounts(domainAccount),
-                        Fail: async err =>
-                        {
-                            await _dialogService.ShowMessageAsync(
-                            loc.GetLocalizedString("Messages_AccountUpdateFailed_Title"),
-                            err.Message,
-                            loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Updating Account failed");
-                        });
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to show Account Dialog");
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_AccountDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-       
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteAccount))]
@@ -356,94 +186,171 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
                             ex.Message,
                             loc.GetLocalizedString("Common_CloseButton"));
         }
-       
-    }
-    private bool CanDeleteAccount(AccountDisplay account)
-    {
-        var item = ListAccounts.FirstOrDefault(x => x.Id == account.Id);
-        return item != null && (!item.IsHoldingAsset);
-    }
-
-    [RelayCommand]
-    public async Task AccountItemClicked(AccountDisplay clickedAccount)
-    {
-        //Clicked a new Account.... -> Resize Account ListView to small and Show Assets for this Account
-        if (SelectedAccount == null || SelectedAccount.Id != clickedAccount.Id)
-        {
-            IsExtendedView = true;
-            await ShowAssets(clickedAccount);
-            SelectedAccount = clickedAccount;
-        }
-        //clicked the already selected Account.... ->
-        else if (SelectedAccount != null && SelectedAccount.Id == clickedAccount.Id)
-        {
-            // if Assets are not shown -> Decrease Account Listview to small and show assets for this account
-            if (!IsExtendedView)
-            {
-                IsExtendedView = true;
-                await ShowAssets(clickedAccount);
-                SelectedAccount = clickedAccount;
-            }
-            else //if Assets are shown -> close Assets List and resize Accounts Listview to full-size
-            {
-                //_assetService.ClearAssetTotalsList();
-                ListAssetTotals?.Clear();
-                IsExtendedView = false;
-                SelectedAccount = null;
-            }
-        }
-        
     }
 
     [RelayCommand]
     public async Task HideZeroBalances(bool param)
     {
         _assetService.IsHidingZeroBalances = param;
-        //_assetService.PopulateAssetTotalsByNarrativeList(selectedNarrative, currentSortingOrder, currentSortFunc);
         await ShowAssets(SelectedAccount);
     }
 
-    [RelayCommand]
-    public static void AssetItemClicked(AssetTotalsDisplay clickedAsset)
+    public void Receive(UpdatePricesMessage message)
     {
-        //In the AccountsView we ignore this command. The AssetsListViewControl is used in the AssetsView as well.
-    }
-
-
-    [RelayCommand]
-    private void TogglePrivacyMode()
-    {
-        IsPrivacyMode = !IsPrivacyMode;
-    }
-
-
-
-    private async Task PopulateAccountsList()
-    {
-        var list = (await _accountService.PopulateAccountsList())
-            .Select(ModelMapper.MapToDisplay)
-            .ToList();
-
-        ListAccounts = [with(list)];
+        _ = RefreshAccountsList();
+        _ = RefreshAssetTotalsList();
         AccountsCount = ListAccounts.Count;
     }
 
-
-    private async Task UpdateListAccounts(Account account)
+    [RelayCommand(CanExecute = nameof(CanShowAccountDialogToAdd))]
+    public async Task ShowAccountDialogToAdd()
     {
-        var selectedAccount = SelectedAccountId;
-        var UpdatedAccounts = (await _accountService.UpdateListAccounts(account))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList();
-
-        await ReplaceOrAddUpdatedItems(ListAccounts, UpdatedAccounts, x => x.Id);
-        AccountsCount = ListAccounts.Count;
-        if (selectedAccount.HasValue)
+        var loc = Localizer.Get();
+        try
         {
-            var selectedItem = ListAccounts.FirstOrDefault(x => x.Id == selectedAccount.Value);
-            SelectedAccountId = selectedItem?.Id;
+            Logger.Information("Showing AccountDialog for Adding");
+
+            var newAccount = await _dialogService.ShowAsync<AccountDialog, Account>(new AccountDialogParameters(DialogAction.Add, null));
+
+            if (newAccount != null)
+            {
+                Logger.Information("Adding Account ({0})", newAccount.Name);
+                await (await _accountService.CreateAccount(newAccount))
+                    .Match(Succ: async succ => await AddToListAccounts(newAccount),
+                        Fail: async err =>
+                        {
+                            await _dialogService.ShowMessageAsync(
+                            loc.GetLocalizedString("Messages_AccountAddFailed_Title"),
+                            err.Message,
+                            loc.GetLocalizedString("Common_CloseButton"));
+                            Logger.Error(err, "Adding Account failed");
+                        });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Showing Account Dialog failed");
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_AccountDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
         }
     }
+
+    [RelayCommand]
+    public async Task ShowAccountDialogToEdit(AccountDisplay account)
+    {
+        var loc = Localizer.Get();
+        try
+        {
+            Logger.Information("Showing Account Dialog for Editing");
+            var domainAccount = ModelMapper.MapToDomain(account);
+            var newAccount = await _dialogService.ShowAsync<AccountDialog, Account>(new AccountDialogParameters(DialogAction.Edit, domainAccount));
+
+            if (newAccount != null)
+            {
+                Logger.Information("Editing Account ({0})", account.Name);
+                await (await _accountService.EditAccount(newAccount, domainAccount))
+                    .Match(Succ: async succ => await UpdateListAccounts(domainAccount),
+                        Fail: async err =>
+                        {
+                            await _dialogService.ShowMessageAsync(
+                            loc.GetLocalizedString("Messages_AccountUpdateFailed_Title"),
+                            err.Message,
+                            loc.GetLocalizedString("Common_CloseButton"));
+                            Logger.Error(err, "Updating Account failed");
+                        });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to show Account Dialog");
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_AccountDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
+        }
+    }
+
+    [RelayCommand]
+    public void SortOn1Month(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Coin.Change1Month);
+    }
+
+    [RelayCommand]
+    public void SortOn24Hour(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Coin.Change24Hr);
+    }
+
+    [RelayCommand]
+    public void SortOnCostBase(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.CostBase);
+    }
+
+    [RelayCommand]
+    public void SortOnMarketValue(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.MarketValue);
+    }
+
+    [RelayCommand]
+    public void SortOnName(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Coin.Name);
+    }
+
+    [RelayCommand]
+    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.NetProfitLossPerc);
+    }
+
+    [RelayCommand]
+    public void SortOnPnL(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.ProfitLoss);
+    }
+
+    [RelayCommand]
+    public void SortOnPnLPerc(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.ProfitLossPerc);
+    }
+
+    public void Terminate()
+    {
+        _accountService.ClearAccountsList();
+        _accountService.ClearAccountsByAssetList();
+        ListAccounts.Clear();
+        SelectedAccount = null;
+        IsExtendedView = false;
+    }
+
+    [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Initialize async task is called from the View_Loaded event of the associated View
+    /// this to prevent to have it called from the ViewModels constructor
+    /// </summary>
+    /// <returns></returns>
+    public async Task ViewLoading()
+    {
+        ExplainerText = loc.GetLocalizedString("Accounts_Explainer");
+        ViewTitle = loc.GetLocalizedString("Accounts_Title");
+        IsPrivacyMode = AppSettings.AreValuesMasked;
+        await PopulateAccountsList();
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
 
     private async Task AddToListAccounts(Account account)
     {
@@ -455,31 +362,63 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         }
     }
 
-    private async Task RemoveFromListAccounts(int accountId)
+    private bool CanDeleteAccount(AccountDisplay account)
     {
-        var result = await _accountService.RemoveFromListAccounts(accountId);
-        if (result)
-        {
-            var accountToRemove = ListAccounts.FirstOrDefault(x => x.Id == accountId);
-            if (accountToRemove != null)
-            {
-                ListAccounts.Remove(accountToRemove);
-                AccountsCount = ListAccounts.Count;
-            }
-        }
+        var item = ListAccounts.FirstOrDefault(x => x.Id == account.Id);
+        return item != null && (!item.IsHoldingAsset);
     }
 
-    private async Task ShowAssets(AccountDisplay clickedAccount)
+    private bool CanShowAccountDialogToAdd()
     {
-        var list = (await _assetService.PopulateAssetTotalsByAccountList(ModelMapper.MapToDomain(clickedAccount)))
+        return !IsExtendedView;
+    }
+
+    private void MaskRelatedUiRefresh()
+    {
+        var tempListAccounts = ListAccounts;
+        ListAccounts = null;
+        ListAccounts = tempListAccounts;
+
+        var tempListAssetTotals = ListAssetTotals;
+        ListAssetTotals = null;
+        ListAssetTotals = tempListAssetTotals;
+    }
+
+    partial void OnIsPrivacyModeChanged(bool value)
+    {
+        GlyphPrivacy = value ? "\uED1A" : "\uE890";
+
+        AppSettings.AreValuesMasked = value;
+
+        //*** force a repaint of the UI to (un)mask values
+        MaskRelatedUiRefresh();
+    }
+
+    private async Task PopulateAccountsList()
+    {
+        var list = (await _accountService.PopulateAccountsList())
             .Select(ModelMapper.MapToDisplay)
             .ToList();
 
-        var sorted = currentSortingOrder == SortingOrder.Ascending
-            ? [.. list.OrderBy(currentSortFunc)]
-            : list.OrderByDescending(currentSortFunc).ToList();
+        ListAccounts = [with(list)];
+        AccountsCount = ListAccounts.Count;
+    }
 
-        ListAssetTotals = [with(sorted)];
+    private void RaiseAccountOrderChanged()
+    {
+        AccountOrderChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task RefreshAccountsList()
+    {
+        if (ListAccounts == null || ListAccounts.Count == 0) { return; }
+        var refreshedList = await _accountService.PopulateAccountsList();
+        foreach (var item in refreshedList)
+        {
+            // Find the corresponding item in the existing collection and update its properties
+            var existingItem = ListAccounts?.FirstOrDefault(x => x.Id == item.Id);
+            existingItem?.TotalValue = item.TotalValue;
+        }
     }
 
     private async Task RefreshAssetTotalsList()
@@ -520,21 +459,69 @@ public sealed partial class AccountsViewModel : BaseViewModel, INotifyPropertyCh
         }
     }
 
-    private async Task RefreshAccountsList()
+    private async Task RemoveFromListAccounts(int accountId)
     {
-        if (ListAccounts == null || ListAccounts.Count == 0) { return; }
-        var refreshedList = await _accountService.PopulateAccountsList();
-        foreach (var item in refreshedList)
+        var result = await _accountService.RemoveFromListAccounts(accountId);
+        if (result)
         {
-            // Find the corresponding item in the existing collection and update its properties
-            var existingItem = ListAccounts?.FirstOrDefault(x => x.Id == item.Id);
-            existingItem?.TotalValue = item.TotalValue;
+            var accountToRemove = ListAccounts.FirstOrDefault(x => x.Id == accountId);
+            if (accountToRemove != null)
+            {
+                ListAccounts.Remove(accountToRemove);
+                AccountsCount = ListAccounts.Count;
+            }
         }
     }
 
+    private async Task ShowAssets(AccountDisplay clickedAccount)
+    {
+        var list = (await _assetService.PopulateAssetTotalsByAccountList(ModelMapper.MapToDomain(clickedAccount)))
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
 
+        var sorted = currentSortingOrder == SortingOrder.Ascending
+            ? [.. list.OrderBy(currentSortFunc)]
+            : list.OrderByDescending(currentSortFunc).ToList();
 
+        ListAssetTotals = [with(sorted)];
+    }
 
+    private void SortList(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
+    {
+        if (ListAssetTotals is null || ListAssetTotals.Count == 0)
+        {
+            return;
+        }
 
+        currentSortFunc = sortFunc;
+        currentSortingOrder = sortingOrder;
+
+        ListAssetTotals = currentSortingOrder == SortingOrder.Ascending
+            ? [with(ListAssetTotals.OrderBy(currentSortFunc))]
+            : [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
+    }
+
+    [RelayCommand]
+    private void TogglePrivacyMode()
+    {
+        IsPrivacyMode = !IsPrivacyMode;
+    }
+
+    private async Task UpdateListAccounts(Account account)
+    {
+        var selectedAccount = SelectedAccountId;
+        var UpdatedAccounts = (await _accountService.UpdateListAccounts(account))
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
+
+        await ReplaceOrAddUpdatedItems(ListAccounts, UpdatedAccounts, x => x.Id);
+        AccountsCount = ListAccounts.Count;
+        if (selectedAccount.HasValue)
+        {
+            var selectedItem = ListAccounts.FirstOrDefault(x => x.Id == selectedAccount.Value);
+            SelectedAccountId = selectedItem?.Id;
+        }
+    }
+
+    #endregion Private Methods
 }
-
