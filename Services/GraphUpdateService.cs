@@ -938,7 +938,7 @@ public class GraphUpdateService : IGraphUpdateService
 
             var mutations = await context.Mutations
                 .AsNoTracking()
-                .Where(m => m.Asset.Coin.ApiId.Equals(asset.Coin.ApiId, StringComparison.OrdinalIgnoreCase) &&
+                .Where(m => m.Asset.Coin.ApiId == asset.Coin.ApiId &&
                             m.Transaction.TimeStamp.Date >= date.Date &&
                             m.Transaction.TimeStamp.Date <= DateTime.UtcNow)
                 .Include(m => m.Transaction)

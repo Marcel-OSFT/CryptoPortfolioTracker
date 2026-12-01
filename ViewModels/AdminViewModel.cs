@@ -529,7 +529,7 @@ namespace CryptoPortfolioTracker.ViewModels
             }
         }
 
-        private partial void OnSelectedPortfolioChanged(Portfolio? oldValue, Portfolio? newValue)
+        partial void OnSelectedPortfolioChanged(Portfolio? oldValue, Portfolio? newValue)
         {
             Backups = newValue != null ? PortfolioService.GetBackups(newValue.Signature) : new();
             SelectedBackup = Backups.FirstOrDefault();

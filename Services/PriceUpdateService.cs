@@ -436,7 +436,7 @@ public class PriceUpdateService : IPriceUpdateService
         {
             var coin = await context.Coins
                 .Include(x => x.PriceLevels)
-                .SingleAsync(c => c.ApiId.Equals(coinData.Id, StringComparison.OrdinalIgnoreCase), cts.Token);
+                .SingleAsync(c => c.ApiId == coinData.Id, cts.Token);
 
             var oldPrice = coin.Price;
             var newPrice = coinData.CurrentPrice ?? 0;
