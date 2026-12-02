@@ -1,5 +1,6 @@
 using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using System;
 using System.Diagnostics;
 
@@ -55,5 +56,81 @@ public partial class AssetsView : Page, IDisposable
             _viewModel = null;
         }
     }
+
+    private bool isResizingAssets;
+    private double resizeStartY;
+    private double resizeStartListHeight;
+    private double resizeTotalHeight;
+
+    private void Splitter_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        resizeTotalHeight = AssetListRow.ActualHeight + AssetDetailsRow.ActualHeight;
+        if (resizeTotalHeight <= 0)
+        {
+            return;
+        }
+
+        resizeStartY = e.GetCurrentPoint(AssetsContent).Position.Y;
+        resizeStartListHeight = AssetListRow.ActualHeight;
+        isResizingAssets = true;
+
+        if (sender is UIElement element)
+        {
+            element.CapturePointer(e.Pointer);
+        }
+
+        e.Handled = true;
+    }
+
+    private void Splitter_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!isResizingAssets || resizeTotalHeight <= 0)
+        {
+            return;
+        }
+
+        double deltaY = e.GetCurrentPoint(AssetsContent).Position.Y - resizeStartY;
+        double minListHeight = Math.Min(140, resizeTotalHeight * 0.35);
+        double minDetailsHeight = Math.Min(220, resizeTotalHeight * 0.45);
+        double listHeight = Math.Clamp(resizeStartListHeight + deltaY, minListHeight, resizeTotalHeight - minDetailsHeight);
+        double detailsHeight = resizeTotalHeight - listHeight;
+
+        AssetListRow.Height = new GridLength(listHeight / resizeTotalHeight, GridUnitType.Star);
+        AssetDetailsRow.Height = new GridLength(detailsHeight / resizeTotalHeight, GridUnitType.Star);
+
+        e.Handled = true;
+    }
+
+    private void Splitter_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        StopResizingAssets(sender, e);
+    }
+
+    private void Splitter_PointerCanceled(object sender, PointerRoutedEventArgs e)
+    {
+        StopResizingAssets(sender, e);
+    }
+
+    private void Splitter_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        isResizingAssets = false;
+    }
+
+    private void StopResizingAssets(object sender, PointerRoutedEventArgs e)
+    {
+        isResizingAssets = false;
+
+        if (sender is UIElement element)
+        {
+            element.ReleasePointerCapture(e.Pointer);
+        }
+
+        e.Handled = true;
+    }
+
+
+
+
+
 }
 

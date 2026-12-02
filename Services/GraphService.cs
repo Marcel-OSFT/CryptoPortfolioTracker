@@ -33,13 +33,14 @@ public interface IGraphService
     DataPoint GetLatestDataPointInFlow();
     DataPoint GetLatestDataPointOutFlow();
     string GetSignature();
+    Task<List<DataPoint>> GetChartDataForAsset(string assetApiId, string currency);
 }
 
 public partial class GraphService : ObservableObject, IGraphService
 {
     private readonly IAppState _appState;
 
-    private string Currency => _appState.Currency;
+    private string? Currency => _appState.Currency;
     private Graph PortfolioGraph { get; set; } = new();
     private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(GraphService).Name.PadRight(22));
 
@@ -71,7 +72,7 @@ public partial class GraphService : ObservableObject, IGraphService
             await LoadGraphDataAsync(Path.Combine(graphPath, "graph.json"), async stream =>
             {
                 PortfolioGraph = await JsonSerializer.DeserializeAsync<Graph>(stream);
-                Logger.Information("Graph data de-serialized successfully ({0} data points)", PortfolioGraph.DataPointsPortfolio.Count);
+                Logger.Information("Graph data de-serialized successfully ({0} data points)", PortfolioGraph?.DataPointsPortfolio.Count);
             });
 
 
@@ -127,7 +128,7 @@ public partial class GraphService : ObservableObject, IGraphService
                 await LoadGraphDataAsync(Path.Combine(graphPath, "graph.json"), async stream =>
                 {
                     PortfolioGraph = await JsonSerializer.DeserializeAsync<Graph>(stream);
-                    Logger.Information("Graph data de-serialized successfully ({0} data points)", PortfolioGraph.DataPointsPortfolio.Count);
+                    Logger.Information("Graph data de-serialized successfully ({0} data points)", PortfolioGraph?.DataPointsPortfolio.Count);
                 });
             }
             catch (Exception)
@@ -400,6 +401,37 @@ public partial class GraphService : ObservableObject, IGraphService
     public DateOnly GetHistoricalDataBufferOldestDate()
     {
         return HistoricalDataByIdsBufferList.FirstOrDefault()?.DataPoints.MinBy(x => x.Date)?.Date ?? DateOnly.MinValue;
+    }
+
+    public async Task<List<DataPoint>> GetChartDataForAsset(string assetApiId, string currency)
+    {
+        MarketChartById assetChart = new();
+        await assetChart.LoadMarketChartJson(assetApiId);
+        
+        if (assetChart.Prices.Length > 0)
+        {
+            var assetChartData = assetChart.GetPriceList();
+            if (currency.Equals("EUR", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var dataPoint in assetChartData)
+                {
+                    if (_exchangeRateService.TryGetDailyRate(dataPoint.Date, out var rate))
+                    {
+                        dataPoint.ValueEur = dataPoint.ValueUsd / rate;
+                    }
+                    else
+                    {
+                        dataPoint.ValueEur = dataPoint.ValueUsd; // fallback to USD if no exchange rate is available
+                    }
+                }
+            }
+
+            return assetChartData;
+        }
+        else
+        {
+            return [];
+        }
     }
 
 

@@ -12,7 +12,6 @@
     xmlns:controls="using:CryptoPortfolioTracker.Controls" 
     d:DataContext="{d:DesignInstance Type=viewmodels:AccountsViewModel}"
     Loaded="View_Loaded"
-    Loading="View_Loading"
     Unloaded="View_Unloaded"
      mc:Ignorable="d">
     
@@ -47,20 +46,47 @@
 
 
             <Border Grid.Row="1" VerticalAlignment="Stretch" Margin="10,0,0,0">
-                <Grid x:Name="AccountsContent">
+                <Grid x:Name="AccountsContent" >
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'100','1*',AccountsContent.XamlRoot), Mode=OneWay}"/>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'1*','0',AccountsContent.XamlRoot), Mode=OneWay}"/>
+                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.35*','1*'), Mode=OneWay}"/>
+                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'8','0'), Mode=OneWay}"/>
+                        <RowDefinition x:Name="DetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.65*','0'), Mode=OneWay}"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <controls:AccountsListViewControl x:Name="MyAccountsListViewControl" x:FieldModifier="public" Grid.Row="0" />
-                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" x:FieldModifier="public" Grid.Row="1" Margin="0,-8,0,0" 
-                                                    IsShowingNetInvestment="False" IsAssetsExtendedView="False"/>
+
+                    <controls:ResizeHandle Grid.Row="1" Margin="10,0,0,0"
+                           Background="Transparent"
+                           Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsExtendedView), Mode=OneWay}"
+                           PointerPressed="Splitter_PointerPressed"
+                           PointerMoved="Splitter_PointerMoved"
+                           PointerReleased="Splitter_PointerReleased"
+                           PointerCanceled="Splitter_PointerCanceled"
+                           PointerCaptureLost="Splitter_PointerCaptureLost">
+                        <Grid>
+                            <Border 
+                                Height="4" Width="40"
+                                CornerRadius="2"
+                                Background="#4DC99725"/>
+                        </Grid>
+                    </controls:ResizeHandle>
+
+                    <Grid Grid.Row="2" BorderBrush="#33C99725" BorderThickness="0,1,0,0" CornerRadius="4" >
+                        <Grid>
+                            <TextBlock Text="{Binding SelectedAccount.Name, Mode=OneWay}" FontWeight="SemiBold" Margin="8,5,0,-25"/>
+                            <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" 
+                                x:FieldModifier="public" 
+                                Margin="0,-8,0,0" 
+                                IsShowingNetInvestment="False" 
+                                IsAssetsExtendedView="False"/>
+                        </Grid>
+                    </Grid>
                     <Button l:Uids.Uid="Accounts_AddAccount" 
-                            Grid.Row="2" 
+                            Grid.Row="3" 
                             VerticalAlignment="Bottom" 
                             HorizontalAlignment="Stretch" 
-                        Command="{Binding ShowAccountDialogToAddCommand}" 
+                            Command="{Binding ShowAccountDialogToAddCommand}" 
+                            Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsExtendedView), Mode=OneWay}"
                             Name="AddAccountButton" 
                             Margin="10,10,0,0"
                             />

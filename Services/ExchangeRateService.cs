@@ -15,6 +15,7 @@ namespace CryptoPortfolioTracker.Services
         double EurUsdRate { get; }
         DateTimeOffset LastUpdated { get; }
         string LastUpdatedDisplay { get; }
+        IReadOnlyList<DailyExchangeRate> DailyExchangeRates { get; }
 
         event PropertyChangedEventHandler? PropertyChanged;
 

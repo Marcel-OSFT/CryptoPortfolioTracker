@@ -31,6 +31,7 @@
             <SolidColorBrush x:Key="GridViewItemSelectedBorderBrush"  Color="#EEBC3F" />
             <SolidColorBrush x:Key="GridViewItemSelectedPointerOverBorderBrush"  Color="#EEBC3F" />
             <SolidColorBrush x:Key="GridViewItemSelectedPressedBorderBrush" Color="#EEBC3F" />
+
             <!-- CheckBox checked state -->
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#EEBC3F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#D9A82F" />

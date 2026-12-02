@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Reporting.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker;
@@ -16,8 +17,7 @@ public partial class App : Application
     #region Private Fields
 
     private const string MutexName = "MyUniqueWinUIMutex";
-   // private const string TriggerTime = "02:00";
-    private static readonly TaskCompletionSource<bool>? dialogCompletionSource;
+    private static readonly TaskCompletionSource<bool>? dialogCompletionSource = new();
     private static readonly byte[] keyBytes = [77, 121, 83, 117, 112, 101, 114, 83, 101, 99, 114, 101, 116, 75, 101, 121, 49, 50, 51];
     private static ILogger? Logger;
     private IDialogService _dialogService;
@@ -30,10 +30,8 @@ public partial class App : Application
     public static IServiceProvider Container { get; private set; }
     public static App Current { get; private set; }
 
-    // = new TaskCompletionSource<bool>();
     public static Task DialogCompletionTask => dialogCompletionSource?.Task ?? Task.CompletedTask;
 
-    // 2 AM daily
     public static bool IsDuressMode { get; set; } = false;
 
     public static ILocalizer? Localizer { get; private set; }
@@ -163,7 +161,7 @@ public partial class App : Application
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 3,
                     outputTemplate: "{Timestamp:dd-MM-yyyy HH:mm:ss} [{Level:u3}]  {SourceContext:lj}  {Message:lj}{NewLine}{Exception}")
-            //.MinimumLevel.Is(Serilog.Events.LogEventLevel.Verbose)
+            .MinimumLevel.Is(Serilog.Events.LogEventLevel.Verbose)
             .CreateLogger();
 #else
 
@@ -192,7 +190,7 @@ public partial class App : Application
         }
     }
 
-    private static IServiceProvider RegisterServices()
+    private static  ServiceProvider RegisterServices()
     {
         var services = new ServiceCollection();
 
@@ -251,9 +249,11 @@ public partial class App : Application
         // Register the DbContext with a dummy connection string to satisfy the DI requirements
         services.AddDbContext<PortfolioContext>(options => { options.UseSqlite("Data Source=:memory:"); });
         services.AddDbContext<UpdateContext>(options => { options.UseSqlite("Data Source=:memory:"); });
+#pragma warning disable S125
         //*** Keep for migration reasons
-        //services.AddDbContext<PortfolioContext>(options => options.UseSqlite("Data Source=|DataDirectory|" + AppConstants.DbName));
-        
+        //*** services.AddDbContext<PortfolioContext>(options => options.UseSqlite("Data Source=|DataDirectory|" + AppConstants.DbName));
+#pragma warning restore S125
+
         return services.BuildServiceProvider();
     }
 
@@ -265,7 +265,6 @@ public partial class App : Application
 
             if (!createdNew && !AdminCheck.IsRunAsAdmin())
             {
-                //await ShowErrorMessage("Another instance of the application is already running.");
                 await _dialogService.ShowMessageAsync("Error", "Another instance of the application is already running. Please close the other instance before starting a new one.");
                 _mutex.Close();
                 _mutex = null;

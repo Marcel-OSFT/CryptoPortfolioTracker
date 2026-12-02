@@ -42,13 +42,16 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
 
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
-    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAccountDialogToAddCommand))]
     public partial bool IsExtendedView { get; set; } = false;
 
-    public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
+    [ObservableProperty] public partial bool IsHidingZeroBalances { get; set; }
+
+    partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
+    {
+        _assetService.IsHidingZeroBalances = newValue;
+    }
 
     [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
 
@@ -60,7 +63,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
 
     [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
 
-    public AccountDisplay? SelectedAccount { get; set; } = null;
+    [ObservableProperty] public partial AccountDisplay? SelectedAccount { get; set; } = null;
 
     [ObservableProperty] public partial int? SelectedAccountId { get; set; }
 
@@ -92,8 +95,8 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
         SortGroup = "Accounts";
         currentSortFunc = x => x.MarketValue;
         currentSortingOrder = SortingOrder.Descending;
-
-        _assetService.IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        _assetService.IsHidingZeroBalances = IsHidingZeroBalances;
         IsPrivacyMode = AppSettings.AreValuesMasked;
     }
 
@@ -119,25 +122,20 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
         //Clicked a new Account.... -> Resize Account ListView to small and Show Assets for this Account
         if (SelectedAccount == null || SelectedAccount.Id != clickedAccount.Id)
         {
-            IsExtendedView = true;
             await ShowAssets(clickedAccount);
-            SelectedAccount = clickedAccount;
         }
         //clicked the already selected Account.... ->
-        else if (SelectedAccount != null && SelectedAccount.Id == clickedAccount.Id)
+        else
         {
             // if Assets are not shown -> Decrease Account Listview to small and show assets for this account
             if (!IsExtendedView)
             {
-                IsExtendedView = true;
                 await ShowAssets(clickedAccount);
-                SelectedAccount = clickedAccount;
             }
             else //if Assets are shown -> close Assets List and resize Accounts Listview to full-size
             {
                 ListAssetTotals?.Clear();
                 IsExtendedView = false;
-                SelectedAccount = null;
             }
         }
     }
@@ -191,7 +189,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
     [RelayCommand]
     public async Task HideZeroBalances(bool param)
     {
-        _assetService.IsHidingZeroBalances = param;
+        IsHidingZeroBalances = param;
         await ShowAssets(SelectedAccount);
     }
 
@@ -484,6 +482,9 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
             : list.OrderByDescending(currentSortFunc).ToList();
 
         ListAssetTotals = [with(sorted)];
+
+        SelectedAccount = clickedAccount;
+        IsExtendedView = true;
     }
 
     private void SortList(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)

@@ -15,16 +15,15 @@ using LanguageExt;
 namespace CryptoPortfolioTracker.Infrastructure.Response.Coins;
 
 [Serializable]
-public class MarketChartById
+public class MarketChartById()
 {
-
     [JsonProperty("prices")]
-    public decimal?[][] Prices { get; set; } = Array.Empty<decimal?[]>();
+    public decimal?[][] Prices { get; set; } = [];
 
 
     public List<DataPoint> GetPriceList()
     {
-        if (Prices == null || Prices.Length == 0) return new List<DataPoint>();
+        if (Prices == null || Prices.Length == 0) return [];
 
         var list = new List<DataPoint>();
 
@@ -33,7 +32,9 @@ public class MarketChartById
             if (Prices[i][0].HasValue && Prices[i][1].HasValue)
             {
                 var date = DateTime.UnixEpoch.AddMilliseconds((double)Prices[i][0]!.Value).Date;
-                var dataPoint = new DataPoint { Date = DateOnly.FromDateTime(date), ValueUsd = (double)Prices[i][1]!.Value };
+                double priceUsd = (double)Prices[i][1]!.Value;
+                DateOnly dataPointDate = DateOnly.FromDateTime(date);
+                var dataPoint = new DataPoint { Date = dataPointDate, ValueUsd = priceUsd };
                 list.Add(dataPoint);
             }
         }
@@ -46,15 +47,15 @@ public class MarketChartById
 
     public decimal?[][] FillPricesArray(List<DataPoint> list)
     {
-        var sortedList = list.OrderBy(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM"))).ToList();
+        var sortedList = list.OrderBy(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture))).ToList();
 
-        Prices = Array.Empty<decimal?[]>();
+        Prices = [];
 
         foreach (var dataPoint in sortedList)
         {
-            var date = dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM")).Date;
+            var date = dataPoint.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)).Date;
             var price = dataPoint.ValueUsd;
-            Prices = Prices.Append(new decimal?[] { (decimal)date.Subtract(DateTime.UnixEpoch).TotalMilliseconds, (decimal)price }).ToArray();
+            Prices = [.. Prices, [(decimal)date.Subtract(DateTime.UnixEpoch).TotalMilliseconds, (decimal)price]];
         }
         return Prices;
     }
@@ -69,14 +70,14 @@ public class MarketChartById
 
     public DateOnly EndDate()
     {
-        if (Prices == null || Prices.Length == 0 || !Prices[Prices.Length - 1][0].HasValue) return DateOnly.MinValue;
-        var end = DateTime.UnixEpoch.AddMilliseconds((double)Prices[Prices.Length - 1][0]!.Value).Date;
+        if (Prices == null || Prices.Length == 0 || !Prices[^1][0].HasValue) return DateOnly.MinValue;
+        var end = DateTime.UnixEpoch.AddMilliseconds((double)Prices[^1][0]!.Value).Date;
         return DateOnly.FromDateTime(end);
     }
 
     public void AddPrices(decimal?[][] prices)
     {
-        Prices = Prices is not null ? Prices.Append(prices).ToArray() : prices;
+        Prices = Prices is not null ? [.. Prices, .. prices] : prices;
     }
 
 
@@ -87,8 +88,8 @@ public class MarketChartById
         //check if both last datapoints have duplicate dates
         //if so then remove the last one
 
-        var mSecLast = Prices[Prices.Length - 1][0];
-        var mSecPrev = Prices[Prices.Length - 2][0];
+        var mSecLast = Prices[^1][0];
+        var mSecPrev = Prices[^2][0];
 
         if (mSecLast.HasValue && mSecPrev.HasValue)
         {
@@ -97,7 +98,7 @@ public class MarketChartById
 
             if (lastDate == prevDate)
             {
-                Prices = Prices.SkipLast(1).ToArray();
+                Prices = [.. Prices.SkipLast(1)];
             }
         }
     }
@@ -127,7 +128,7 @@ public class MarketChartById
                 await using FileStream openStream = File.OpenRead(fileName);
                 Prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(openStream);
 
-                CheckAndFixPrices(this);
+                CheckAndFixPrices();
                 return true;
             }
             return Error.New(new Exception($"MarketChart for {coinId} does not exist"));
@@ -138,38 +139,18 @@ public class MarketChartById
         }
     }
 
-    //public async Task LoadMarketChartJson(string coinId)
-    //{
-    //    var fileName = AppConstants.ChartsFolder + "\\MarketChart_" + coinId + ".json";
 
-    //    if (File.Exists(fileName) && new FileInfo(fileName).Length > 0)
-    //    {
-    //        try
-    //        {
-    //            await using FileStream openStream = File.OpenRead(fileName);
-    //            Prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(openStream);
-
-    //            CheckAndFixPrices(this);
-    //        }
-    //        catch (Exception ex)
-    //        {
-    //            Logger.LogMessage("Error loading MarketChart for {0}: " + ex.Message, coinId);
-    //        }
-    //    }
-    //}
-
-
-    private decimal?[][] CheckAndFixPrices(MarketChartById Chart)
+    private void CheckAndFixPrices()
     {
         var priceList = this.GetPriceList();
         var checkedChart = new MarketChartById();
 
-        var startDate = this.StartDate().ToDateTime(TimeOnly.Parse("01:00 AM")).Date;
-        var endDate = this.EndDate().ToDateTime(TimeOnly.Parse("01:00 AM")).Date;
+        var startDate = this.StartDate().ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)).Date;
+        var endDate = this.EndDate().ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)).Date;
 
         for (DateTime date = startDate; date <= endDate; date = date.AddDays(1))
         {
-            var dataPointToCheck = priceList.Where(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM")).Date == date.Date).FirstOrDefault();
+            var dataPointToCheck = priceList.FirstOrDefault(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)).Date == date.Date);
 
             if (dataPointToCheck is not null)
             {
@@ -178,7 +159,7 @@ public class MarketChartById
             else
             {
                 var value = 0.0;
-                var adjacent = priceList.Where(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM")).Date == date.AddDays(-1).Date).FirstOrDefault();
+                var adjacent = priceList.FirstOrDefault(x => x.Date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture)).Date == date.AddDays(-1).Date);
 
                 if (adjacent is not null)
                 {
@@ -191,8 +172,6 @@ public class MarketChartById
         }
 
         checkedChart.FillPricesArray(priceList);
-
-        return checkedChart.Prices;
 
     }
 

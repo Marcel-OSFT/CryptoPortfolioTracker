@@ -11,6 +11,7 @@ using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Services;
 using CryptoPortfolioTracker.Views;
 using LanguageExt;
+using LiveChartsCore.Kernel;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
@@ -49,16 +50,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     private readonly ICapitalFlowService _capitalFlowService;
     private readonly IAppState _appState;
 
-    public double InFlowForCurrency => _capitalFlowService.GetInFlowForCurrency();
-    public double OutFlowForCurrency => _capitalFlowService.GetOutFlowForCurrency();
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
     public Settings AppSettings  => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
     
     private readonly IGraphService _graphService;
 
     [ObservableProperty] public partial string SortGroup { get; set; }
-
-    public AssetTotalsDisplay? SelectedAsset { get; set; } = null;
+    [ObservableProperty] public partial List<DataPoint> ChartData { get; private set; }
+    [ObservableProperty] public partial AssetTotalsDisplay? SelectedAsset { get; set; } = null;
     private AssetAccount? selectedAccount = null;
 
     [ObservableProperty]
@@ -70,6 +69,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
     [ObservableProperty] public partial string ExplainerText { get; set; }
     [ObservableProperty] public partial string ViewTitle { get; set; }
+    public string Currency => _appState.Currency ?? "usd";
 
     partial void OnIsPrivacyModeChanged(bool value)
     {
@@ -89,9 +89,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial ObservableCollection<TransactionDisplay>? ListAssetTransactions { get; set; } = new ObservableCollection<TransactionDisplay>();
     [ObservableProperty] public partial int? SelectedAccountId { get; set; }
-    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; } 
+    [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
+    [ObservableProperty] public partial int SelectedAssetDetailTabIndex { get; set; }
+    [ObservableProperty] public partial bool IsHidingZeroBalances { get; set; }
 
-    public bool IsHidingZeroBalances => _assetService.IsHidingZeroBalances;
+    partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
+    {
+        _assetService.IsHidingZeroBalances = newValue;
+    }
 
     [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
 
@@ -154,8 +159,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     public void Receive(CurrencyChangedMessage message)
     {
         if (message is null) return;
-        OnPropertyChanged(nameof(InFlowForCurrency));
-        OnPropertyChanged(nameof(OutFlowForCurrency));
+        OnPropertyChanged(nameof(Currency));
     }
 
     /// <summary>
@@ -167,7 +171,8 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         SortGroup = "Assets";
         currentSortFunc = x => x.MarketValue;
         currentSortingOrder = SortingOrder.Descending;
-        _assetService.IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        _assetService.IsHidingZeroBalances = IsHidingZeroBalances;
         CapitalFlow = _capitalFlowService.CapitalFlow;
         IsPrivacyMode = AppSettings.AreValuesMasked;
         ExplainerText = loc.GetLocalizedString("Assets_Explainer");
@@ -219,8 +224,6 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     {
         OnPropertyChanged(nameof(TotalPortfolioValue));
         OnPropertyChanged(nameof(TotalCostBase));
-        OnPropertyChanged(nameof(InFlowForCurrency));
-        OnPropertyChanged(nameof(OutFlowForCurrency));
 
     }
 
@@ -330,12 +333,12 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     public async Task AssetItemClicked(AssetTotalsDisplay clickedAsset)
     {
         //new item clicked and selected ?
-        if (SelectedAsset == null || SelectedAsset.Coin.Id != clickedAsset.Coin.Id)
+        if (SelectedAsset is null || SelectedAsset.Coin.Id != clickedAsset.Coin.Id)
         {
             await ShowAccountsAndTransactions(clickedAsset);
         }
         //clicked already selected item
-        else if (SelectedAsset != null && SelectedAsset.Coin.Id == clickedAsset.Coin.Id)
+        else 
         {
             if (!IsAssetsExtendedView)
             {
@@ -362,6 +365,9 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                 await PopulateTransactionsByAssetList(firstAccount.AssetId);
             }
         }
+        //get the chartData for the ChartsControl
+        ChartData =  await _graphService.GetChartDataForAsset(clickedAsset.Coin.ApiId, _appState.Currency);
+
         SelectedAsset = clickedAsset;
         IsAssetsExtendedView = true;
     }
@@ -530,10 +536,9 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [RelayCommand]
     public async Task HideZeroBalances(bool param)
     {
-        _assetService.IsHidingZeroBalances = param;
+        IsHidingZeroBalances = param;
         await PopulateAssetTotalsList();
         VisibleAssetsCount = _assetService.GetVisibleAssetsCount();
-        OnPropertyChanged(nameof(IsHidingZeroBalances));
     }
 
     [RelayCommand]
@@ -821,8 +826,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         ListAssetAccounts?.Clear();
         ListAssetTransactions?.Clear();
         
-        SelectedAsset = null;
+        
         IsAssetsExtendedView = false;
+
+        ChartData.Clear();
     }
 
 }

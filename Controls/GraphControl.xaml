@@ -41,14 +41,16 @@
         </RelativePanel>
 
         <lvc:CartesianChart Grid.Row="1" SizeChanged="Graph_SizeChanged" 
-            x:Name="thisChart"
+            x:Name="thisChart" Background="Transparent"
             Series="{Binding SeriesGraph}" 
             ZoomMode="Both" 
             XAxes="{Binding XAxesGraph}"
             YAxes="{Binding YAxesGraph}"
-            LegendPosition="Right" Background="Transparent"
+            LegendPosition="{x:Bind converters:Functions.ToggleFsModeToLegendPosition(_viewModel.ToggleFsMode), Mode=OneWay}" 
             LegendTextPaint="{Binding LegendTextPaintGraph}"
-            LegendTextSize="{Binding LegendTextSizeGraph}"  
+            LegendTextSize="{Binding LegendTextSizeGraph}" 
+            PointerMoved="Chart_PointerMoved"
+            PointerExited="Chart_PointerExited"
             TooltipTextSize="11">
             <!--DrawMarginFrame="{Binding DrawMarginFrame}"-->
         </lvc:CartesianChart>

@@ -35,21 +35,14 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
     private readonly ICapitalFlowService _capitalFlowService;
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
-    [ObservableProperty] public partial string Glyph { get; set; } = "\uEE47";
+    private string currentGraphSignature;
 
-    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
-    partial void OnToggleFsModeChanged(FullScreenMode value)
-    {
-        Glyph = value == FullScreenMode.None ? "\uEE47" : "\uEE49";
-    }
 
     private Func<double, string> labelerYAxis;
 
+    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
     [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
-
-    private string currentGraphSignature;
-
     partial void OnIsPrivacyModeChanged(bool value)
     {
         GlyphPrivacy = value ? "\uED1A" : "\uE890";
@@ -58,7 +51,12 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         ApplyPrivacyModeToControls();
     }
 
+    [ObservableProperty] public partial string Glyph { get; set; } = "\uEE47";
     [ObservableProperty] public partial FullScreenMode ToggleFsMode { get; set; } = FullScreenMode.None;
+    partial void OnToggleFsModeChanged(FullScreenMode value)
+    {
+        Glyph = value == FullScreenMode.None ? "\uEE47" : "\uEE49";
+    }
 
     public DashboardViewModel(IDashboardService dashboardService, 
                                 IGraphService graphService, 

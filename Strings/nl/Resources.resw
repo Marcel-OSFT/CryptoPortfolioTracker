@@ -1650,4 +1650,25 @@ Begin met de volgende stappen:
   <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
     <value>Hoeveelheid</value>
   </data>
+  <data name="Assets_Chart.Text" xml:space="preserve">
+    <value>Lokale daggrafiek</value>
+  </data>
+  <data name="Assets_Transactions.Text" xml:space="preserve">
+    <value>Transacties per account</value>
+  </data>
+  <data name="AssetsChart_ZoomDesc.Text" xml:space="preserve">
+    <value>Gebruik het muiswiel om in of uit te zoomen.</value>
+  </data>
+  <data name="AssetsChart_ZoomTitle.Text" xml:space="preserve">
+    <value>Inzoomen</value>
+  </data>
+  <data name="AssetsChart_PanTitle.Text" xml:space="preserve">
+    <value>Verschuiven</value>
+  </data>
+  <data name="AssetsChart_PanDesc.Text" xml:space="preserve">
+    <value>Houd de muisknop ingedrukt en sleep om door de grafiek te navigeren.</value>
+  </data>
+  <data name="AssetsChart_HoverXY.Text" xml:space="preserve">
+    <value>Beweeg de cursor over de Y-as om verticaal in te zoomen, of over de X-as om horizontaal in te zoomen. Beweeg de cursor over het grafiekgebied om op beide assen in te zoomen.</value>
+  </data>
 </root>

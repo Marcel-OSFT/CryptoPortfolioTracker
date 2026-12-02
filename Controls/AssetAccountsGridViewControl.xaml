@@ -17,12 +17,13 @@
     mc:Ignorable="d">
 
     <GridView x:Name="AssetAccountsGridView" x:FieldModifier="public" Margin="30,0,0,20" ItemsSource="{Binding ListAssetAccounts, Mode=TwoWay}" 
-              ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollMode="Enabled" 
+              ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollMode="Enabled"
               ui:ListViewExtensions.Command="{Binding AccountItemClickedCommand}" 
               SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}" SelectedValuePath="AssetId"  SelectedIndex="0" SelectionMode="Single"
               IsItemClickEnabled="True" toolkit:ScrollBarExtensions.KeepHorizontalExpanded="{Binding IsScrollBarsExpanded}"  >
-        <GridView.ItemContainerStyle>
-            <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+        
+        <GridView.ItemContainerStyle >
+            <Style TargetType="GridViewItem" BasedOn="{StaticResource MK_GridViewItemStyle}">
                 <Setter Property="Margin" Value="0,0,0,5" />
                 <Setter Property="Padding" Value="10,0,10,0" />
                 <Setter Property="MinHeight" Value="20" />
@@ -34,10 +35,10 @@
 
         <GridView.ItemsPanel>
             <ItemsPanelTemplate>
-                <ItemsStackPanel Orientation="Horizontal" />
+                <ItemsStackPanel Orientation="Horizontal"   />
             </ItemsPanelTemplate>
         </GridView.ItemsPanel>
-        
+             
         <GridView.ItemTemplate >
             <DataTemplate x:Name="ImageOverlayTemplate" x:DataType="models:AssetAccount">
                 <Grid  Margin="0,0,0,0" HorizontalAlignment="Left" Width="NaN"  >

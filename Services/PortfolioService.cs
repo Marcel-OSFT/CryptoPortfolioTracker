@@ -296,8 +296,10 @@ namespace CryptoPortfolioTracker.Services
                 UpdateContext = null;
 
                 // Force garbage collection to ensure all objects are released
+#pragma warning disable S1215
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
+#pragma warning restore S1215
                 Logger.Information("Disconnected from the database.");
                 return true;
             }
@@ -316,8 +318,10 @@ namespace CryptoPortfolioTracker.Services
                 UpdateContext?.Dispose();
                 UpdateContext = null;
 
+#pragma warning disable S1215
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
+#pragma warning restore S1215
                 Logger.Information($"UpdateContext Disconnected");
                 return true;
             }
@@ -563,10 +567,10 @@ namespace CryptoPortfolioTracker.Services
 
         #region Private Methods
 
-        private static void CreateRestorePoint(string portfolioSignature)
+        private static async Task CreateRestorePoint(string portfolioSignature)
         {
             string backupName;
-
+            bool needRestorePoint = true;
             var backupFolder = Path.Combine(AppConstants.PortfoliosPath, portfolioSignature, AppConstants.BackupFolder);
 
             var searchPatternVersion = $"*{AppConstants.ProductVersion.Replace(".", "-")}*";
@@ -595,7 +599,7 @@ namespace CryptoPortfolioTracker.Services
                         // do not create a new restore point if the last one was created less than 2 days ago
                         if (timeSpan.Days < 2)
                         {
-                            return;
+                            needRestorePoint = false;
                         }
 
                         if (sortedFiles.Length > 5)
@@ -611,21 +615,25 @@ namespace CryptoPortfolioTracker.Services
                     backupName = $"{AppConstants.PrefixBackupName}_{AppConstants.ProductVersion.Replace(".", "-")}_{DateTime.Now:yyyyMMdd-HHmmss}.{AppConstants.ExtentionBackup}";
                 }
 
-                var saveResult = SaveRestorePoint(portfolioSignature, backupName);
-                saveResult.Match(
-                    Right: succ =>
-                    {
-                        Logger.Information("Restore Point created successfully for {0}", portfolioSignature);
-                    },
-                    Left: err =>
-                    {
-                        Logger.Error("Failed to create Restore Point for {0}: {1}", portfolioSignature, err.Message);
-                    });
+                if (needRestorePoint)
+                {
+                    var saveResult = SaveRestorePoint(portfolioSignature, backupName);
+                    saveResult.Match(
+                        Right: succ =>
+                        {
+                            Logger.Information("Restore Point created successfully for {0}", portfolioSignature);
+                        },
+                        Left: err =>
+                        {
+                            Logger.Error("Failed to create Restore Point for {0}: {1}", portfolioSignature, err.Message);
+                        });
+                }
             }
             catch (Exception ex)
             {
                 Logger?.Error(ex, "BackUp CPT files failed!");
             }
+            
         }
 
         private static ObservableCollection<Portfolio> GetPortfoliosFromFolders()
@@ -798,7 +806,7 @@ namespace CryptoPortfolioTracker.Services
                 return;
             }
 
-            CreateRestorePoint(portfolioSignature);
+            await CreateRestorePoint(portfolioSignature);
 
             await _migrationService.ApplyDatabaseMigrations(Context);
 
