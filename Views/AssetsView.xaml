@@ -38,7 +38,7 @@
                 <!--<ColumnDefinition Width="*"/>-->
             </Grid.ColumnDefinitions>
             
-            <controls:PortfolioHeaderControl
+            <controls:PortfolioHeaderControl IsTabStop="False"
                 x:Name="PortfolioHeader"
                 Grid.Row="0"
                 Grid.RowSpan="2"
@@ -55,34 +55,119 @@
             
             
             <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="1" VerticalAlignment="Stretch">
-                <Grid Name="AssetsContent">
+                <Grid x:Name="AssetsContent">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'150','1*',AssetsContent.XamlRoot), Mode=OneWay}"/>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'75','0',AssetsContent.XamlRoot), Mode=OneWay}"/>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.7*','0',AssetsContent.XamlRoot), Mode=OneWay}"/>
+                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.35*','1*'), Mode=OneWay}"/>
+                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'8','0'), Mode=OneWay}"/>
+                        <RowDefinition x:Name="AssetDetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.65*','0'), Mode=OneWay}"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.RowSpan="3" VerticalAlignment="Center" Margin="20,0,0,0"
-                               l:Uids.Uid="Assets_BlankInstall"
-                               Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsBlankInstall), Mode=OneWay}"
-                               />
+                    <TextBlock Grid.Row="0" Grid.RowSpan="3"
+                           VerticalAlignment="Center"
+                           Margin="20,0,0,0"
+                           l:Uids.Uid="Assets_BlankInstall"
+                           Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsBlankInstall), Mode=OneWay}"/>
+
+                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl"
+                                    x:FieldModifier="public"
+                                    Grid.Row="0"
+                                    IsShowingNetInvestment="true"
+                                    IsAssetsExtendedView="{Binding IsAssetsExtendedView}"/>
+
+                    <controls:ResizeHandle Grid.Row="1" Margin="10,0,0,0"
+                       Background="Transparent"
+                       Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}"
+                       PointerPressed="Splitter_PointerPressed"
+                       PointerMoved="Splitter_PointerMoved"
+                       PointerReleased="Splitter_PointerReleased"
+                       PointerCanceled="Splitter_PointerCanceled"
+                       PointerCaptureLost="Splitter_PointerCaptureLost">
+                        <Grid>
+                            <Border 
+                                Height="4" Width="40"
+                                CornerRadius="2"
+                                Background="#4DC99725"/>
+                        </Grid>
+                    </controls:ResizeHandle>
+
+                    <Border Grid.Row="2" CornerRadius="8" Margin="2,2,0,0" Padding="0">
+
+                        <TabView SelectedIndex="{Binding SelectedAssetDetailTabIndex, Mode=TwoWay}" IsAddTabButtonVisible="False" TabWidthMode="SizeToContent" 
+                                 CanDragTabs="False" CanDrag="False" VerticalAlignment="Stretch" Background="#1AC99725" >
+                            <TabView.TabStripHeader>
+                                <TextBlock Text="{Binding SelectedAsset.Coin.Name, Mode=OneWay}" VerticalAlignment="Center" Margin="8,6" Style="{ThemeResource BaseTextBlockStyle}" />
+                            </TabView.TabStripHeader>
+
+                            <TabViewItem IsClosable="False">
+                                <TabViewItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                              Glyph="&#xE9D2;"
+                                              FontSize="16"/>
+                                        <TextBlock l:Uids.Uid="Assets_Chart"/>
+                                    </StackPanel>
+                                </TabViewItem.Header>
+                                <Grid>
+                                    <controls:AssetChartControl x:Name="SelectedAssetChart" VerticalAlignment="Stretch" 
+                                                                DataPoints="{Binding ChartData, Mode=TwoWay}" 
+                                                                Currency="{Binding Currency, Mode=OneWay}" />
+                                </Grid>
+                            </TabViewItem>
+
+                            <TabViewItem IsClosable="False">
+                                <TabViewItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                              Glyph="&#xEA37;"
+                                              FontSize="16"/>
+                                        <TextBlock l:Uids.Uid="Assets_Transactions"/>
+                                    </StackPanel>
+                                </TabViewItem.Header>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <controls:AssetAccountsGridViewControl x:Name="MyAssetAccountsGridViewControl" x:FieldModifier="public" Grid.Row="0"/>                                    
+                                    <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public" Grid.Row="1"
+                                                                               ItemsSource="{Binding ListAssetTransactions, Mode=OneWay}"
+                                                                               IsHidingTransferDirection="false"/>
+                                </Grid>
+                            </TabViewItem>
+
+                            <TabViewItem IsClosable="False">
+                                <TabViewItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                              Glyph="&#xEA37;"
+                                              FontSize="16"/>
+                                        <TextBlock l:Uids.Uid="Assets_TransactionsAll"/>
+                                    </StackPanel>
+                                </TabViewItem.Header>
+                                <Grid Margin="0,20,0,0">
+                                    
+
+                                    <controls:AssetTransactionsListViewControl x:Name="MyTransactionsListViewControl" x:FieldModifier="public"
+                                                                               ItemsSource="{Binding ListTransactions, Mode=OneWay}"
+                                                                               IsHidingTransferDirection="true"/>
+                                </Grid>
+                            </TabViewItem>
 
 
-                    
-                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" x:FieldModifier="public" Margin="0,0,0,0" Grid.Row="0"
-                        IsShowingNetInvestment="true" 
-                        IsAssetsExtendedView="{Binding IsAssetsExtendedView}"    />
-                    <controls:AssetAccountsGridViewControl x:Name="MyAssetAccountsGridViewControl" x:FieldModifier="public" Margin="0,-7,0,0" Grid.Row="1" />
-                    <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public"  Margin="0,0,0,0" Grid.Row="2" />
-                    <Button 
-                        x:Name="AddTransactionButton"
-                        l:Uids.Uid="Assets_TransactionButton" 
-                            Visibility="Visible" 
-                            HorizontalAlignment="Stretch" 
-                            Margin="10,10,0,0" 
-                            Grid.Row="3"
-                            Command="{Binding ShowTransactionDialogToAddCommand}"/>
+
+
+
+                        </TabView>
+                    </Border>
+                    <Button x:Name="AddTransactionButton" 
+                        l:Uids.Uid="Assets_TransactionButton"
+                        HorizontalAlignment="Stretch"
+                        Margin="10,10,0,0"
+                        Grid.Row="3"
+                        Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}"
+                        Command="{Binding ShowTransactionDialogToAddCommand}"/>
                 </Grid>
             </Border>
         </Grid>

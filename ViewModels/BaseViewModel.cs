@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
-using CommunityToolkit.WinUI.UI;
+using CommunityToolkit.WinUI;
 using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Services;
 using LanguageExt;
@@ -18,7 +18,7 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
 {
     protected readonly IDialogService _dialogService;
     protected readonly Settings _appSettings;
-    private protected ILogger Logger { get; set; }
+    private static protected ILogger Logger { get; set; }
     protected readonly ILocalizer loc = Localizer.Get();
     [ObservableProperty] public partial double? FontLevel1 { get; set; }
     [ObservableProperty] public partial double? FontLevel2 { get; set; }

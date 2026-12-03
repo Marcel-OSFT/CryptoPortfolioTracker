@@ -117,15 +117,15 @@
                 CommandParameter="{Binding Path=SortingOrder, RelativeSource={RelativeSource Self}}"/>
         </StackPanel>
 
-        <Rectangle Grid.Row="1" Grid.ColumnSpan="4" Fill="#eebc3f" Height="2" Margin="5,0,8,0"/>
+        <Rectangle Grid.Row="1" Grid.ColumnSpan="4" Fill="#eebc3f" Height="1" Margin="5,0,8,0"/>
         <TextBlock x:Name="proxy2" Width="0" Height="0" Grid.Row="1" Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsExtendedView), Mode=OneWay}"/>
 
         <ListView x:Name="NarrativesListView" Grid.Row="2" Grid.ColumnSpan="4" x:FieldModifier="public" ItemsSource="{Binding ListNarratives}" 
                   BorderBrush="Transparent" BorderThickness="1" IsItemClickEnabled="True" SelectionMode="Single" 
                   toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" SelectedValue="{Binding SelectedNarrativeId, Mode=TwoWay}" SelectedValuePath="Id"
                   ui:ListViewExtensions.Command="{Binding NarrativeItemClickedCommand}" SizeChanged="ListView_SizeChanged"
-                  ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible" DataContextChanged="Control_DataContextChanged"
-                  ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(_viewModel.IsExtendedView), Mode=OneWay}" 
+                  ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Auto" DataContextChanged="Control_DataContextChanged"
+                  ScrollViewer.VerticalScrollMode="Auto" 
                   CanReorderItems="False" AllowDrop="false" Margin="0,0,0,0">
             
             <ListView.ItemTemplate>

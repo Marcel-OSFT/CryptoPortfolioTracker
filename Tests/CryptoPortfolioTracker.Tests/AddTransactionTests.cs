@@ -11,6 +11,7 @@ using CryptoPortfolioTracker.Tests.Helpers;
 namespace CryptoPortfolioTracker.Tests;
 
 public class AddTransactionTests : IDisposable
+
 {
     private readonly PortfolioContext _context;
     private readonly TransactionService _service;

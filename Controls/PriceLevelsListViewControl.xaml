@@ -178,7 +178,7 @@
                 CommandParameter="{Binding Path=SortingOrder, RelativeSource={RelativeSource Self}}"/>
         </StackPanel>
 
-        <Rectangle Grid.Row="1" Grid.ColumnSpan="8" Fill="#eebc3f" Height="2" Margin="15,0,8,0"/>
+        <Rectangle Grid.Row="1" Grid.ColumnSpan="8" Fill="#eebc3f" Height="1" Margin="15,0,8,0"/>
         <ListView x:Name="PriceLevelsListView" Grid.Row="2" Grid.ColumnSpan="8" x:FieldModifier="public" ItemsSource="{Binding ListCoins}" BorderBrush="Transparent" BorderThickness="1"                           
                             IsItemClickEnabled="True" SelectionMode="None" toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}"
                             ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"

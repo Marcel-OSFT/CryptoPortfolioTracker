@@ -46,15 +46,7 @@ public partial class DashboardViewModel : BaseViewModel
         SKTypeface = SKTypeface.FromFamilyName("Times New Roman")
     };
 
-    //public DrawMarginFrame DrawMarginFrame => new DrawMarginFrame
-    //{
-    //    Fill = new SolidColorPaint(SKColors.AliceBlue),
-    //    Stroke = new SolidColorPaint(SKColors.Black, 3)
-    //};
-
     [ObservableProperty] public partial double LegendTextSizeGraph { get; set; } = 12;
-
-    private readonly static Func<double, string> labelerGraph = value => string.Format("$ {0:N0}", value);
 
     partial void OnIsUpdatingGraphChanged(bool value)
     {
@@ -75,7 +67,6 @@ public partial class DashboardViewModel : BaseViewModel
     /// </summary>
     public async Task GraphControlLoaded()
     {
-        var loc = Localizer.Get();
         var ci = new CultureInfo(loc.GetCurrentLanguage());
         try
         {
@@ -90,14 +81,10 @@ public partial class DashboardViewModel : BaseViewModel
                     SetSeriesGraph();
                 }
                 // re-set the labels because language settings might have changed
-                // XAxesGraph[0].Labeler = value => value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci);
 
                 XAxesGraph[0].Labeler = (value) =>
                 {
-                    //var date = new DateTime((long)value);
-
                     return value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci);
-                   // return value.AsDate().Day == 15 ? value.AsDate().ToString(loc.GetLocalizedString("GraphicView_DateFormat"), ci) : string.Empty;
                 };
 
                 YAxesGraph[0].Name = loc.GetLocalizedString("GraphicView_PortfolioSeriesTitle");
@@ -106,7 +93,7 @@ public partial class DashboardViewModel : BaseViewModel
                 
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             Logger.Error("error while populating graph data");
         }
@@ -134,8 +121,6 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void SetSeriesGraph()
     {
-        var loc = Localizer.Get();
-
         GetValuesGraph();
 
         SeriesGraph =
@@ -182,7 +167,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void SetValuesGraph()
     {
-        if (!SeriesGraph.Any())
+        if (SeriesGraph.Count == 0)
         {
             SetSeriesGraph();
         }
@@ -194,8 +179,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void SetXAxesGraph()
     {
-        var loc = Localizer.Get();
-        var ci = new CultureInfo(AppSettings.AppCultureLanguage);   // App.Localizer.GetCurrentLanguage());
+        var ci = new CultureInfo(AppSettings.AppCultureLanguage);
 
         if (XAxesGraph is not null)
         {

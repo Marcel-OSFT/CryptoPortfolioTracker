@@ -72,39 +72,18 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         }
     }
 
-    //private void KeepIntoView(ListView listView)
-    //{
-    //    if (listView == null || DataContext is not NarrativesViewModel viewModel || !viewModel.IsExtendedView)
-    //        return;
-
-    //    if (narrativesViewModel is NarrativesViewModel vm)
-    //    {
-    //        if (listView != null && vm != null && listView.SelectedItem != vm.selectedNarrative)
-    //        {
-    //            listView.SelectedItem = vm.selectedNarrative;
-    //        }
-    //        listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
-
-    //    }
-
-
-    //}
-
 
     private void KeepIntoView(ListView listView)
     {
         try
         {
-            if (narrativesViewModel is NarrativesViewModel vm)
+            if (narrativesViewModel is NarrativesViewModel vm && listView != null && vm != null && vm.IsExtendedView)
             {
-                if (listView != null && vm != null && vm.IsExtendedView)
+                if (listView.SelectedItem != null && listView.SelectedItem != vm.SelectedNarrative)
                 {
-                    if (listView.SelectedItem != null && listView.SelectedItem != vm.selectedNarrative)
-                    {
-                        listView.SelectedItem = vm.selectedNarrative;
-                    }
-                    listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+                    listView.SelectedItem = vm.SelectedNarrative;
                 }
+                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
             }
         }
         catch (Exception)
@@ -127,7 +106,6 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
     }
     private void IconGrid_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        //if (sender is GridView gridView && gridView.Items.Count == 0) return;
         if (sender is GridView) return;
 
         //// use the cached ScrollViewer to set the HorizontalScrollBarVisibility
@@ -214,12 +192,9 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
 
     private async void IconGrid_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement)
+        if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement && parentElement.Tag is NarrativeDisplay narrative)
         {
-            if (parentElement.Tag is NarrativeDisplay narrative)
-            {
-                await _viewModel.NarrativeItemClicked(narrative);
-            }
+            await _viewModel.NarrativeItemClicked(narrative);
         }
     }
 

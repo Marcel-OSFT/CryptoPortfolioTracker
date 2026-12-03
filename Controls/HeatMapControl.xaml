@@ -293,7 +293,7 @@
             Grid.Row="1" SizeChanged="HeatMap_SizeChanged"
             x:Name="thisChart"
             Series="{Binding SeriesHeatMap}"
-            ZoomMode="X"
+            ZoomMode="X" Background="Transparent"
             YAxes="{Binding YAxesHeatMap}"
             XAxes="{Binding XAxesHeatMap}"
             Sections="{Binding SectionsHeatMap}"

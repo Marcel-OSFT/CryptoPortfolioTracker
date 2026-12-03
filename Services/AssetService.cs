@@ -90,7 +90,7 @@ public partial class AssetService : ObservableObject, IAssetService
 
     public double GetTotalsAssetsValue()
     {
-        if (ListAssetTotals != null && ListAssetTotals.Any())
+        if (ListAssetTotals != null && ListAssetTotals.Count != 0)
         {
             TotalAssetsValue = ListAssetTotals.Sum(x => x.MarketValue);
             TotalAssetsPnLPerc = TotalAssetsCostBase > 0
@@ -106,7 +106,7 @@ public partial class AssetService : ObservableObject, IAssetService
     }
     public double GetTotalsAssetsCostBase()
     {
-        if (ListAssetTotals != null && ListAssetTotals.Any())
+        if (ListAssetTotals != null && ListAssetTotals.Count != 0)
         {
             TotalAssetsCostBase = ListAssetTotals.Sum(x => x.CostBase);
             TotalAssetsPnLPerc = TotalAssetsCostBase > 0 
@@ -180,15 +180,15 @@ public partial class AssetService : ObservableObject, IAssetService
 
         if (assetToAdd is not null)
         {
-            var item = (await GetAssetTotalsByCoinFromContext(assetToAdd.Coin)).IfSucc(x => ListAssetTotals.Add(x));
+            (await GetAssetTotalsByCoinFromContext(assetToAdd.Coin)).IfSucc(x => ListAssetTotals.Add(x));
         }
 
-        if (assetsToUpdate is not null && assetsToUpdate.Any())
+        if (assetsToUpdate is not null && assetsToUpdate.Count != 0)
         {
             foreach (var asset in assetsToUpdate)
             {
                 var _assetTotals = ListAssetTotals.SingleOrDefault(x => x.Coin.Id == asset.Coin.Id);
-                var index = ListAssetTotals.IndexOf(asset);
+                var index = _assetTotals is not null ? ListAssetTotals.IndexOf(_assetTotals) : -1;
                 if (index >= 0)
                 {
                     AssetTotals coinAssetTotals = (await GetAssetTotalsByCoinFromContext(asset.Coin)).IfFail(_ => new());

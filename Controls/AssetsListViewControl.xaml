@@ -278,7 +278,7 @@
         </StackPanel>
 
 
-        <Rectangle Fill="#eebc3f" Grid.Row="1" Grid.ColumnSpan="8" Height="2" Margin="5,0,8,0"/>
+        <Rectangle Fill="#eebc3f" Grid.Row="1" Grid.ColumnSpan="8" Height="1" Margin="5,0,8,0"/>
 
 
         <ListView x:Name="AssetsListView" Grid.Row="2" Grid.ColumnSpan="8" x:FieldModifier="public"
@@ -287,9 +287,12 @@
                   ui:ListViewExtensions.Command="{Binding AssetItemClickedCommand}" SizeChanged="AssetsListView_SizeChanged" 
                   toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" 
                         ItemContainerStyle="{StaticResource HorizontalSwipe}" 
-                  ScrollViewer.VerticalScrollBarVisibility="{x:Bind converters:Functions.TrueToHidden(IsAssetsExtendedView), Mode=OneWay}"
-                  ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(IsAssetsExtendedView), Mode=OneWay}" 
-                        CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10" DataContextChanged="Control_DataContextChanged" >
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollMode="Auto" 
+                  
+                        CanReorderItems="false" AllowDrop="false" Margin="10,0,0,0" DataContextChanged="Control_DataContextChanged" >
+                  <!--ScrollViewer.VerticalScrollBarVisibility="{x:Bind converters:Functions.TrueToHidden(IsAssetsExtendedView), Mode=OneWay}"
+                    ScrollViewer.VerticalScrollMode="{x:Bind converters:Functions.TrueToScrollModeDisabled(IsAssetsExtendedView), Mode=OneWay}"--> 
             <!--ItemClick="View_ItemClick"-->
 
             <ListView.ItemTemplate>

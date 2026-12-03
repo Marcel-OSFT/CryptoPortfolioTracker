@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="CryptoPortfolioTracker.Controls.AssetChartControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:WinUI3Localizer"
+    xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="2,2,2,0"> 
+            <Button Background="Transparent" BorderThickness="0" Padding="4" ToolTipService.ToolTip="Chart navigation help"> 
+                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE946;" FontSize="16"/> 
+                <Button.Flyout>
+                    <Flyout Placement="Bottom">
+                        <StackPanel Spacing="6" MaxWidth="260">
+                            <TextBlock l:Uids.Uid="AssetsChart_ZoomTitle" FontWeight="SemiBold"/>
+                            <TextBlock l:Uids.Uid="AssetsChart_ZoomDesc" TextWrapping="Wrap"/>
+                            <TextBlock l:Uids.Uid="AssetsChart_PanTitle" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                            <TextBlock l:Uids.Uid="AssetsChart_PanDesc" TextWrapping="Wrap"/>
+                            <TextBlock l:Uids.Uid="AssetsChart_HoverXY" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+
+            <ToggleButton x:Name="OneMonthButton" Content="1M" Tag="1M" Click="TimeRangeButton_Click" Background="Transparent" />
+            <ToggleButton x:Name="ThreeMonthButton" Content="3M" Tag="3M" Click="TimeRangeButton_Click" Background="Transparent" />
+            <ToggleButton x:Name="SixMonthButton" Content="6M" Tag="6M" Click="TimeRangeButton_Click" Background="Transparent" />
+            <ToggleButton x:Name="OneYearButton" Content="1Y" Tag="1Y" Click="TimeRangeButton_Click"  Background="Transparent" />
+            <ToggleButton x:Name="AllButton" Content="All" Tag="All" IsChecked="True" Click="TimeRangeButton_Click" Background="Transparent"/> 
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <lvc:CartesianChart x:Name="Chart"
+                    ZoomMode="Both"
+                    PointerMoved="Chart_PointerMoved"
+                    PointerExited="Chart_PointerExited"
+                    Background="Transparent"
+                    TooltipTextSize="11"/>
+
+            <TextBlock x:Name="EmptyMessage" Text="No chart data available" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/> 
+        </Grid>
+    </Grid>
+</UserControl>

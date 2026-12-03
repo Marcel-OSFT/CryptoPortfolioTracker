@@ -213,30 +213,6 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         }
     }
 
-    //private async void GetAvailableQty(string coin)
-    //{
-    //    if (dialogAction == DialogAction.Add && TransactionType != TransactionKind.Deposit)
-    //    {
-    //        var result = await _transactionService.GetMaxQtyAndPrice(coin, AccountFrom);
-    //        result.IfSucc(values =>
-    //        {
-    //            availableQty = values[0];
-    //        });
-    //    }
-    //    else if (dialogAction == DialogAction.Edit && TransactionType != TransactionKind.Deposit)
-    //    {
-    //        var result = await _transactionService.GetMaxQtyAndPrice(coin, AccountFrom);
-    //        result.IfSucc(values =>
-    //        {
-    //            availableQty = FeeCoin == CoinA ? values[0] + QtyA + FeeQty : values[0] + FeeQty;
-    //        });
-    //    }
-    //    else
-    //    {
-    //        availableQty = -1;
-    //    }
-    //}
-
     private async void GetAvailableQty()
     {
         if (TransactionType == TransactionKind.Deposit)
@@ -277,11 +253,6 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
                 MaxFeeQty = feeCoinBalance;
                 MaxQtyA = coinABalance;
             }
-
-            //var quantity = (await _transactionService.GetQuantity(coin, AccountFrom)).IfFail(0.0);
-
-            //availableQty = FeeCoin == CoinA ? quantity + QtyA + FeeQty : quantity + FeeQty;
-
         }
     }
 
@@ -413,48 +384,33 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
                     Validator.RegisterEntriesToValidate([0, 2, 4, 5]);
                     TransactionType = TransactionKind.Deposit;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Deposit_Explainer"), CoinHeader, "", AccountToHeader, "");
-                    ListCoinB = [];
-                    ListAccountTo = [];
-                    //ListFeeCoin = [];
                     break;
                 case 1: // Withdraw
                     Validator.RegisterEntriesToValidate([0, 2, 4, 5]);
                     TransactionType = TransactionKind.Withdraw;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Withdraw_Explainer"), CoinHeader, "", AccountFromHeader, "");
-                    ListCoinB = [];
-                    ListAccountTo = [];
-                    //ListFeeCoin = [];
                     break;
                 case 2: // Transfer
                     Validator.RegisterEntriesToValidate([0, 2, 3, 4, 8, 9]);
                     TransactionType = TransactionKind.Transfer;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Transfer_Explainer"), CoinHeader, "", AccountFromHeader, AccountToHeader, false);
-                    ListFeeCoin = ListCoinA;
-                    ListCoinB = [];
                     break;
                 case 3: // Convert
                     Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
                     TransactionType = TransactionKind.Convert;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Convert_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
-                    ListCoinB = [] ;//(await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
-                    ListAccountTo = [];
-                    //ListFeeCoin = ListCoinA;
                     break;
                 case 4: // Buy
                     Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
                     TransactionType = TransactionKind.Buy;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Buy_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
                     ListCoinB = (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
-                    ListAccountTo = [];
-                    //ListFeeCoin = (await _transactionService.GetCoinSymbolsFromAssets()).Match(Succ: list => list, Fail: err => []);
                     break;
                 case 5: // Sell
                     Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
                     TransactionType = TransactionKind.Sell;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Sell_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
                     ListCoinB = (await _transactionService.GetStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
-                    ListAccountTo = [];
-                   // ListFeeCoin = ListCoinA;
                     break;
             }
 
@@ -486,14 +442,12 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
                 IsEarnings = PriceA == 0;
 
                 GetAvailableQty();
-
-
             }
         }
         DispatcherQueue.TryEnqueue(() =>
         {
             ASBoxFeeCoin.CloseSuggestions();
-            ASBoxCoinA.FocusSearchBox();
+            //ASBoxCoinA.FocusSearchBox();
         });
     }
 

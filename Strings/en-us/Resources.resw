@@ -393,10 +393,7 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>A Deposit is a transaction where 'new' crypto flows into your portfolio. The source could be any fiat bank account, but will not be registered. Only the receiving Account is registered.</value>
   </data>
   <data name="TransactionDialog_FeeCoinHeader.Text" xml:space="preserve">
-    <value>Coin</value>
-  </data>
-  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
-    <value>Fee</value>
+    <value>Transaction Fee</value>
   </data>
   <data name="TransactionDialog_FeeQty.PlaceholderText" xml:space="preserve">
     <value>Set fee</value>
@@ -871,9 +868,6 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
   </data>
   <data name="AboutDialog_Title" xml:space="preserve">
     <value>About</value>
-  </data>
-  <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
-    <value>This app is retrieving its data using the public API provided by CoinGecko, a Crypto market data aggregator.</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub2.Text" xml:space="preserve">
     <value>CoinGecko’s Public API has a rate limit of 5 to 15 calls per minute, depending on usage conditions worldwide. Most of the time it turns out to be around 5 requests per minute. When a 'Too Many Requests' occurs then a 30 seconds timeout is build in before re-trying the request.</value>
@@ -1643,5 +1637,41 @@ Start with these steps:
 5. Save the transaction to update your asset balances and average costs.
 
 Go to Help and What's New  for more documentation about the Crypto Portfolio Tracker.</value>
+  </data>
+  <data name="TransactionDialog_Notification.Title" xml:space="preserve">
+    <value>Quantity Alert</value>
+  </data>
+  <data name="TransactionDialog_Notification.Message" xml:space="preserve">
+    <value>Quantity was limited to the available maximum</value>
+  </data>
+  <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
+    <value>This app is retrieving its data using the public API provided by CoinGecko, a Crypto market data aggregator.</value>
+  </data>
+  <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Assets_Chart.Text" xml:space="preserve">
+    <value>Local Daily Chart</value>
+  </data>
+  <data name="Assets_Transactions.Text" xml:space="preserve">
+    <value>Transactions by Account</value>
+  </data>
+  <data name="AssetsChart_ZoomDesc.Text" xml:space="preserve">
+    <value>Use the mouse wheel to zoom in or out.</value>
+  </data>
+  <data name="AssetsChart_ZoomTitle.Text" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="AssetsChart_PanTitle.Text" xml:space="preserve">
+    <value>Pan</value>
+  </data>
+  <data name="AssetsChart_PanDesc.Text" xml:space="preserve">
+    <value>Hold the mouse button and drag to move around the chart.</value>
+  </data>
+  <data name="AssetsChart_HoverXY.Text" xml:space="preserve">
+    <value>Hover over the Y-axis to zoom vertically or the X-axis to zoom horizontally. Hover over the chart area to zoom both axes.</value>
+  </data>
+  <data name="Assets_TransactionsAll.Text" xml:space="preserve">
+    <value>All Transactions</value>
   </data>
 </root>

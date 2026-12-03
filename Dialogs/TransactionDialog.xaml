@@ -84,14 +84,13 @@
             </Grid.RowDefinitions>
 
             <muxc:InfoBar x:Name="NotificationInfoBar" Background="DarkGoldenrod"
+                l:Uids.Uid="TransactionDialog_Notification"
                 Grid.Row="1"
                 IsOpen="False"
                 Margin="16"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Severity="Warning"
-                Title="Quantity alert"
-                Message="Quantity was limited to the available maximum"
                 Canvas.ZIndex="10" />
             
             <Border Grid.Row="0" BorderThickness="1" CornerRadius="18" Padding="10" Margin="0,0,0,10">
@@ -188,7 +187,7 @@
                                     Style="{StaticResource MK_TextBoxStyle}"
                                     PointerPressed="QtyOrPrice_pressed"
                                     LostFocus="TBoxQtyA_LostFocus" KeyDown="RegExTextBox_KeyDown"
-                                    Width="160" />
+                                    Width="180" />
                                     <!--Header="{x:Bind converters:Functions.FormatMaxQtyA(MaxQtyA), Mode=OneWay}"-->
                             </StackPanel>
                             <StackPanel Grid.Column="1"  x:Name="FromCardPrice"  Orientation="Vertical" HorizontalAlignment="Right"  >
@@ -258,7 +257,7 @@
                         </StackPanel>
                         <Grid x:Name="ToCardQtyAndPrice" Margin="0,10,0,8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Vertical" HorizontalAlignment="Stretch">
@@ -271,7 +270,7 @@
                                     IsEntryValid="{x:Bind Validator.EntryCollection[6], Mode=TwoWay}"
                                     Style="{StaticResource MK_TextBoxStyle}"
                                     PointerPressed="QtyOrPrice_pressed" KeyDown="RegExTextBox_KeyDown"
-                                    Width="160" />
+                                    Width="180" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Right">
                                 <TextBlock  l:Uids.Uid="TransactionDialog_PriceBHeader" Style="{StaticResource SectionTitleStyle}" />
@@ -298,11 +297,9 @@
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="450" />
-                            <!--<ColumnDefinition Width="275" />-->
                             <ColumnDefinition Width="*" />
-                            <!--<ColumnDefinition Width="*" />-->
                         </Grid.ColumnDefinitions>
-                        <StackPanel x:Name="FeePanel" Grid.Column="0" Orientation="Horizontal" Spacing="40" HorizontalAlignment="Stretch" >
+                        <StackPanel x:Name="FeePanel" Grid.Column="0" Orientation="Horizontal" Spacing="20" HorizontalAlignment="Stretch" >
                             
                             <StackPanel Orientation="Vertical" HorizontalAlignment="Right" >
                                 <TextBlock  l:Uids.Uid="TransactionDialog_FeeCoinHeader" Style="{StaticResource SectionTitleStyle}" />
@@ -312,7 +309,7 @@
                                     MyText="{x:Bind FeeCoin, Mode=TwoWay}"
                                     IsEntryMatched="{x:Bind Validator.EntryCollection[9], Mode=TwoWay}"
                                     AnimateBorder="True"
-                                    Width="180" />
+                                    Width="200" />
                             </StackPanel>
 
                             <StackPanel Orientation="Vertical" >
@@ -325,7 +322,7 @@
                                     IsEntryValid="{x:Bind Validator.EntryCollection[8], Mode=TwoWay}"
                                     Style="{StaticResource MK_TextBoxStyle}" LostFocus="TBoxFeeQty_LostFocus"
                                     PointerPressed="QtyOrPrice_pressed" KeyDown="RegExTextBox_KeyDown"
-                                    Width="120" />
+                                    Width="130" />
                             </StackPanel>
 
                         </StackPanel>

@@ -224,7 +224,7 @@
                 />
         </StackPanel>
 
-        <Rectangle Grid.Row="1" Grid.ColumnSpan="7" Fill="#eebc3f" Height="2" Margin="15,0,8,0"/>
+        <Rectangle Grid.Row="1" Grid.ColumnSpan="7" Fill="#eebc3f" Height="1" Margin="15,0,8,0"/>
         <ListView x:Name="CoinLibraryListView" Grid.Row="2" Grid.ColumnSpan="7" x:FieldModifier="public" ItemsSource="{Binding CoinsList, Mode=OneWay}" BorderBrush="Transparent" BorderThickness="1"                           
                             IsItemClickEnabled="True" SelectionMode="None" toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}"
                             ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible" SelectedValue="{Binding SelectedCoinId, Mode=TwoWay}" SelectedValuePath="Id"

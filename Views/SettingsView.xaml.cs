@@ -1,6 +1,6 @@
 using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI.Xaml.Controls;
-using CommunityToolkit.WinUI.UI;
+using CommunityToolkit.WinUI;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 

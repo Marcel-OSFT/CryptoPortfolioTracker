@@ -1,22 +1,20 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.DependencyInjection;
-using Microsoft.UI.Xaml.Controls;
-using CryptoPortfolioTracker.ViewModels;
 using CryptoPortfolioTracker.Controls;
 using CryptoPortfolioTracker.Enums;
-using CommunityToolkit.Mvvm.ComponentModel;
+using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using System;
 
 namespace CryptoPortfolioTracker.Views;
 [ObservableObject]
-public partial class DashboardView : Page, IDisposable
+public partial class DashboardView : Page
 {
    private readonly DashboardViewModel _viewModel;
-    //public static DashboardView? Current;
-
-
+    
     private FullScreenMode toggleFsMode = FullScreenMode.None;
-
     private readonly List<ColumnDefinition> _defaultColumns =
     [
         new ColumnDefinition { Width = new GridLength(67, GridUnitType.Star) },
@@ -63,7 +61,6 @@ public partial class DashboardView : Page, IDisposable
 
     public DashboardView(DashboardViewModel dashboardVm)
     {
-        //Current = this;
         InitializeComponent();
         _viewModel = dashboardVm;
         DataContext = _viewModel;
@@ -78,30 +75,11 @@ public partial class DashboardView : Page, IDisposable
     }
     
     
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            if (_viewModel != null)
-            {
-                //_viewModel = null;
-            }
-        }
-    }
-
-
     private void ToggleFullScreenMode(object mode)
     {
         if (Enum.IsDefined(typeof(FullScreenMode), mode))
         {
             var requestedMode = (FullScreenMode)mode;
-            //ToggleFsMode = ToggleFsMode == requestedMode ? FullScreenMode.None : requestedMode;
 
             if (toggleFsMode != requestedMode)
             {
@@ -113,17 +91,24 @@ public partial class DashboardView : Page, IDisposable
                     case FullScreenMode.AllPies:
                         {
                             ApplyRowsToMainGridLeft(_extendedRowsAllPies);
-                            return;
+                            break;
                         }
                     case FullScreenMode.Graph:
                         {
                             ApplyRowsToMainGridLeft(_extendedRowsGraph);
-                            return;
+                            break;
                         }
                     case FullScreenMode.HeatMap:
                         {
                             ApplyRowsToMainGridLeft(_extendedRowsHeatMap);
-                            return;
+                            break;
+                        }
+                    default:
+                        {
+                            ApplyColumnsToMainGrid(_defaultColumns);
+                            ApplyRowsToMainGridLeft(_defaultRows);
+                            toggleFsMode = FullScreenMode.None;
+                            break;
                         }
                 }
             }
@@ -133,6 +118,7 @@ public partial class DashboardView : Page, IDisposable
                 ApplyRowsToMainGridLeft(_defaultRows);
                 toggleFsMode = FullScreenMode.None;
             }
+            _viewModel.ToggleFsMode = toggleFsMode;
         }
     }
 

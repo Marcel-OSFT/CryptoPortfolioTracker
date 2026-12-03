@@ -27,7 +27,7 @@ public interface INarrativeOrderViewModel
 }
 
 
-public sealed partial class NarrativesViewModel : BaseViewModel, INotifyPropertyChanged, IRecipient<UpdatePricesMessage>, INarrativeOrderViewModel
+public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>, INarrativeOrderViewModel
 {
     public static NarrativesViewModel Current { get; private set; }
     private readonly IAppState _appState;
@@ -35,15 +35,15 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     private readonly INarrativeService _narrativeService;
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
-    [ObservableProperty] public partial string ExplainerText { get; set; }
-    [ObservableProperty] public partial string ViewTitle { get; set; }
+    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
     public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
     private SortingOrder currentSortingOrder;
     private Func<AssetTotalsDisplay, object> currentSortFunc;
     private SortingOrder currentSortingOrderNarr;
     private Func<NarrativeDisplay, object> currentSortFuncNarr;
     [ObservableProperty] public partial string SortGroup { get; set; }
-    public NarrativeDisplay? selectedNarrative = null;
+    [ObservableProperty] public partial NarrativeDisplay SelectedNarrative { get; set; } = null;
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
     [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
     partial void OnIsPrivacyModeChanged(bool value)
@@ -53,6 +53,13 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         MaskRelatedUiRefresh();
     }
 
+    [ObservableProperty] public partial bool IsHidingZeroBalances { get; set; }
+
+    partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
+    {
+        _assetService.IsHidingZeroBalances = newValue;
+    }
+
     [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
     [ObservableProperty] public partial ObservableCollection<NarrativeDisplay> ListNarratives { get; set; } = new ObservableCollection<NarrativeDisplay>();
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
@@ -60,7 +67,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
 
     public event EventHandler? NarrativeOrderChanged;
-    protected void RaiseNarrativeOrderChanged()
+    private void RaiseNarrativeOrderChanged()
     {
         NarrativeOrderChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -79,14 +86,13 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
         };
 
         messenger.Register<UpdatePricesMessage>(this);
-        //CurrentPortfolio = _assetService.GetPortfolio();
         SortGroup = "Narratives";
         currentSortFunc = x => x.MarketValue;
         currentSortingOrder = SortingOrder.Descending;
         currentSortFuncNarr = x => x.TotalValue;
         currentSortingOrderNarr = SortingOrder.Descending;
-
-        _assetService.IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
+        _assetService.IsHidingZeroBalances = IsHidingZeroBalances;
         IsPrivacyMode =AppSettings.AreValuesMasked;
     }
 
@@ -111,8 +117,6 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     {
         ExplainerText = loc.GetLocalizedString("Narratives_Explainer");
         ViewTitle = loc.GetLocalizedString("Narratives_Title");
-        //CurrentPortfolio = _assetService.GetPortfolio();
-        //PortfolioName = CurrentPortfolio.Name;
 
         IsPrivacyMode =AppSettings.AreValuesMasked;
         await PopulateNarrativesList();
@@ -122,7 +126,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     {
         _narrativeService.ClearNarrativesList();
         ListNarratives.Clear();
-        selectedNarrative = null;
+        SelectedNarrative = null;
         IsExtendedView = false;
     }
 
@@ -224,7 +228,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
 
     private void SortAssetTotals(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
     {
-        if (ListAssetTotals is null || !ListAssetTotals.Any()) return;
+        if (ListAssetTotals is null || ListAssetTotals.Count == 0) return;
 
         currentSortFunc = sortFunc;
         currentSortingOrder = sortingOrder;
@@ -241,7 +245,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     }
     private void SortNarratives(SortingOrder sortingOrder, Func<NarrativeDisplay, object> sortFunc)
     {
-        if (ListNarratives is null || !ListNarratives.Any()) return;
+        if (ListNarratives is null || ListNarratives.Count == 0) return;
 
         currentSortFuncNarr = sortFunc;
         currentSortingOrderNarr = sortingOrder;
@@ -341,7 +345,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     }
     private static bool CanEditNarrative(NarrativeDisplay narrative)
     {
-        return !(narrative.Name == "- Not Assigned -" || narrative.Name.ToLower() == "stablecoin");
+        return !(narrative.Name == "- Not Assigned -" || narrative.Name.Equals("stablecoin", StringComparison.CurrentCultureIgnoreCase));
     }
 
 
@@ -402,29 +406,22 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     public async Task NarrativeItemClicked(NarrativeDisplay clickedNarrative)
     {
         //Clicked a new Narrative.... -> Resize Narrative ListView to small and Show Assets for this Narrative
-        if (selectedNarrative == null || selectedNarrative.Id != clickedNarrative.Id)
+        if (SelectedNarrative == null || SelectedNarrative.Id != clickedNarrative.Id)
         {
-            IsExtendedView = true;
-
             await ShowAssets(clickedNarrative);
-            selectedNarrative = clickedNarrative;
         }
         //clicked the already selected Narrative.... ->
-        else if (selectedNarrative != null && selectedNarrative.Id == clickedNarrative.Id)
+        else
         {
             // if Assets are not shown -> Decrease Narrative Listview to small and show assets for this Narrative
             if (!IsExtendedView)
             {
-                IsExtendedView = true;
                 await ShowAssets(clickedNarrative);
-                selectedNarrative = clickedNarrative;
             }
             else //if Assets are shown -> close Assets List and resize Narratives Listview to full-size
             {
                 IsExtendedView = false;
-                //_assetService.ClearAssetTotalsList();
                 ListAssetTotals.Clear();
-                selectedNarrative = null;
             }
         }
         
@@ -433,8 +430,8 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
     [RelayCommand]
     public async Task HideZeroBalances(bool param)
     {
-        _assetService.IsHidingZeroBalances = param;
-        await ShowAssets(selectedNarrative);
+        IsHidingZeroBalances = param;
+        await ShowAssets(SelectedNarrative);
 
     }
 
@@ -455,6 +452,8 @@ public sealed partial class NarrativesViewModel : BaseViewModel, INotifyProperty
             : list.OrderByDescending(currentSortFunc).ToList();
 
         ListAssetTotals = [with(sorted)];
+        SelectedNarrative = clickedNarrative;
+        IsExtendedView = true;
     }
 
     [RelayCommand]

@@ -20,8 +20,7 @@ public partial class AccountsListViewControl : UserControl
 {
     public readonly AccountsViewModel _viewModel;
     private IAccountOrderViewModel? accountsViewModel;
-    //private ScrollViewer gridViewScrollViewer;
-    private readonly List<ScrollViewer> gridViewScrollViewers = new();
+    private readonly List<ScrollViewer> gridViewScrollViewers = [];
     //***********************************************//
     //** All databound fields are in the viewModel**//
     //*********************************************//
@@ -54,8 +53,7 @@ public partial class AccountsListViewControl : UserControl
 
     private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        if (accountsViewModel is not null)
-            accountsViewModel.AccountOrderChanged -= OnAccountOrderChanged;
+        accountsViewModel?.AccountOrderChanged -= OnAccountOrderChanged;
 
         accountsViewModel = null;
         SubscribeToViewModel();
@@ -77,17 +75,13 @@ public partial class AccountsListViewControl : UserControl
     {
         try
         {
-            if (accountsViewModel is AccountsViewModel vm)
+            if (accountsViewModel is AccountsViewModel vm && listView != null && vm != null && vm.IsExtendedView)
             {
-                if ( listView != null && vm != null && vm.IsExtendedView)
+                if (vm.SelectedAccount != null && listView.SelectedItem != vm.SelectedAccount)
                 {
-                    if (vm.SelectedAccount != null && listView.SelectedItem != vm.SelectedAccount)
-                    {
-                        listView.SelectedItem = vm.SelectedAccount;
-                    }
-                    listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
+                    listView.SelectedItem = vm.SelectedAccount;
                 }
-
+                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
             }
         }
         catch (Exception)
@@ -144,7 +138,7 @@ public partial class AccountsListViewControl : UserControl
     }
 
 
-    private ScrollViewer? GetScrollViewerFromGridView(GridView gridView)
+    private static ScrollViewer? GetScrollViewerFromGridView(GridView gridView)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(gridView); i++)
         {
@@ -165,7 +159,7 @@ public partial class AccountsListViewControl : UserControl
         return null;
     }
 
-    private ScrollViewer? GetScrollViewerFromGridView(DependencyObject element)
+    private static ScrollViewer? GetScrollViewerFromGridView(DependencyObject element)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
         {
@@ -188,21 +182,10 @@ public partial class AccountsListViewControl : UserControl
 
     private async void IconGrid_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is AccountDisplay account)
+        if (e.ClickedItem is AccountDisplay account && accountsViewModel is AccountsViewModel vm)
         {
-            if (accountsViewModel is AccountsViewModel vm)
             await vm.AccountItemClicked(account);
         }
-
-        //if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement)
-        //{
-        //    var account = parentElement.Tag as AccountDisplay;
-        //    if (account != null)
-        //    {
-        //        await _viewModel.AccountItemClicked(account);
-        //    }
-        //}
-
 
     }
 

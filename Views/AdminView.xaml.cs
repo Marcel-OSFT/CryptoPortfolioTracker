@@ -33,11 +33,8 @@ namespace CryptoPortfolioTracker.Views
     {
         public AdminViewModel _viewModel { get; }
         
-        public static AdminView Current;
-
         public AdminView(AdminViewModel adminViewModel, IMessenger messenger)
         {
-            Current = this;
             InitializeComponent();
             _viewModel = adminViewModel;
             DataContext = _viewModel;

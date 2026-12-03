@@ -55,7 +55,7 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
 
-                <NavigationViewItemSeparator  Margin="0,5,0,5"/>
+                <NavigationViewItemSeparator  Margin="0,5,0,5"  x:Name="CatchFocus"  />
 
                 <NavigationViewItem x:Name="AssetsView" l:Uids.Uid="Navigation_Assets" Tag="AssetsView" Style="{StaticResource MainNavItemStyle}">
                     <NavigationViewItem.Icon>
@@ -137,7 +137,7 @@
 
         <!--StatusPanel at the bottom om the mainPage-->
         <Border Grid.Row="1" >
-            <Grid x:Name="StatusGrid">
+            <Grid x:Name="StatusGrid" IsTabStop="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -148,14 +148,14 @@
                     <Grid>
                         
                         <!--Left side-->
-                        <StackPanel Grid.Column="1"  Orientation="Horizontal"   HorizontalAlignment="Left"   Margin="16,2,16,2"   Spacing="10">
+                        <StackPanel Grid.Column="1"  Orientation="Horizontal"   HorizontalAlignment="Left"   Margin="2,2,16,2"   Spacing="5">
                             <TextBlock Text="{x:Bind MarketChartsUpdateStatusText, Mode=OneWay}"  FontSize="10"   Foreground="Orange"   Opacity="0.9"/>
                             <Ellipse Width="8"  Height="8"  VerticalAlignment="Center"  Fill="{x:Bind MarketChartsStatusBrush, Mode=OneWay}"/>
                             <TextBlock Text="{x:Bind MarketChartsText, Mode=OneWay}"  FontSize="11"  Opacity="0.8"/>
                             <TextBlock Text="{x:Bind MarketChartsUpdatedText, Mode=OneWay}"  FontSize="10"   Opacity="0.7"/>
                         </StackPanel>
                         <!--Right side-->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal"   HorizontalAlignment="Right"   Margin="16,2,16,2"   Spacing="10">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"   HorizontalAlignment="Right"   Margin="2,2,16,2"   Spacing="5">
                             <TextBlock Text="{x:Bind PriceUpdateStatusText, Mode=OneWay}"  FontSize="10"   Foreground="Orange"   Opacity="0.9"/>
                             <Ellipse Width="8"  Height="8"  VerticalAlignment="Center"  Fill="{x:Bind ExchangeRateStatusBrush, Mode=OneWay}"/>
                             <TextBlock Text="{x:Bind ExchangeRateText, Mode=OneWay}"  FontSize="11"  Opacity="0.8" 

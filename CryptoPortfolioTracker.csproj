@@ -2,44 +2,53 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows10.0.26100.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
 	<ImplicitUsings>enable</ImplicitUsings>
 	<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>CryptoPortfolioTracker</RootNamespace>
     <Platforms>x64</Platforms>
-    <RuntimeIdentifiers>win10-x64</RuntimeIdentifiers>
-    <PublishProfile>win10-$(Platform).pubxml</PublishProfile>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
-    <ApplicationIcon>Assets\AppIcons\CryptoPortfolioTracker.ico</ApplicationIcon>
+	  <SatelliteResourceLanguages>en-US;nl</SatelliteResourceLanguages>
+    <ApplicationIcon>Assets\AppIcons\CPT_multi.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateTestArtifacts>True</GenerateTestArtifacts>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+	<SelfContained>true</SelfContained>
     <Version>1.4.1.0</Version>
     <StartupObject></StartupObject>
     <Nullable>enable</Nullable>
 	<LangVersion>preview</LangVersion>
-	<WindowsSdkPackageVersion>10.0.26100.55</WindowsSdkPackageVersion>
+	<WindowsSdkPackageVersion>10.0.26100.56</WindowsSdkPackageVersion>
   </PropertyGroup>
-  <PropertyGroup Label="MultilingualAppToolkit">
+  
+	
+<!--<PropertyGroup Label="MultilingualAppToolkit">
     <MultilingualAppToolkitVersion>4.0</MultilingualAppToolkitVersion>
     <MultilingualFallbackLanguage>en-US</MultilingualFallbackLanguage>
     <TranslationReport Condition="'$(Configuration)' == 'Release'">true</TranslationReport>
     <SuppressPseudoWarning Condition="'$(Configuration)' == 'Debug'">true</SuppressPseudoWarning>
     <DefaultLanguage>en-US</DefaultLanguage>
-  </PropertyGroup>
+  </PropertyGroup>-->
+
+	<PropertyGroup>      
+		<WindowsPackageType>None</WindowsPackageType>
+	</PropertyGroup>
+	
   <ItemGroup>
-    <PackageReference Include="AK.Toolkit.WinUI3.ScrollBarExtensions" Version="1.0.5" />
+    <PackageReference Include="AK.Toolkit.WinUI3.ScrollBarExtensions" Version="1.1.0" />
     <PackageReference Include="CoinGeckoFluentApi.Client" Version="1.0.0-preview.1" />
     <PackageReference Include="ColorCode.WinUI" Version="2.0.15" />
     <PackageReference Include="CommunityToolkit.Common" Version="8.4.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.1.240916" />
-    <PackageReference Include="CommunityToolkit.WinUI.Behaviors" Version="8.1.240916" />
-    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.1.240916" />
-    <PackageReference Include="CommunityToolkit.WinUI.Converters" Version="8.1.240916" />
-    <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.1.240916" />
-	  <PackageReference Include="CommunityToolkit.WinUI.Helpers" Version="8.1.240916" />
-	  <PackageReference Include="CommunityToolkit.WinUI.Triggers" Version="8.1.240916" />
+    <PackageReference Include="CommunityToolkit.WinUI.Animations" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Behaviors" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Converters" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.2.251219" />
+	  <PackageReference Include="CommunityToolkit.WinUI.Helpers" Version="8.2.251219" />
+	  <PackageReference Include="CommunityToolkit.WinUI.Triggers" Version="8.2.251219" />
     <PackageReference Include="DotNet.ReproducibleBuilds" Version="2.0.5">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -47,47 +56,47 @@
     <PackageReference Include="EntityFramework" Version="6.5.2" />
     <PackageReference Include="Flurl" Version="4.0.0" />
     <PackageReference Include="Flurl.Http" Version="4.0.2" />
+    <PackageReference Include="Flurl.Http.Newtonsoft" Version="0.9.1" />
     <PackageReference Include="LanguageExt.Core" Version="4.4.9" />
-    <PackageReference Include="LiveChartsCore" Version="2.0.0-rc4.5" />
+    <PackageReference Include="LiveChartsCore" Version="2.2.0" />
     <PackageReference Include="LiveChartsCore.Behaviours" Version="2.0.0-rc4.5" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView" Version="2.0.0-rc4.5" />
-    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinUI" Version="2.0.0-rc4.5" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="7.0.20" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="7.0.20" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="7.0.20" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="7.0.20">
+    <PackageReference Include="LiveChartsCore.SkiaSharpView" Version="2.2.0" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinUI" Version="2.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.ApiDescription.Client" Version="8.0.33">
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Client" Version="9.0.23">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
-    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" />
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9169" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="Polly.Core" Version="8.9.0" />
-    <PackageReference Include="QuestPDF" Version="2026.9.1" />
+    <PackageReference Include="Polly.Core" Version="8.9.1" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.Expressions" Version="5.1.0-dev-00186" />
-    <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="Serilog.Sinks.MemorySink" Version="0.1.1-alpha" />
     <PackageReference Include="Serilog.Sinks.WinUi3" Version="0.2.1-alpha" />
     <PackageReference Include="Serilog.Sinks.WinUi3.LogViewModels" Version="0.2.1-alpha" />
-    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
-    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.14" />
-    <PackageReference Include="System.Private.Uri" Version="4.3.2" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.14" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="11.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
     <PackageReference Include="TaskScheduler" Version="2.12.2" />
     <PackageReference Include="WinUI3Localizer" Version="2.3.0" />
-    <PackageReference Include="WinUIEx" Version="2.6.0" />
+    <PackageReference Include="WinUIEx" Version="2.9.3" />
     <PackageReference Include="WinUIEx.TestTools" Version="1.0.0" />
     <PackageReference Include="WinUIEx.TestTools.MSTest" Version="1.0.0" />
     <Manifest Include="$(ApplicationManifest)" />
@@ -177,17 +186,14 @@
     <Folder Include="Reporting\Queries\" />
     <Folder Include="Resources\" />
   </ItemGroup>
-  <ItemGroup>
+  <!--<ItemGroup>
     <XliffResource Include="MultilingualResources\CryptoPortfolioTracker.nl.xlf" />
-  </ItemGroup>
+  </ItemGroup>-->
   <ItemGroup>
-    <Content Update="Assets\AppIcons\CryptoPortfolioTracker.ico">
+    <Content Update="Assets\AppIcons\CPT_multi.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Update="Assets\bitcoin1_HeaderImage.jpg">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\CryptoPortfolioTracker.ico">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Update="Assets\MarketChart_ExchangeRates.json">
@@ -232,6 +238,9 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Update="Controls\PortfolioHeaderControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Update="Controls\AssetChartControl.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <None Update="Fonts\Segoe Fluent Icons.ttf">
@@ -316,18 +325,13 @@
     <DebugType>full</DebugType>
     <Optimize>False</Optimize>
   </PropertyGroup>
-  <Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
+  <!--<Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
   <Target Name="MATPrerequisite" BeforeTargets="PrepareForBuild" Condition="!Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets')" Label="MultilingualAppToolkit">
     <Warning Text="$(MSBuildProjectFile) is Multilingual build enabled, but the Multilingual App Toolkit is unavailable during the build. If building with Visual Studio, please check to ensure that toolkit is properly installed." />
-  </Target>
+  </Target>-->
 
-	<PropertyGroup>
-		<!-- Keep only these satellite resource languages in build/publish output -->
-		<SatelliteResourceLanguages>en-US;nl-NL</SatelliteResourceLanguages>
-	</PropertyGroup>
-	
   <ItemGroup>
-    <PRIResource Update="Strings\en-us\Resources.resw">
+    <PRIResource Update="Strings\en-US\Resources.resw">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </PRIResource>
   </ItemGroup>
@@ -352,8 +356,14 @@
 	  <PRIResource Remove="Tests\**" />
 	</ItemGroup>
 	<ItemGroup>
+	  <Content Remove="ClassDiagram1.png" />
+	</ItemGroup>
+	<ItemGroup>
 	  <None Remove="Controls\PortfolioHeaderControl.xaml" />
 	  <None Remove="Dialogs\AuthenticationDialog.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Include="ClassDiagram1.png" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Compile Update="Migrations\20240618132839_AddTargetLevelsToCoinEntity.cs">
@@ -364,28 +374,28 @@
 	  </Compile>
 	</ItemGroup>
 
-	<Target Name="RemoveWorkloadAssets" AfterTargets="Build" BeforeTargets="CopyFilesToPublishDirectory">
+	<Target Name="RemoveWorkloadAssets" AfterTargets="Publish">
 		<ItemGroup>
-			<WorkloadFiles Include="$(OutDir)workloads.*.json" />
-			<WorkloadFiles Include="$(OutDir)workloads.json" />
-			<WorkloadFiles Include="$(OutDir)Microsoft.Windows.Workloads*.dll" />
+			<WorkloadFiles Include="$(PublishDir)workloads.*.json" />
+			<WorkloadFiles Include="$(PublishDir)workloads.json" />
+			<WorkloadFiles Include="$(PublishDir)Microsoft.Windows.Workloads*.dll" />
 		</ItemGroup>
 		<Delete Files="@(WorkloadFiles)" />
 	</Target>
 	
 
-	<Target Name="RemoveFoldersWithMuiFiles" AfterTargets="Build">
+	<Target Name="RemoveFoldersWithMuiFiles" AfterTargets="Publish">
 		<ItemGroup>
-			<RemovingFiles Include="$(OutDir)*\*.mui" Exclude="$(OutDir)en-US\*.mui;$(OutDir)nl-NL\*.mui" />
+			<RemovingFiles Include="$(PublishDir)*\*.mui" Exclude="$(PublishDir)en-US\*.mui;$(PublishDir)nl-NL\*.mui" />
 			<RemovingFolders Include="@(RemovingFiles->'%(RootDir)%(Directory)')" />
 		</ItemGroup>
 		<RemoveDir Directories="@(RemovingFolders)" />
-		<Message Text="Removed unnecessary language folders from Build" Importance="high" />
+		<Message Text="Removed unnecessary language folders from Publish" Importance="high" />
 	</Target>
 
-	<Target Name="RemoveNonWindowsRuntimes" AfterTargets="Build">
-		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;if (Test-Path '$(OutDir)runtimes') { Get-ChildItem -Path '$(OutDir)runtimes' -Directory | Where-Object { $_.Name -notlike 'win*' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } }&quot;" />
-		<Message Text="Removed Non-Windows runtimes from Build" Importance="high" />
+	<Target Name="RemoveNonWindowsRuntimes" AfterTargets="Publish">
+		<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;if (Test-Path '$(PublishDir)runtimes') { Get-ChildItem -Path '$(PublishDir)runtimes' -Directory | Where-Object { $_.Name -notlike 'win*' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } }&quot;" />
+		<Message Text="Removed Non-Windows runtimes from Publish" Importance="high" />
 	</Target>
 
 	

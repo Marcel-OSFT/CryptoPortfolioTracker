@@ -2,7 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using CommunityToolkit.WinUI.UI;
+using CommunityToolkit.WinUI;
 using CryptoPortfolioTracker.Services;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.UI;

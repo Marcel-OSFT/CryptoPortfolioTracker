@@ -16,15 +16,20 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using Windows.UI.Shell;
 using WinUI3Localizer;
+using LiveChartsCore.Measure;
 
 
 namespace CryptoPortfolioTracker.Converters;
 
-public class Functions
+internal static class Functions
 {
     private static readonly Settings? _settings = App.Container.GetService<Settings>();
     private static readonly IExchangeRateService? _exchangeRateService = App.Container.GetService<IExchangeRateService>();
 
+    public static LegendPosition ToggleFsModeToLegendPosition(FullScreenMode mode)
+    {
+        return mode == FullScreenMode.Graph ? LegendPosition.Right : LegendPosition.Hidden;
+    }
     public static Visibility TrueToVisible(bool value)
     {
         return value ? Visibility.Visible : Visibility.Collapsed;
@@ -37,7 +42,7 @@ public class Functions
     {
         if (value is bool _val)
         {
-            return  _val == true ? Visibility.Visible : Visibility.Collapsed;
+            return _val ? Visibility.Visible : Visibility.Collapsed;
         }
         return Visibility.Visible;
     }
@@ -63,7 +68,7 @@ public class Functions
     }
     public static ScrollMode TrueToScrollModeDisabled(bool value)
     {
-        return (bool)value ? Microsoft.UI.Xaml.Controls.ScrollMode.Disabled : Microsoft.UI.Xaml.Controls.ScrollMode.Enabled;
+        return value ? Microsoft.UI.Xaml.Controls.ScrollMode.Disabled : Microsoft.UI.Xaml.Controls.ScrollMode.Enabled;
     }
     public static Uri FormatUri(string value)
     {
@@ -72,7 +77,7 @@ public class Functions
         {
             if (value != string.Empty)
             {
-                var uriWithoutQuery = ((string)value).Split('?')[0];
+                var uriWithoutQuery = value.Split('?')[0];
                 var fileName = Path.GetFileName(uriWithoutQuery);
                 string iconPath;
 
@@ -92,7 +97,7 @@ public class Functions
                 }
                 else
                 {
-                    result = (string)value;
+                    result = value;
                 }
             }
             else
@@ -114,7 +119,7 @@ public class Functions
             return value.ToString();
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -146,7 +151,7 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -180,7 +185,7 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -193,13 +198,6 @@ public class Functions
         var symbol = _settings.Currency == "eur" ? "€" : "$";
         var rate = symbol == "€" ? _exchangeRateService.EurUsdRate : 1.0;
 
-        //if (value is double number && format == "{0:0.########}")
-        //{
-        //    long integerPartLength = Math.Abs((long)number).ToString().Length;
-        //    int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
-        //    decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
-        //    format = "{0:F" + decimalPlaces.ToString() + "}";
-        //}
         return string.Format(ci, symbol + " " + format, value / rate);
     }
 
@@ -288,7 +286,7 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -322,7 +320,7 @@ public class Functions
             NumberFormat = _settings.NumberFormat
         };
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -341,7 +339,7 @@ public class Functions
             NumberFormat = _settings.NumberFormat
         };
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "∞";
         }
@@ -351,7 +349,6 @@ public class Functions
     public static SolidColorBrush DoubleToColour(double value, string parameter = "")
     {
         var netInvestColor = new SolidColorBrush(Colors.Goldenrod);
-       // var baseColor = Settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark ?
         var baseColor = _settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark ?
             new SolidColorBrush(Colors.White)
             : new SolidColorBrush(Colors.Black);
@@ -360,15 +357,14 @@ public class Functions
         
         if (parameter == "NetInvestment")
         {
-            return (double)value <= 0 ? netInvestColor : baseColor;
+            return value <= 0 ? netInvestColor : baseColor;
         }
 
-        //if (Settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark)
         if (_settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark)
         {
             greenColor = new SolidColorBrush(Colors.LimeGreen);
         }
-        return (double)value < 0 ? new SolidColorBrush(Colors.Red) : greenColor;
+        return value < 0 ? new SolidColorBrush(Colors.Red) : greenColor;
     }
     public static Int32 FontSizeToImageSize(double value)
     {
@@ -395,14 +391,21 @@ public class Functions
     }
     public static ImageSource TransactionDirectionToBitmapImage(MutationDirection value)
     {
-        var imagePath = (MutationDirection)value == MutationDirection.In ?
+        var imagePath = value == MutationDirection.In ?
             AppConstants.AppPath + "\\Assets\\Wallet_Plus.png" :
             AppConstants.AppPath + "\\Assets\\Wallet_Minus.png";
         return new BitmapImage(new Uri(imagePath));
     }
+
+    public static Visibility HideTransferDirectionIfNeeded(TransactionKind transactionType, bool isHidingTransferDirection)
+    {
+        return isHidingTransferDirection && transactionType == TransactionKind.Transfer ? Visibility.Collapsed : Visibility.Visible;
+    }
+    
+
     public static string TransactionKindToString(TransactionKind value)
     {
-        return ((TransactionKind)value).AsDisplayString();
+        return value.AsDisplayString();
 
     }
     public static string DateTimeToString(DateTime value)
@@ -534,7 +537,7 @@ public class Functions
     {
         double avgCost = 0;
 
-        if (value is List<AssetDisplay> assets && assets.Any())
+        if (value is List<AssetDisplay> assets && assets.Count != 0)
         {
             double totalQty = 0;
             double totalCost = 0;
@@ -575,7 +578,7 @@ public class Functions
         //*** TotalValue is taken into account to avoid rare layoutCycle error in case of Coin is an Asset (has mutations) but TotalValue of Narrative is 0.
         ICollection<CoinDisplay> assetCoins = [];
 
-        if (value is null || !value.Any()) return assetCoins; 
+        if (value is null || value.Count == 0) return assetCoins; 
         
         foreach (var coin in value)
         {
@@ -590,58 +593,55 @@ public class Functions
     public static SolidColorBrush PriceLevelToColor(ICollection<PriceLevelDisplay> value1, int index)
     {
         bool isDarkTheme = _settings.AppTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
-        var baseColor = isDarkTheme ? new SolidColorBrush(Colors.White) : new SolidColorBrush(Colors.Black);
+        var baseColor = new SolidColorBrush(isDarkTheme ? Colors.White : Colors.Black);
         var grayedOutColor = new SolidColorBrush(Colors.Gray);
-        
-        if (!(value1 is List<PriceLevelDisplay> priceLevels && index <= priceLevels.Count - 1)) { return grayedOutColor; }
-        
-        SolidColorBrush withinRangeColor = isDarkTheme ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.DarkGreen);
-        SolidColorBrush closeToColor = isDarkTheme ? new SolidColorBrush(Colors.LimeGreen) : new SolidColorBrush(Colors.Green);
 
-        var levelValue = priceLevels[index].Value;
-        var dist = priceLevels[index].DistanceToValuePerc;
-
-        if (levelValue <= 0)
+        if (value1 is not List<PriceLevelDisplay> priceLevels || index < 0 || index >= priceLevels.Count)
         {
             return grayedOutColor;
         }
 
-        var WithinRangePerc = _settings.WithinRangePerc;
-        var CloseToLevelPerc = _settings.CloseToPerc;
-
-        if (index < 3 && dist is double val)
+        var priceLevel = priceLevels[index];
+        var distance = priceLevel.DistanceToValuePerc;
+        if (priceLevel.Value <= 0 || index > 3)
         {
-            if (double.IsInfinity(val))
-            {
-                return grayedOutColor;
-            }
-            if (Math.Abs(val) <= CloseToLevelPerc)
-            {
-                return closeToColor;
-            }
-            if (Math.Abs(val) <= WithinRangePerc)
-            {
-                return withinRangeColor;
-            }
+            return priceLevel.Value <= 0 ? grayedOutColor : baseColor;
         }
-        else if (index == 3 && dist is double val2)
+
+        if (double.IsInfinity(distance))
         {
-            if (double.IsInfinity(val2))
-            {
-                return grayedOutColor;
-            }
-            if (Math.Abs(val2) <= CloseToLevelPerc)
-            {
-                return closeToColor;
-            }
-            if (Math.Abs(val2) <= WithinRangePerc)
-            {
-                return withinRangeColor;
-            }
+            return grayedOutColor;
+        }
+
+        var closeToColor = new SolidColorBrush(isDarkTheme ? Colors.LimeGreen : Colors.Green);
+        var withinRangeColor = new SolidColorBrush(isDarkTheme ? Colors.Green : Colors.DarkGreen);
+
+        return GetPriceLevelDistanceColor(
+            distance,
+            _settings.CloseToPerc,
+            _settings.WithinRangePerc,
+            closeToColor,
+            withinRangeColor,
+            baseColor);
+    }
+
+    private static SolidColorBrush GetPriceLevelDistanceColor( double distance, double closeToLevelPerc, double withinRangePerc, SolidColorBrush closeToColor, SolidColorBrush withinRangeColor, SolidColorBrush baseColor)
+    {
+        double absoluteDistance = Math.Abs(distance);
+
+        if (absoluteDistance <= closeToLevelPerc)
+        {
+            return closeToColor;
+        }
+
+        if (absoluteDistance <= withinRangePerc)
+        {
+            return withinRangeColor;
         }
 
         return baseColor;
     }
+
     public static string? PriceLevelToNote(ICollection<PriceLevelDisplay> priceLevels, PriceLevelType type)
     {
         var priceLevel = priceLevels.FirstOrDefault(x => x.Type == type);
@@ -652,7 +652,7 @@ public class Functions
     public static string FormatDistanceToLevelToString(ICollection<PriceLevelDisplay> value1, int index, string format)
     {
         if (index > value1.Count - 1) return "-";
-        var value = (value1.ElementAt(index) as PriceLevelDisplay).DistanceToValuePerc;
+        var value = (value1.ElementAt(index)).DistanceToValuePerc;
         
         if (format == null || format == string.Empty)
         {
@@ -671,7 +671,7 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -681,7 +681,7 @@ public class Functions
     {
         if (index > value1.Count - 1) return "-";
 
-        var value = (value1.ElementAt(index) as PriceLevelDisplay).Value;
+        var value = (value1.ElementAt(index)).Value;
 
 
         if (format == null || format == string.Empty)
@@ -701,19 +701,11 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
-
-        //if (value is double number && format == "$ {0:0.########}" && number > 0)
-        //{
-        //    long integerPartLength = Math.Abs((long)number).ToString().Length;
-        //    int decimalPlaces = Math.Max(0, 9 - (int)integerPartLength);
-        //    decimalPlaces = decimalPlaces == 1 ? 2 : decimalPlaces;
-        //    format = "$ {0:F" + decimalPlaces.ToString() + "}";
-        //    // '$ {0:F5}'
-        //}
+        
         return string.Format(ci, format, value);
     }
 
@@ -721,7 +713,7 @@ public class Functions
     {
         if (index > value1.Count - 1) return "-";
 
-        var value = (value1.ElementAt(index) as PriceLevelDisplay).Value;
+        var value = (value1.ElementAt(index)).Value;
 
         string format = Math.Abs(value) switch
         {
@@ -754,7 +746,7 @@ public class Functions
             return "********";
         }
 
-        if (double.IsInfinity((double)value))
+        if (double.IsInfinity(value))
         {
             return "-";
         }
@@ -772,16 +764,16 @@ public class Functions
             redColor = new SolidColorBrush(Color.FromArgb(100, SKColors.DarkRed.Red, SKColors.DarkRed.Green, SKColors.DarkRed.Blue));
         }
 
-        return (double)value < 0 ? redColor : greenColor;
+        return value < 0 ? redColor : greenColor;
     }
 
     public static double TrueToOpacityOne(bool value)
     {
-        return (bool)value ? 1.0 : 0.2;
+        return value ? 1.0 : 0.2;
     }
     public static double TrueToOpacity(bool value, double opacity)
     {
-        return (bool)value ? opacity : 1.0;
+        return value ? opacity : 1.0;
     }
 
     public static SolidColorBrush MissingForeground(bool value)
@@ -813,7 +805,7 @@ public class Functions
     public static string FormatMaxQty(double value, string qtyType)
     {
         var loc = Localizer.Get();
-        var _double = (double)value;
+        var _double = value;
 
         var header = qtyType == "QtyA" ? loc.GetLocalizedString("TransactionDialog_QtyHeader") : loc.GetLocalizedString("TransactionDialog_FeeQtyHeader");
 
@@ -844,14 +836,12 @@ public class Functions
         return _double >= 0 ? header + finalString : header;
     }
 
-    public static GridLength BoolToRowDef(bool value, string trueRowDef, string falseRowDef, XamlRoot root)
+    public static GridLength BoolToRowDef(bool value, string trueRowDef, string falseRowDef)
     {
         if (string.IsNullOrWhiteSpace(trueRowDef) || string.IsNullOrWhiteSpace(falseRowDef))
         {
             return GridLength.Auto;
         }
-
-        double scale = root?.RasterizationScale ?? 1.0;
 
         double width = 0;
 
@@ -867,17 +857,17 @@ public class Functions
             {
                 case "Small":
                     {
-                        width = scale * (Convert.ToInt16(trueRowDef) - 4);
+                        width = Convert.ToInt16(trueRowDef) - 4;
                         break;
                     }
                 case "Normal":
                     {
-                        width = scale * Convert.ToInt16(trueRowDef);
+                        width = Convert.ToInt16(trueRowDef);
                         break;
                     }
                 case "Large":
                     {
-                        width = scale * (Convert.ToInt16(trueRowDef) + 8);
+                        width = Convert.ToInt16(trueRowDef) + 8;
                         break;
                     }
             }
@@ -893,84 +883,8 @@ public class Functions
             return new GridLength(Convert.ToDouble(falseRowDef));
         }
     }
-    public static GridLength FullScreenToGridDef(FullScreenMode value, string parameter, string elements)
-    {
-        if (string.IsNullOrWhiteSpace(parameter))
-        {
-            return GridLength.Auto;
-        }
-        
-        GridLength gridDef = parameter.EndsWith('*')
-       ? new GridLength(Convert.ToDouble(parameter[..^1]), GridUnitType.Star)
-       : new GridLength(Convert.ToDouble(parameter));
-
-        switch (value)
-        {
-            case FullScreenMode.None:
-                {
-                    return gridDef;
-                }
-            case FullScreenMode.HeatMap:
-                {
-                    if (elements == "HeatMap+PiePortfolio" || elements == "HeatMap+Graph")
-                    {
-                        return new GridLength(1, GridUnitType.Star);
-                    }
-                    else
-                    {
-                        return new GridLength(0);
-                    }
-                }
-            case FullScreenMode.Graph:
-                {
-                    if (elements == "Graph+PieAccounts" || elements == "HeatMap+Graph")
-                    {
-                        return new GridLength(1, GridUnitType.Star);
-                    }
-                    else
-                    {
-                        return new GridLength(0);
-                    }
-                }
-            case FullScreenMode.PiePortfolio:
-                {
-                    if (elements == "HeatMap+PiePortfolio" || elements == "PiePortfolio+PieAccounts")
-                    {
-                        return new GridLength(1, GridUnitType.Star);
-                    }
-                    else
-                    {
-                        return new GridLength(0);
-                    }
-                }
-            case FullScreenMode.PieAccounts:
-                {
-                    if (elements == "Graph+PieAccounts" || elements == "PiePortfolio+PieAccounts")
-                    {
-                        return new GridLength(1, GridUnitType.Star);
-                    }
-                    else
-                    {
-                        return new GridLength(0);
-                    }
-                }
-            case FullScreenMode.PieNarratives:
-                {
-                    if (elements == "PieNarratives")
-                    {
-                        return new GridLength(1, GridUnitType.Star);
-                    }
-                    else
-                    {
-                        return new GridLength(0);
-                    }
-                }
-            default:
-                {
-                    return gridDef;
-                }
-        }
-    }
+    
+   
 }
 
 

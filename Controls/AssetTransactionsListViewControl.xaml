@@ -14,6 +14,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
     xmlns:l="using:WinUI3Localizer"
     xmlns:toolkit="using:AK.Toolkit.WinUI3"
+    x:Name="Root"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -38,13 +39,13 @@
             <ColumnDefinition Width="0.5*"/>
             <ColumnDefinition Width="100"/>
         </Grid.ColumnDefinitions>
-        <TextBlock l:Uids.Uid="TransactionsLV_Type" Grid.Row="0" Name="txtType" Grid.Column="0" FontWeight="Light" FontSize="16" Margin="20,-18,0,0" HorizontalAlignment="Right"/>
-        <TextBlock l:Uids.Uid="TransactionsLV_From" Grid.Row="0" Name="txtFrom" Grid.Column="1" FontWeight="Light" FontSize="16" Margin="0,-18,0,0" HorizontalAlignment="Center"/>
-        <TextBlock l:Uids.Uid="TransactionsLV_To" Grid.Row="0" Name="txtTo" Grid.Column="2" FontWeight="Light" FontSize="16" Margin="0,-18,0,0" HorizontalAlignment="Center" />
+        <TextBlock l:Uids.Uid="TransactionsLV_Type" Grid.Row="0" Name="txtType" Grid.Column="0" FontWeight="Light" FontSize="12" Margin="20,-18,0,0" HorizontalAlignment="Right"/>
+        <TextBlock l:Uids.Uid="TransactionsLV_From" Grid.Row="0" Name="txtFrom" Grid.Column="1" FontWeight="Light" FontSize="12" Margin="0,-18,0,0" HorizontalAlignment="Center"/>
+        <TextBlock l:Uids.Uid="TransactionsLV_To" Grid.Row="0" Name="txtTo" Grid.Column="2" FontWeight="Light" FontSize="12" Margin="0,-18,0,0" HorizontalAlignment="Center" />
         <!--Rectangle Fill="#eebc3f" Grid.Row="0"  Height="1" Margin="5,0,8,0"/-->
 
 
-        <ListView x:Name="AssetTransactionListView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:FieldModifier="public" ItemsSource="{Binding ListAssetTransactions}" BorderBrush="Transparent" BorderThickness="1"                             
+        <ListView x:Name="AssetTransactionListView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:FieldModifier="public"  BorderBrush="Transparent" BorderThickness="1"                             
                         IsItemClickEnabled="True" SelectionMode="None"
                         ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"
                         CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10" toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" >
@@ -68,7 +69,7 @@
                                     </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
-                            <SwipeControl x:Name="AssetsListHoverSwipeContainer" BorderBrush="Goldenrod" BorderThickness="1"  CornerRadius="8" Margin="0,0,15,2" >
+                            <SwipeControl x:Name="AssetsListHoverSwipeContainer" BorderBrush="#80EEBC3F" BorderThickness="1"  CornerRadius="8" Margin="0,0,15,2" >
                                 <Grid>
                                     <Grid Name="theGrid"  VerticalAlignment="Center" Margin="2,0,0,0" HorizontalAlignment="Stretch" >
                                         <Grid.RowDefinitions>
@@ -89,7 +90,11 @@
                                         <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed" />
                                         <Border Grid.Row="0" Grid.Column="0"  Margin="10,0,0,0"  VerticalAlignment="Center">
                                             <RelativePanel>
-                                                <Image Name="ImageDirection" Source="{x:Bind converters:Functions.TransactionDirectionToBitmapImage(Details.TransactionDirection), Mode=OneWay}" Width="28" Height="28"  Margin="0,0,0,0" />
+                                                <Image Name="ImageDirection" 
+                                                       Source="{x:Bind converters:Functions.TransactionDirectionToBitmapImage(Details.TransactionDirection), Mode=OneWay}" 
+                                                       Loaded="ImageDirection_Loaded" 
+                                                       Width="28" Height="28"  
+                                                       Margin="0,0,0,0" />
                                             </RelativePanel>
                                             </Border>
                                         <Border Grid.Row="0" Grid.Column="1"  Margin="5,0,0,0"  VerticalAlignment="Center" >
