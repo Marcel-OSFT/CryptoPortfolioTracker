@@ -14,6 +14,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
     xmlns:l="using:WinUI3Localizer"
     xmlns:toolkit="using:AK.Toolkit.WinUI3"
+    x:Name="Root"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -44,7 +45,7 @@
         <!--Rectangle Fill="#eebc3f" Grid.Row="0"  Height="1" Margin="5,0,8,0"/-->
 
 
-        <ListView x:Name="AssetTransactionListView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:FieldModifier="public" ItemsSource="{Binding ListAssetTransactions}" BorderBrush="Transparent" BorderThickness="1"                             
+        <ListView x:Name="AssetTransactionListView" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" x:FieldModifier="public"  BorderBrush="Transparent" BorderThickness="1"                             
                         IsItemClickEnabled="True" SelectionMode="None"
                         ItemContainerStyle="{StaticResource HorizontalSwipe}" ScrollViewer.VerticalScrollBarVisibility="Visible"
                         CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10" toolkit:ScrollBarExtensions.KeepVerticalExpanded="{Binding IsScrollBarsExpanded}" >
@@ -89,7 +90,11 @@
                                         <TextBlock x:Name="proxy" helpers:AncestorSource.AncestorType="ListView" Visibility="Collapsed" />
                                         <Border Grid.Row="0" Grid.Column="0"  Margin="10,0,0,0"  VerticalAlignment="Center">
                                             <RelativePanel>
-                                                <Image Name="ImageDirection" Source="{x:Bind converters:Functions.TransactionDirectionToBitmapImage(Details.TransactionDirection), Mode=OneWay}" Width="28" Height="28"  Margin="0,0,0,0" />
+                                                <Image Name="ImageDirection" 
+                                                       Source="{x:Bind converters:Functions.TransactionDirectionToBitmapImage(Details.TransactionDirection), Mode=OneWay}" 
+                                                       Loaded="ImageDirection_Loaded" 
+                                                       Width="28" Height="28"  
+                                                       Margin="0,0,0,0" />
                                             </RelativePanel>
                                             </Border>
                                         <Border Grid.Row="0" Grid.Column="1"  Margin="5,0,0,0"  VerticalAlignment="Center" >

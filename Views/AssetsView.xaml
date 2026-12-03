@@ -131,9 +131,34 @@
                                     </Grid.RowDefinitions>
 
                                     <controls:AssetAccountsGridViewControl x:Name="MyAssetAccountsGridViewControl" x:FieldModifier="public" Grid.Row="0"/>                                    
-                                    <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public" Grid.Row="1"/>
+                                    <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public" Grid.Row="1"
+                                                                               ItemsSource="{Binding ListAssetTransactions, Mode=OneWay}"
+                                                                               IsHidingTransferDirection="false"/>
                                 </Grid>
                             </TabViewItem>
+
+                            <TabViewItem IsClosable="False">
+                                <TabViewItem.Header>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon FontFamily="Segoe MDL2 Assets"
+                                              Glyph="&#xEA37;"
+                                              FontSize="16"/>
+                                        <TextBlock l:Uids.Uid="Assets_TransactionsAll"/>
+                                    </StackPanel>
+                                </TabViewItem.Header>
+                                <Grid Margin="0,20,0,0">
+                                    
+
+                                    <controls:AssetTransactionsListViewControl x:Name="MyTransactionsListViewControl" x:FieldModifier="public"
+                                                                               ItemsSource="{Binding ListTransactions, Mode=OneWay}"
+                                                                               IsHidingTransferDirection="true"/>
+                                </Grid>
+                            </TabViewItem>
+
+
+
+
+
                         </TabView>
                     </Border>
                     <Button x:Name="AddTransactionButton" 

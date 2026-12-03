@@ -396,6 +396,13 @@ internal static class Functions
             AppConstants.AppPath + "\\Assets\\Wallet_Minus.png";
         return new BitmapImage(new Uri(imagePath));
     }
+
+    public static Visibility HideTransferDirectionIfNeeded(TransactionKind transactionType, bool isHidingTransferDirection)
+    {
+        return isHidingTransferDirection && transactionType == TransactionKind.Transfer ? Visibility.Collapsed : Visibility.Visible;
+    }
+    
+
     public static string TransactionKindToString(TransactionKind value)
     {
         return value.AsDisplayString();

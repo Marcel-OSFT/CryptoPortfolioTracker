@@ -11,6 +11,7 @@ using CryptoPortfolioTracker.Models;
 using CryptoPortfolioTracker.Services;
 using CryptoPortfolioTracker.Views;
 using LanguageExt;
+using LanguageExt.Common;
 using LiveChartsCore.Kernel;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -88,6 +89,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [ObservableProperty] public partial ObservableCollection<AssetAccount>? ListAssetAccounts { get; set; } = new ObservableCollection<AssetAccount>();
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial ObservableCollection<TransactionDisplay>? ListAssetTransactions { get; set; } = new ObservableCollection<TransactionDisplay>();
+    [ObservableProperty] public partial ObservableCollection<TransactionDisplay>? ListTransactions { get; set; } = new ObservableCollection<TransactionDisplay>();
     [ObservableProperty] public partial int? SelectedAccountId { get; set; }
     [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
     [ObservableProperty] public partial int SelectedAssetDetailTabIndex { get; set; }
@@ -335,14 +337,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         //new item clicked and selected ?
         if (SelectedAsset is null || SelectedAsset.Coin.Id != clickedAsset.Coin.Id)
         {
-            await ShowAccountsAndTransactions(clickedAsset);
+            await ShowDetailsTabView(clickedAsset);
         }
         //clicked already selected item
         else 
         {
             if (!IsAssetsExtendedView)
             {
-                await ShowAccountsAndTransactions(clickedAsset);
+                await ShowDetailsTabView(clickedAsset);
             }
             else
             {
@@ -352,25 +354,57 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     }
 
 
-    public async Task ShowAccountsAndTransactions(AssetTotalsDisplay? clickedAsset = null)
+    //public async Task ShowAccountsAndTransactions(AssetTotalsDisplay? clickedAsset = null)
+    //{
+    //    if (clickedAsset == null) return;
+
+    //    var result = await PopulateAccountsByAssetList(clickedAsset.Coin.Id);
+    //    if (result != null && result.Count != 0)
+    //    {
+    //        var firstAccount = result[0];
+    //        if (firstAccount is not null)
+    //        {
+    //            await PopulateTransactionsByAssetList(firstAccount.AssetId);
+    //        }
+    //    }
+    //    //get the chartData for the ChartsControl
+    //    ChartData = await _graphService.GetChartDataForAsset(clickedAsset.Coin.ApiId, _appState.Currency);
+
+    //    SelectedAsset = clickedAsset;
+    //    IsAssetsExtendedView = true;
+    //}
+
+    public async Task ShowDetailsTabView(AssetTotalsDisplay? clickedAsset = null)
     {
         if (clickedAsset == null) return;
-        
-        var result = await PopulateAccountsByAssetList(clickedAsset.Coin.Id);
-        if (result != null && result.Count != 0)
+
+        //*** Tab 0 = Chart, Tab 1 = Transactions by Account, Tab 3 = Transactions by Coin
+        ChartData = await _graphService.GetChartDataForAsset(clickedAsset.Coin.ApiId, _appState.Currency);
+
+        ListTransactions = [with((await _transactionService.GetTransactionsByCoin(clickedAsset.Coin.Id))
+            .Select(ModelMapper.MapToDisplay)
+            .ToList())];
+
+        ListAssetAccounts = [with((await _accountService.PopulateAccountsByAssetList(clickedAsset.Coin.Id)).ToList())];
+
+        SelectedAccountId = ListAssetAccounts.FirstOrDefault()?.AssetId;
+
+        if (ListAssetAccounts != null && ListAssetAccounts.Count > 0)
         {
-            var firstAccount = result[0];
+            var firstAccount = ListAssetAccounts[0];
             if (firstAccount is not null)
             {
-                await PopulateTransactionsByAssetList(firstAccount.AssetId);
+                ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(firstAccount.AssetId))
+                    .Select(ModelMapper.MapToDisplay)
+                    .ToList())];
             }
         }
         //get the chartData for the ChartsControl
-        ChartData =  await _graphService.GetChartDataForAsset(clickedAsset.Coin.ApiId, _appState.Currency);
 
         SelectedAsset = clickedAsset;
         IsAssetsExtendedView = true;
     }
+
 
 
     [RelayCommand]
@@ -379,7 +413,9 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         //new item clicked and selected?
         if (selectedAccount == null || selectedAccount.AssetId != clickedAccount.AssetId)
         {
-            await PopulateTransactionsByAssetList(clickedAccount.AssetId);
+            ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(clickedAccount.AssetId))
+                    .Select(ModelMapper.MapToDisplay)
+                    .ToList())];
         }
         selectedAccount = clickedAccount;
     }
@@ -591,14 +627,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         return ListAssetAccounts;
     }
 
-    public async Task PopulateTransactionsByAssetList(int accountId)
-    {
-        var list = (await _transactionService.PopulateTransactionsByAssetList(accountId))
-                .Select(ModelMapper.MapToDisplay)
-                .ToList();
+    //public async Task PopulateTransactionsByAssetList(int accountId)
+    //{
+    //    var list = (await _transactionService.PopulateTransactionsByAssetList(accountId))
+    //            .Select(ModelMapper.MapToDisplay)
+    //            .ToList();
 
-        ListAssetTransactions = [with(list)];
-    }
+    //    ListAssetTransactions = [with(list)];
+    //}
 
     private async Task RefreshAssetTotalsList(SortingOrder currentSortingOrder, Func<AssetTotalsDisplay, object> currentSortFunc)
     {
@@ -825,11 +861,11 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
 
         ListAssetAccounts?.Clear();
         ListAssetTransactions?.Clear();
-        
-        
+        ListTransactions?.Clear();
+        ChartData.Clear();
+
         IsAssetsExtendedView = false;
 
-        ChartData.Clear();
     }
 
 }

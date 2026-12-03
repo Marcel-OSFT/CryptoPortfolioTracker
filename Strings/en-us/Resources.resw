@@ -1671,4 +1671,7 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
   <data name="AssetsChart_HoverXY.Text" xml:space="preserve">
     <value>Hover over the Y-axis to zoom vertically or the X-axis to zoom horizontally. Hover over the chart area to zoom both axes.</value>
   </data>
+  <data name="Assets_TransactionsAll.Text" xml:space="preserve">
+    <value>All Transactions</value>
+  </data>
 </root>
