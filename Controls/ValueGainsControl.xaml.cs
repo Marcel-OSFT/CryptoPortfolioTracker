@@ -15,9 +15,7 @@ public partial class ValueGainsControl : UserControl, INotifyPropertyChanged
 {
     public readonly DashboardViewModel _viewModel;
 
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ValueGainsControl()
     {
@@ -26,25 +24,18 @@ public partial class ValueGainsControl : UserControl, INotifyPropertyChanged
         DataContext = _viewModel;
     }
 
-    private async void Control_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
-    {
-        //await _viewModel.ValueGainsControlLoading();
-    }
-    private async void Control_Loaded(object sender, RoutedEventArgs e)
-    {
-        await _viewModel.ValueGainsControlLoaded();
-    }
-    private void Graph_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        _viewModel.ChangeLabelSizeCapitalFlow(e);
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    
+    private async void Control_Loaded(object sender, RoutedEventArgs e)
+    {
+        await _viewModel.ValueGainsControlLoaded();
+    }
+
+    private void Graph_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        _viewModel.ChangeLabelSizeCapitalFlow(e);
+    }
 }

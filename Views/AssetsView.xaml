@@ -111,6 +111,8 @@
                                 <Grid>
                                     <controls:AssetChartControl x:Name="SelectedAssetChart" VerticalAlignment="Stretch" 
                                                                 DataPoints="{Binding ChartData, Mode=TwoWay}" 
+                                                                InComingTransactionsDataPoints="{Binding InComingTransactionsDataPoints, Mode=OneWay}"
+                                                                OutGoingTransactionsDataPoints="{Binding OutGoingTransactionsDataPoints, Mode=OneWay}"
                                                                 Currency="{Binding Currency, Mode=OneWay}" />
                                 </Grid>
                             </TabViewItem>

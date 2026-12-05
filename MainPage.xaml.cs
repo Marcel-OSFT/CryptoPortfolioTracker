@@ -140,7 +140,6 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     public async Task CheckUpdateNow()
     {
         Logger.Information("Checking for updates");
-        var loc = Localizer.Get();
         AppUpdater appUpdater = new();
         var result = await appUpdater.Check(AppConstants.VersionUrl, AppConstants.ProductVersion);
 
@@ -226,9 +225,8 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         }
     }
 
-    private async void DisplayHelpFile()
+    private async Task DisplayHelpFile()
     {
-        var loc = Localizer.Get();
         var fileName = "HelpFile_NL.pdf";
 
         if (string.Equals(_appSettings.AppCultureLanguage, "en-US", StringComparison.OrdinalIgnoreCase))
@@ -250,9 +248,8 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         }
     }
 
-    private async void DisplayWhatsNewFile()
+    private async Task DisplayWhatsNewFile()
     {
-        var loc = Localizer.Get();
         var fileName = Path.Combine("docs", "WhatsNew_NL.pdf");
 
         if (string.Equals(_appSettings.AppCultureLanguage, "en-US", StringComparison.OrdinalIgnoreCase))
@@ -278,7 +275,10 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     {
         if (e.PropertyName is nameof(IExchangeRateService.EurUsdRate) or nameof(IExchangeRateService.LastUpdated) or nameof(IExchangeRateService.LastUpdatedDisplay))
         {
-            UpdateExchangeRateAndMarketChartsStatus();
+            if (DispatcherQueue.HasThreadAccess)
+                UpdateExchangeRateAndMarketChartsStatus();
+            else
+                DispatcherQueue.TryEnqueue(UpdateExchangeRateAndMarketChartsStatus);
         }
     }
 
@@ -328,7 +328,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         _dialogService.XamlRoot = this.XamlRoot;
         _exchangeRateStatusTimer.Start();
 
-        navigationView.SelectedItem = navigationView.MenuItems.OfType<NavigationViewItem>().Where(x => x.Name == "AssetsView").First();
+        navigationView.SelectedItem = navigationView.MenuItems.OfType<NavigationViewItem>().First(x => x.Name == "AssetsView");
         DispatcherQueue.TryEnqueue(() => StatusGrid.Focus(FocusState.Programmatic));
         App.Splash?.Close();
         App.Splash = null;
@@ -458,14 +458,14 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
 
         if (_exchangeRateService.EurUsdRate <= 0)
         {
-            ExchangeRateText = loc.GetLocalizedString("MainPage_Status_ExchangeRateUnavailable"); // "Exchange rate: unavailable";
-            ExchangeRateUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";  // $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
+            ExchangeRateText = loc.GetLocalizedString("MainPage_Status_ExchangeRateUnavailable");
+            ExchangeRateUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";
             ExchangeRateStatusBrush = isFresh ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
             return;
         }
 
         ExchangeRateText = $"1 EUR = {_exchangeRateService.EurUsdRate:F4} USD";
-        ExchangeRateUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";  // $"Updated: {_exchangeRateService.LastUpdatedDisplay}";
+        ExchangeRateUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_exchangeRateService.LastUpdatedDisplay}";  
         ExchangeRateStatusBrush = isFresh ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
 
         //*** MarketChartsUpdateTask
@@ -505,7 +505,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
         }
 
         MarketChartsText = $"MarketCharts Update Task: {stateDisplay}";
-        MarketChartsUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_graphUpdateService.ScheduledTaskLastUpdatedDisplay}";  //$"Updated: {_graphUpdateService.ScheduledTaskLastUpdatedDisplay}";
+        MarketChartsUpdatedText = $"{loc.GetLocalizedString("MainPage_Status_Updated")}: {_graphUpdateService.ScheduledTaskLastUpdatedDisplay}";  
         MarketChartsStatusBrush = isAlive ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);
     }
 

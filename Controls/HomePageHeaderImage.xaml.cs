@@ -13,23 +13,47 @@ namespace CryptoPortfolioTracker.Controls;
 // ATTRIBUTION: @RykenApps
 public sealed partial class HomePageHeaderImage : UserControl
 {
+    private const string GradientSizeKey = "GradientSize";
+    private ExpressionAnimation? _bottomGradientStartPointAnimation;
     private Compositor _compositor;
     private CompositionLinearGradientBrush _imageGridBottomGradientBrush;
     private CompositionEffectBrush _imageGridEffectBrush;
     private ExpressionAnimation _imageGridSizeAnimation;
-    private ExpressionAnimation? _bottomGradientStartPointAnimation;
     private SpriteVisual _imageGridSpriteVisual;
     private CompositionSurfaceBrush _imageGridSurfaceBrush;
     private Visual _imageGridVisual;
     private CompositionVisualSurface _imageGridVisualSurface;
-    private const string GradientSizeKey = "GradientSize";
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     public HomePageHeaderImage()
     {
         InitializeComponent();
     }
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+
+    private void AnimateImage()
+    {
+        AnimationBuilder.Create()
+            .Opacity(1, 0, duration: TimeSpan.FromMilliseconds(3000), easingMode: EasingMode.EaseOut)
+            .Scale(1, 1.1f, duration: TimeSpan.FromMilliseconds(4000), easingMode: EasingMode.EaseOut)
+            .Start(HeroImage);
+
+        AnimationBuilder.Create()
+            .Opacity(0.5, 0, duration: TimeSpan.FromMilliseconds(3000), easingMode: EasingMode.EaseOut)
+            .Scale(1, 1.1f, duration: TimeSpan.FromMilliseconds(4000), easingMode: EasingMode.EaseOut)
+            .Start(HeroOverlayImage);
+    }
+
+    private ExpressionAnimation CreateExpressionAnimation(string target, string expression)
+    {
+        var ani = _compositor.CreateExpressionAnimation(expression);
+        ani.SetReferenceParameter("Visual", _imageGridVisual);
+        ani.Target = target;
+        return ani;
+    }
+
+    private void OnImageOpened(object sender, RoutedEventArgs e)
+    {
+        AnimateImage();
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -75,17 +99,6 @@ public sealed partial class HomePageHeaderImage : UserControl
         ElementCompositionPreview.SetElementChildVisual(ImageGridSurfaceRec, _imageGridSpriteVisual);
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        ElementCompositionPreview.SetElementChildVisual(ImageGridSurfaceRec, null);
-        _imageGridSpriteVisual?.Dispose();
-        _imageGridEffectBrush?.Dispose();
-        _imageGridSurfaceBrush?.Dispose();
-        _imageGridVisualSurface?.Dispose();
-        _imageGridSizeAnimation?.Dispose();
-        _bottomGradientStartPointAnimation?.Dispose();
-        _bottomGradientStartPointAnimation = null;
-    }
     private void OnLoading(FrameworkElement sender, object args)
     {
         if (HeroImage.Source == null)
@@ -97,63 +110,49 @@ public sealed partial class HomePageHeaderImage : UserControl
             AnimateImage();
         }
     }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        ElementCompositionPreview.SetElementChildVisual(ImageGridSurfaceRec, null);
+        _imageGridSpriteVisual?.Dispose();
+        _imageGridEffectBrush?.Dispose();
+        _imageGridSurfaceBrush?.Dispose();
+        _imageGridVisualSurface?.Dispose();
+        _imageGridSizeAnimation?.Dispose();
+        _bottomGradientStartPointAnimation?.Dispose();
+        _bottomGradientStartPointAnimation = null;
+    }
+
     private void SetBottomGradientStartPoint()
     {
         _bottomGradientStartPointAnimation?.Properties.InsertScalar(GradientSizeKey, 230);
-    }
-
-    private void OnImageOpened(object sender, RoutedEventArgs e)
-    {
-        AnimateImage();
-    }
-
-    private void AnimateImage()
-    {
-        AnimationBuilder.Create()
-            .Opacity(1, 0, duration: TimeSpan.FromMilliseconds(3000), easingMode: EasingMode.EaseOut)
-            .Scale(1, 1.1f, duration: TimeSpan.FromMilliseconds(4000), easingMode: EasingMode.EaseOut)
-            .Start(HeroImage);
-
-        AnimationBuilder.Create()
-            .Opacity(0.5, 0, duration: TimeSpan.FromMilliseconds(3000), easingMode: EasingMode.EaseOut)
-            .Scale(1, 1.1f, duration: TimeSpan.FromMilliseconds(4000), easingMode: EasingMode.EaseOut)
-            .Start(HeroOverlayImage);
-    }
-
-
-    private ExpressionAnimation CreateExpressionAnimation(string target, string expression)
-    {
-        var ani = _compositor.CreateExpressionAnimation(expression);
-        ani.SetReferenceParameter("Visual", _imageGridVisual);
-        ani.Target = target;
-        return ani;
     }
 }
 
 public static class CompositionGradientBrushExtensions
 {
-/// <summary>
-/// Create color stops by using easing function
-/// </summary>
-public static void CreateColorStopsWithEasingFunction(this CompositionGradientBrush compositionGradientBrush, EasingType easingType, EasingMode easingMode, float colorStopBegin, float colorStopEnd, float gap = 0.05f)
-{
-    var compositor = compositionGradientBrush.Compositor;
-    var easingFunc = easingType.ToEasingFunction(easingMode);
-    if (easingFunc != null)
+    /// <summary>
+    /// Create color stops by using easing function
+    /// </summary>
+    public static void CreateColorStopsWithEasingFunction(this CompositionGradientBrush compositionGradientBrush, EasingType easingType, EasingMode easingMode, float colorStopBegin, float colorStopEnd, float gap = 0.05f)
     {
-        for (var i = colorStopBegin; i < colorStopEnd; i += gap)
+        var compositor = compositionGradientBrush.Compositor;
+        var easingFunc = easingType.ToEasingFunction(easingMode);
+        if (easingFunc != null)
         {
-            var progress = (i - colorStopBegin) / (colorStopEnd - colorStopBegin);
+            for (var i = colorStopBegin; i < colorStopEnd; i += gap)
+            {
+                var progress = (i - colorStopBegin) / (colorStopEnd - colorStopBegin);
 
-            var colorStop = compositor.CreateColorGradientStop(i, Color.FromArgb((byte)(0xff * easingFunc.Ease(1 - progress)), 0, 0, 0));
-            compositionGradientBrush.ColorStops.Add(colorStop);
+                var colorStop = compositor.CreateColorGradientStop(i, Color.FromArgb((byte)(0xff * easingFunc.Ease(1 - progress)), 0, 0, 0));
+                compositionGradientBrush.ColorStops.Add(colorStop);
+            }
         }
-    }
-    else
-    {
-        compositionGradientBrush.ColorStops.Add(compositor.CreateColorGradientStop(colorStopBegin, Colors.Black));
-    }
+        else
+        {
+            compositionGradientBrush.ColorStops.Add(compositor.CreateColorGradientStop(colorStopBegin, Colors.Black));
+        }
 
-    compositionGradientBrush.ColorStops.Add(compositor.CreateColorGradientStop(colorStopEnd, Colors.Transparent));
-}
+        compositionGradientBrush.ColorStops.Add(compositor.CreateColorGradientStop(colorStopEnd, Colors.Transparent));
+    }
 }

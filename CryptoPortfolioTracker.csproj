@@ -243,6 +243,9 @@
     <Page Update="Controls\AssetChartControl.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Update="Dialogs\MarketChartMergeDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <None Update="Fonts\Segoe Fluent Icons.ttf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -361,6 +364,7 @@
 	<ItemGroup>
 	  <None Remove="Controls\PortfolioHeaderControl.xaml" />
 	  <None Remove="Dialogs\AuthenticationDialog.xaml" />
+	  <None Remove="Dialogs\MarketChartMergeDialog.xaml" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Include="ClassDiagram1.png" />

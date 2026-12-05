@@ -38,7 +38,6 @@ namespace CryptoPortfolioTracker.Services
         public ExchangeRateService(IMessenger messenger)
         {
             _messenger = messenger;
-            //LoadDailyExchangeRates(DateTime.MinValue).GetAwaiter().GetResult();
         }
 
         private double _eurUsdRate;
@@ -47,7 +46,7 @@ namespace CryptoPortfolioTracker.Services
             get => _eurUsdRate;
             private set
             {
-                if (_eurUsdRate != value)
+                if (Math.Abs(_eurUsdRate - value) > 1e-9)
                 {
                     _eurUsdRate = value;
                     PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EurUsdRate)));
@@ -76,65 +75,7 @@ namespace CryptoPortfolioTracker.Services
 
 
 
-        //public async Task<Result<double>> RefreshAsync()
-        //{
-        //    var tokenSource2 = new CancellationTokenSource();
-        //    var cancellationToken = tokenSource2.Token;
-
-        //    using var httpClient = new HttpClient();
-        //    httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; AcmeInc/1.0)");
-
-        //    var Retries = 0;
-
-        //    var strategy = new ResiliencePipelineBuilder().AddRetry(new()
-        //    {
-        //        ShouldHandle = new PredicateBuilder().Handle<Exception>(),
-        //        MaxRetryAttempts = 8,
-        //        Delay = System.TimeSpan.FromSeconds(15), // Wait between each try
-        //        OnRetry = args =>
-        //        {
-        //            var exception = args.Outcome.Exception!;
-        //            Retries++;
-        //            return default;
-        //        }
-        //    }).Build();
-
-        //    CoinGeckoExchangeRatesResponse exchangeRates = new();
-
-        //    var serializerSettings = new JsonSerializerSettings();
-
-        //    var coinsClient = new CoinGeckoClient(httpClient, AppConstants.CoinGeckoApiKey, AppConstants.ApiPath, serializerSettings);
-
-        //    while (!cancellationToken.IsCancellationRequested)
-        //    {
-        //        try
-        //        {
-        //            await strategy.ExecuteAsync(async token =>
-        //            {
-        //                exchangeRates = await coinsClient.ExchangeRates.GetAsync<CoinGeckoExchangeRatesResponse>(token);
-
-        //            }, cancellationToken);
-
-        //        }
-        //        catch (System.Exception ex)
-        //        {
-        //            return new Result<double>(ex);
-        //        }
-        //        finally
-        //        {
-        //            tokenSource2.Cancel();
-        //            tokenSource2.Dispose();
-        //        }
-        //    }
-
-        //    var usdRate = exchangeRates.Rates["usd"].Value;
-        //    var eurRate = exchangeRates.Rates["eur"].Value;
-
-        //    EurUsdRate = usdRate / eurRate;  // ~1.1204
-        //    LastUpdated = DateTimeOffset.UtcNow;
-
-        //    return new Result<double>(EurUsdRate);
-        //}
+        
 
         public async Task<Result<double>> RefreshAsync()
         {
@@ -223,7 +164,7 @@ namespace CryptoPortfolioTracker.Services
                 return;
             }
 
-            var json = File.ReadAllText(sourceFilePath);
+            var json = await File.ReadAllTextAsync(sourceFilePath);
             var rawDailyRates = JsonConvert.DeserializeObject<List<double[]>>(json);
             if (rawDailyRates == null)
             {

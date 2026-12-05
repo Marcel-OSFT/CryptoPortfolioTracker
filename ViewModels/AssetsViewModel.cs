@@ -90,6 +90,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
     [ObservableProperty] public partial ObservableCollection<TransactionDisplay>? ListAssetTransactions { get; set; } = new ObservableCollection<TransactionDisplay>();
     [ObservableProperty] public partial ObservableCollection<TransactionDisplay>? ListTransactions { get; set; } = new ObservableCollection<TransactionDisplay>();
+
+    [ObservableProperty] public partial List<TransactionDateTimePoint> InComingTransactionsDataPoints { get; set; } = new List<TransactionDateTimePoint>();
+    [ObservableProperty] public partial List<TransactionDateTimePoint> OutGoingTransactionsDataPoints { get; set; } = new List<TransactionDateTimePoint>();
+
     [ObservableProperty] public partial int? SelectedAccountId { get; set; }
     [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
     [ObservableProperty] public partial int SelectedAssetDetailTabIndex { get; set; }
@@ -191,6 +195,12 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     {
         await PopulateAssetTotalsList();
         await GetPortfolioTotals();
+
+
+        //Todo: remove this
+        //_ = await _dialogService.ShowAsync<MarketChartMergeDialog, bool>();
+
+
     }
     private async Task RefreshDataAsync()
     {
@@ -377,15 +387,16 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
     public async Task ShowDetailsTabView(AssetTotalsDisplay? clickedAsset = null)
     {
         if (clickedAsset == null) return;
+        SelectedAsset = clickedAsset;
 
         //*** Tab 0 = Chart, Tab 1 = Transactions by Account, Tab 3 = Transactions by Coin
-        ChartData = await _graphService.GetChartDataForAsset(clickedAsset.Coin.ApiId, _appState.Currency);
+        ChartData = await _graphService.GetChartDataForAsset(SelectedAsset.Coin.ApiId, _appState.Currency);
 
-        ListTransactions = [with((await _transactionService.GetTransactionsByCoin(clickedAsset.Coin.Id))
+        ListTransactions = [with((await _transactionService.GetTransactionsByCoin(SelectedAsset.Coin.Id))
             .Select(ModelMapper.MapToDisplay)
             .ToList())];
 
-        ListAssetAccounts = [with((await _accountService.PopulateAccountsByAssetList(clickedAsset.Coin.Id)).ToList())];
+        ListAssetAccounts = [with((await _accountService.PopulateAccountsByAssetList(SelectedAsset.Coin.Id)).ToList())];
 
         SelectedAccountId = ListAssetAccounts.FirstOrDefault()?.AssetId;
 
@@ -399,11 +410,63 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                     .ToList())];
             }
         }
-        //get the chartData for the ChartsControl
+        //get the data regarding In and Out transactions for the ChartsControl
 
-        SelectedAsset = clickedAsset;
+        var inComingTransactions = GetTransactionsWithDirection(MutationDirection.In, SelectedAsset.Coin.Id);
+        var outGoingTransactions = GetTransactionsWithDirection(MutationDirection.Out, SelectedAsset.Coin.Id);
+
+        InComingTransactionsDataPoints = BuildTransactionDataPoints(inComingTransactions, MutationDirection.In);
+        OutGoingTransactionsDataPoints = BuildTransactionDataPoints(outGoingTransactions, MutationDirection.Out);
+
         IsAssetsExtendedView = true;
     }
+
+    private List<TransactionDateTimePoint> BuildTransactionDataPoints(List<TransactionDisplay> transactions, MutationDirection direction)
+    {
+        var valuesByDate = ChartData
+            .GroupBy(point => point.Date)
+            .ToDictionary(group => group.Key, group => group.Last().GetValue(Currency));
+
+        var points = new List<TransactionDateTimePoint>();
+
+        foreach (var dailyGroup in transactions.GroupBy(transaction => DateOnly.FromDateTime(transaction.TimeStamp)))
+        {
+            if (!valuesByDate.TryGetValue(dailyGroup.Key, out var value)) continue;
+
+            var dailyTransactions = dailyGroup.ToList();
+            var summary = string.Join(", ", dailyTransactions
+                .GroupBy(transaction => transaction.Details.TransactionType)
+                .OrderBy(typeGroup => typeGroup.Key)
+                .Select(typeGroup => $"{typeGroup.Key}: {typeGroup.Count()}"));
+
+            var directionName = direction == MutationDirection.In ? loc.GetLocalizedString("AssetsChart_Incoming") : loc.GetLocalizedString("AssetsChart_Outgoing");
+            var hourOffset = direction == MutationDirection.In ? 6 : 18;
+
+            points.Add(new TransactionDateTimePoint
+            {
+                DateTime = dailyGroup.Key.ToDateTime(TimeOnly.MinValue).AddHours(hourOffset),
+                Value = value,
+                ToolTipContent = $"{dailyTransactions.Count} transaction(s)\n{summary}"
+            });
+        }
+
+        return points;
+    }
+
+    private List<TransactionDisplay> GetTransactionsWithDirection(MutationDirection direction, int coinId)
+    {
+        if (SelectedAsset is null || ListTransactions is null) return [];
+
+        return ListTransactions
+            .Where(transaction =>
+                transaction.Details.TransactionType != TransactionKind.Transfer &&
+                transaction.Mutations.Any(mutation =>
+                    mutation.Direction == direction &&
+                    mutation.Asset.Coin.Id == coinId))
+            .ToList();
+    }
+
+
 
 
 
@@ -733,14 +796,18 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
             .ToList();
 
         await ReplaceOrAddUpdatedItems(ListAssetTransactions, updatedList, x => x.Id);
+        await ReplaceOrAddUpdatedItems(ListTransactions, updatedList, x => x.Id);
     }
 
     private async Task RemoveFromListAssetTransactions(Transaction removedTransaction)
     {
         await _transactionService.RemoveFromListAssetTransactions(removedTransaction);
-        var transactionToDelete = ListAssetTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
 
+        var transactionToDelete = ListAssetTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
         ListAssetTransactions.Remove(transactionToDelete);
+        
+        transactionToDelete = ListTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
+        ListTransactions.Remove(transactionToDelete);
     }
 
     private async Task<(Coin? Remove, AssetTotalsDisplay? Add, List<AssetTotalsDisplay> Update)> ResolveAffectedAssets(Transaction transaction)

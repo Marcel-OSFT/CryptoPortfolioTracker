@@ -13,9 +13,7 @@ public partial class Top5Control : UserControl, INotifyPropertyChanged
 {
     public readonly DashboardViewModel _viewModel;
 
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public Top5Control()
     {
@@ -24,26 +22,13 @@ public partial class Top5Control : UserControl, INotifyPropertyChanged
         DataContext = _viewModel;
     }
 
-    private async void Control_Loading(Microsoft.UI.Xaml.FrameworkElement sender, object args)
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
-        //await _viewModel.Top5ControlLoading();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     private async void Control_Loaded(object sender, RoutedEventArgs e)
     {
         await _viewModel.Top5ControlLoaded();
     }
-
-    private void Control_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-       // _viewModel.Top5ControlUnloaded();
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-    
 }

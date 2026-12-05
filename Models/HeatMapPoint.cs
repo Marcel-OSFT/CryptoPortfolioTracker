@@ -18,8 +18,6 @@ public class HeatMapPoint : WeightedPoint
         RealYValue = 0;
     }
 
-    //public ObservablePoint Point { get; set;}
-
     public string Label { get; set; }
     public double RealYValue { get; set; }
 
@@ -33,7 +31,17 @@ public class PiePoint : ObservableValue
         Label = string.Empty;
     }
 
-    //public ObservablePoint Point { get; set;}
-
     public string Label { get; set; }
 }
+
+
+public class TransactionDateTimePoint : DateTimePoint
+{
+    public TransactionDateTimePoint()
+    {
+        ToolTipContent = string.Empty;
+    }
+    public string ToolTipContent { get; set; }
+}
+
+

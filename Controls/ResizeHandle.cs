@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CryptoPortfolioTracker.Controls;
 
-public sealed class ResizeHandle : Grid
+public sealed partial class ResizeHandle : Grid
 {
     public ResizeHandle()
     {
