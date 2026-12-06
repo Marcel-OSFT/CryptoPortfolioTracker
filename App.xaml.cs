@@ -161,7 +161,7 @@ public partial class App : Application
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 3,
                     outputTemplate: "{Timestamp:dd-MM-yyyy HH:mm:ss} [{Level:u3}]  {SourceContext:lj}  {Message:lj}{NewLine}{Exception}")
-            .MinimumLevel.Is(Serilog.Events.LogEventLevel.Verbose)
+            //.MinimumLevel.Is(Serilog.Events.LogEventLevel.Verbose)
             .CreateLogger();
 #else
 

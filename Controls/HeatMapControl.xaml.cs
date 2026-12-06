@@ -1,9 +1,3 @@
-using CryptoPortfolioTracker.ViewModels;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using System;
-using System.ComponentModel;
-using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 
 namespace CryptoPortfolioTracker.Controls;
@@ -12,9 +6,7 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
 {
     public readonly DashboardViewModel _viewModel;
 
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler<RoutedEventArgs>? ToggleButtonClick;
 
@@ -25,6 +17,11 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
         DataContext = _viewModel;
     }
 
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
     private void Control_Loaded(object sender, RoutedEventArgs e)
     {
         _viewModel.HeatMapControlLoaded();
@@ -33,18 +30,6 @@ public partial class HeatMapControl : UserControl, INotifyPropertyChanged
     private void HeatMap_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         _viewModel.ChangeBubbleSize(e);
-    }
-   
-    private void HeatMapType_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        //_viewModel.ChangeHeatMapType(rbtHeatMap.SelectedIndex);
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     private void ToggleButton_Click(object sender, RoutedEventArgs e)

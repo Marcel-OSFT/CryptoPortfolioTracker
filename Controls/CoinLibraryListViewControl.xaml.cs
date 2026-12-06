@@ -1,38 +1,18 @@
-using CommunityToolkit.WinUI.Behaviors;
-using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using System;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.Runtime.CompilerServices;
-using Windows.Media.MediaProperties;
 
 namespace CryptoPortfolioTracker.Controls;
 
 public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyChanged
 {
-    public CoinLibraryViewModel _viewModel;
-    
-    private object? subscribedViewModel;
-
-    private List<string> listCoinNames = new();
-
-    public List<string> ListCoinNames
-    {
-        get => listCoinNames;
-        set
-        {
-            if (ReferenceEquals(listCoinNames, value))
-                return;
-
-            listCoinNames = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListCoinNames)));
-        }
-    }
+    public CoinLibraryViewModel? _viewModel;
 
     private string coinName = string.Empty;
+    private List<string> listCoinNames = new();
+    private object? subscribedViewModel;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string CoinName
     {
@@ -47,10 +27,19 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
         }
     }
 
+    public List<string> ListCoinNames
+    {
+        get => listCoinNames;
+        set
+        {
+            if (ReferenceEquals(listCoinNames, value))
+                return;
 
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+            listCoinNames = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListCoinNames)));
+        }
+    }
+
     public CoinLibraryListViewControl()
     {
         InitializeComponent();
@@ -58,12 +47,48 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
         DataContext = _viewModel;
     }
 
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
 
-    //*** Event that will be raised when the dataContext of the control is changed
+    private void AutoSuggestBox_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs e)
+    {
+        if (e.SelectedItem?.ToString() is { } selectedItem)
+            BringSearchedItemIntoView(selectedItem);
+        ClearSearchBox();
+    }
+
+    private void AutoSuggestBox_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
+    {
+        BringSearchedItemIntoView(e.Text);
+        ClearSearchBox();
+    }
+
+    private void BringSearchedItemIntoView(string e)
+    {
+        if (CoinLibraryListView.ItemsSource is ObservableCollection<CoinDisplay> collection)
+        {
+            var chosenItem = collection.FirstOrDefault(x => x.Name == e);
+            CoinLibraryListView.SelectedItem = chosenItem;
+            CoinLibraryListView.ScrollIntoView(chosenItem, ScrollIntoViewAlignment.Leading);
+        }
+    }
+
+    private void ClearSearchBox()
+    {
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, async () =>
+        {
+            FocusTarget.Focus(FocusState.Programmatic);
+            await Task.Delay(500);
+            CoinName = string.Empty;
+        });
+    }
+
     private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
         if (ReferenceEquals(args.NewValue, subscribedViewModel)) { return; }
-        
+
         subscribedViewModel = args.NewValue as CoinLibraryViewModel;
         _viewModel = null;
         SubscribeToViewModel();
@@ -78,15 +103,6 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
         }
     }
 
-    //*** Event that will be raised when the property changes on the ViewModel
-    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(CoinLibraryViewModel.CoinsList))
-        {
-            UpdateCoinNames(CoinLibraryListView.ItemsSource);
-        }
-    }
-
     private void UpdateCoinNames(object itemsSource)
     {
         if (itemsSource is ObservableCollection<CoinDisplay> coinsList)
@@ -95,63 +111,12 @@ public partial class CoinLibraryListViewControl : UserControl, INotifyPropertyCh
         }
     }
 
-    private void AutoSuggestBox_SuggestionChosenOnEnter(object sender, string e)
+    //*** Event that will be raised when the property changes on the ViewModel
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        BringSearchedItemIntoView(e);
-        ClearSearchBox();
-    }
-    private void AutoSuggestBox_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs e)
-    {
-        if (e.SelectedItem?.ToString() is { } selectedItem)
-            BringSearchedItemIntoView(selectedItem);
-        ClearSearchBox();
-    }
-
-    private void ClearSearchBox()
-    {
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, async () =>
+        if (e.PropertyName == nameof(CoinLibraryViewModel.CoinsList))
         {
-            FocusTarget.Focus(FocusState.Programmatic);
-            await Task.Delay(500);
-            CoinName = string.Empty;
-        });
-    }
-
-    private void BringSearchedItemIntoView(string e)
-    {
-        if (CoinLibraryListView.ItemsSource is ObservableCollection<CoinDisplay> collection)
-        {
-            var chosenItem = collection.FirstOrDefault(x => x.Name == e);
-            CoinLibraryListView.SelectedItem = chosenItem;
-            CoinLibraryListView.ScrollIntoView(chosenItem, ScrollIntoViewAlignment.Leading);
+            UpdateCoinNames(CoinLibraryListView.ItemsSource);
         }
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-
 }

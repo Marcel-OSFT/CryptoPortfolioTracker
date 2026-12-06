@@ -46,7 +46,6 @@ public interface IPriceLevelService
 
 public partial class PriceLevelService : ObservableObject, IPriceLevelService
 {
-    private readonly IMessenger _messenger;
     private readonly Settings _settings;
     private readonly IAppState _appState;
 
@@ -54,23 +53,20 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
     private Portfolio CurrentPortfolio => _appState.CurrentPortfolio;
 
-    private readonly HeatMap heatMap;
     private readonly IIndicatorService _indicatorService;
     private readonly IAssetService _assetService;
     [ObservableProperty] public partial ObservableCollection<Coin> ListCoins { get; set; } = new();
     private SortingOrder currentSortingOrder;
     private Func<Coin, object> currentSortFunc;
 
-    public PriceLevelService(IAppState appState, IAssetService assetService, IMessenger messenger, IIndicatorService indicatorService, Settings settings)
+    public PriceLevelService(IAppState appState, IAssetService assetService, IIndicatorService indicatorService, Settings settings)
     {
         _indicatorService = indicatorService;
         _assetService= assetService;
-        _messenger = messenger;
         _settings = settings;
         currentSortFunc = x => x.Rank;
         currentSortingOrder = SortingOrder.Ascending;
 
-        heatMap = new HeatMap();
         _appState = appState;
         _appState.ContextChanged += (_, _) =>
         {
@@ -95,7 +91,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         var infinityValues = ListCoins.Where(x => double.IsInfinity((double)sortFunc(x))).ToList();
         var valueList = ListCoins.Where(x => !double.IsInfinity((double)sortFunc(x))).ToList();
 
-        ListCoins = [with(SortedList(valueList, sortingOrder, sortFunc).Concat(infinityValues))]; ;
+        ListCoins = [with(SortedList(valueList, sortingOrder, sortFunc).Concat(infinityValues))];
     }
     public void SortListString(SortingOrder sortingOrder, Func<Coin, object> sortFunc)
     {
@@ -117,7 +113,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
             list =>
             {
                 if (!list.Any()) return [];
-                if (currentSortFunc(list.First()) is double)
+                if (currentSortFunc(list[0]) is double)
                 {
                     //*** extract the Infinity values from the collection
                     //*** so that they appended at the end of the sorted collection
@@ -145,19 +141,19 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
                 {
                     //*** extract the Infinity values from the collection
                     //*** so that they appended at the end of the sorted collection
-                    var infinityValues = new List<Coin>(); //list.Where(x => double.IsInfinity((double)sortFunc(x))).ToList();
-                    var valuesList = list; //.Where(x => !double.IsInfinity((double)sortFunc(x))).ToList();
+                    var infinityValues = new List<Coin>(); 
+                    var valuesList = list;
 
                     return new ObservableCollection<Coin>(valuesList.Concat(infinityValues));
                 },
                 err => []);
+            return ListCoins;
 
         }
-        catch (Exception ex)
+        catch (Exception )
         {
-            //*** Log the exception and return an empty collection
+            return [];
         }
-        return ListCoins;
     }
 
     public async Task<ObservableCollection<Coin>> UpdateCoinsList(Coin coin)
@@ -170,12 +166,12 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
             var context = Context;
 
-            var coinToUpdate = ListCoins.Where(x => x.Id == coin.Id).Single();
-            var updatedCoin = context.Coins.AsNoTracking()
+            var coinToUpdate = ListCoins.Single(x => x.Id == coin.Id);
+            var updatedCoin = await context.Coins.AsNoTracking()
                 .Include(x => x.PriceLevels)
                 .Include(x => x.Narrative)
                 .Where(x => x.Id == coin.Id)
-                .SingleOrDefault();
+                .SingleOrDefaultAsync();
 
             await UpdatePriceLevelEma(updatedCoin);
             await EvaluatePriceLevelsAsync(updatedCoin);
@@ -184,7 +180,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
             ListCoins[index] = updatedCoin;
             updated.Add(updatedCoin);
         }
-        catch (Exception ex) 
+        catch (Exception) 
         { 
             return [];
         }
@@ -201,7 +197,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
     private List<Coin> SortedList(List<Coin> list, SortingOrder sortingOrder = SortingOrder.None, Func<Coin, object>? sortFunc = null)
     {
-        var sortedList = new List<Coin>();
         try
         {
             if (sortingOrder != SortingOrder.None && sortFunc != null)
@@ -209,9 +204,11 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
                 currentSortFunc = sortFunc;
                 currentSortingOrder = sortingOrder;
             }
-            sortedList = currentSortingOrder == SortingOrder.Ascending
+            List<Coin> sortedList = currentSortingOrder == SortingOrder.Ascending
                 ? [.. list.OrderBy(currentSortFunc)]
                 : [.. list.OrderByDescending(currentSortFunc)];
+            
+            return sortedList;
         }
         catch (Exception)
         {
@@ -220,7 +217,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         } 
 
 
-        return sortedList;
     }
 
     public async Task<Result<List<Coin>>> GetCoinsFromContext()
@@ -231,7 +227,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         try
         {
             coinList = await context.Coins
-                //.AsNoTracking()
                 .Where(x => (x.Name.Length <= 12 || (x.Name.Length > 12 && x.Name.Substring(x.Name.Length - 12) != "_pre-listing")) && x.Narrative != stablecoinNarrative)
                 .Include(x => x.PriceLevels)
                 .Include(x => x.Narrative)
@@ -242,7 +237,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
             foreach (var coin in coinList)
             {
-                //coin.Ema = await _indicatorService.CalculateMaAsync(coin);
                 await UpdatePriceLevelEma(coin);
                 await EvaluatePriceLevelsAsync(coin);
             }
@@ -319,18 +313,17 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
     public async Task<Either<Error,Coin>> ResetPriceLevels(Coin coin)
     {
-        if (coin == null) return Error.New("Coin is null"); ;
+        if (coin == null) return Error.New("Coin is null");
 
         var context = Context;
         context.ChangeTracker?.Clear();
-        bool result;
 
         Coin coinToReset;
         try
         {
             //ensure that the Coin is tracked before updating the Coin.
             // Using 'Find' will result in adding it to the tracked entities.
-            coinToReset = context.Coins.Where(x => x.ApiId == coin.ApiId).Include(x => x.PriceLevels).First();
+            coinToReset = await context.Coins.Where(x => x.ApiId == coin.ApiId).Include(x => x.PriceLevels).FirstAsync();
 
             foreach (var level in coinToReset.PriceLevels)
             {
@@ -380,12 +373,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
             //ensure that the Coin is tracked before updating the Coin.
             // Using 'Find' will result in adding it to the tracked entities.
-            //foreach (var level in priceLevels)
-            //{
-            //    var priceLevelToUpdate = coin.PriceLevels.First(x => x.Type == level.Type);
-            //    priceLevelToUpdate.Value = level.Value;
-            //    priceLevelToUpdate.Note = level.Note;
-            //}
             coinToUpdate.PriceLevels = priceLevels;
 
             await EvaluatePriceLevelsAsync(coinToUpdate);
@@ -401,7 +388,6 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         finally
         {
             context.ChangeTracker?.Clear();
-            //App.UpdateSemaphore.Release();
         }
         return coinToUpdate;
     }
@@ -427,9 +413,9 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
     private async Task EvaluatePriceLevels()
     {
-        var coins = Context.Coins
+        var coins = await Context.Coins
             .AsNoTracking()
-            .ToList();
+            .ToListAsync();
 
         foreach (var coin in coins)
         {
@@ -444,7 +430,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         try
         {
             var context = Context;
-            var scNarrative = context.Narratives.Where(x => x.Name == "Stablecoin").FirstOrDefault();
+            var scNarrative = await context.Narratives.Where(x => x.Name == "Stablecoin").FirstOrDefaultAsync();
             //*** Get all assets with MarketValue > 0 and not Stablecoins, ordered by Rank
             //*** exclude also the pre-listing coins from the heatmap, as they are not tradable yet
             var assets = (await _assetService.PopulateAssetTotalsList()).Where(x => x.MarketValue > 0 && x.Coin.Narrative != scNarrative && !x.Coin.Name.EndsWith("pre-listing")).OrderBy(x => x.Coin.Rank).ToList();
@@ -498,9 +484,10 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
         if (!double.IsInfinity(rsi))
         {
+            index += 1;
             var hmPoint = new HeatMapPoint
             {
-                X = index += 1,
+                X = index,
                 Y = rsi,
                 Weight = weight,
                 Label = asset.Coin.Symbol
@@ -517,7 +504,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
             return index;
         }
 
-        var priceLevel = asset.Coin.PriceLevels.Where(x => x.Type == PriceLevelType.TakeProfit).First();
+        var priceLevel = asset.Coin.PriceLevels.First(x => x.Type == PriceLevelType.TakeProfit);
 
         priceLevel.DistanceToValuePerc = (100 * (asset.Coin.Price - priceLevel.Value) / priceLevel.Value);
 
@@ -527,9 +514,10 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
         if (!double.IsInfinity(perc))
         {
+            index += 1; 
             var hmPoint = new HeatMapPoint
-            {
-                X = index += 1,
+            { 
+                X = index,
                 Y = perc,
                 Weight = weight,
                 Label = asset.Coin.Symbol
@@ -552,9 +540,10 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
         if (!double.IsInfinity(breakEvenPerc))
         {
+            index += 1;
             var hmPoint = new HeatMapPoint
             {
-                X = index += 1,
+                X = index,
                 // limit calculated distance to BE to a maximum of -1050. This because the Bubble map axis is limited as well
                 Y = Math.Max(-1050,breakEvenPerc),
                 RealYValue = breakEvenPerc,
@@ -581,9 +570,10 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
 
         if (!double.IsInfinity(distanceToEmaPerc))
         {
+            index += 1;
             var hmPoint = new HeatMapPoint
             {
-                X = index += 1,
+                X = index,
                 Y = distanceToEmaPerc,
                 Weight = weight,
                 Label = asset.Coin.Symbol

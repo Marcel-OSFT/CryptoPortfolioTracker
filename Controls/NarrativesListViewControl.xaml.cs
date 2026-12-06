@@ -1,30 +1,16 @@
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.ViewModels;
-using Flurl.Util;
-using LanguageExt;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Linq;
-using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 
 namespace CryptoPortfolioTracker.Controls;
 
 public partial class NarrativesListViewControl : UserControl, INotifyPropertyChanged
 {
     public readonly NarrativesViewModel _viewModel;
-    private INarrativeOrderViewModel? narrativesViewModel;
-    private readonly List<ScrollViewer> gridViewScrollViewers = [];
 
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    private readonly List<ScrollViewer> gridViewScrollViewers = [];
+    private INarrativeOrderViewModel? narrativesViewModel;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public NarrativesListViewControl()
     {
@@ -33,22 +19,51 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         DataContext = _viewModel;
     }
 
-    private void SubscribeToViewModel()
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
-        if (DataContext is INarrativeOrderViewModel vm)
-        {
-            narrativesViewModel = vm;
-            vm.NarrativeOrderChanged += OnNarrativeOrderChanged;
-        }
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private void OnNarrativeOrderChanged(object? sender, EventArgs e)
+    private static ScrollViewer? GetScrollViewerFromGridView(GridView gridView)
     {
-        DispatcherQueue.TryEnqueue(() =>
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(gridView); i++)
         {
-            if (NarrativesListView.SelectedItem is not null)
-                NarrativesListView.ScrollIntoView(NarrativesListView.SelectedItem, ScrollIntoViewAlignment.Leading);
-        });
+            DependencyObject child = VisualTreeHelper.GetChild(gridView, i);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+            else
+            {
+                ScrollViewer descendant = GetScrollViewerFromGridView(child);
+                if (descendant != null)
+                {
+                    return descendant;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static ScrollViewer? GetScrollViewerFromGridView(DependencyObject element)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(element, i);
+            if (child is ScrollViewer scrollViewer)
+            {
+                return scrollViewer;
+            }
+            else
+            {
+                ScrollViewer descendant = GetScrollViewerFromGridView(child);
+                if (descendant != null)
+                {
+                    return descendant;
+                }
+            }
+        }
+        return null;
     }
 
     private void Control_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
@@ -59,51 +74,14 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
         SubscribeToViewModel();
     }
 
-
-
-
-
-
-    private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
+    private async void IconGrid_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (sender is ListView listView)
+        if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement && parentElement.Tag is NarrativeDisplay narrative)
         {
-            KeepIntoView(listView);
+            await _viewModel.NarrativeItemClicked(narrative);
         }
     }
 
-
-    private void KeepIntoView(ListView listView)
-    {
-        try
-        {
-            if (narrativesViewModel is NarrativesViewModel vm && listView != null && vm != null && vm.IsExtendedView)
-            {
-                if (listView.SelectedItem != null && listView.SelectedItem != vm.SelectedNarrative)
-                {
-                    listView.SelectedItem = vm.SelectedNarrative;
-                }
-                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
-            }
-        }
-        catch (Exception)
-        {
-            Debug.WriteLine("AccountsListViewControl - KeepIntoView -> Exception");
-        }
-    }
-
-    private void IconGridView_Loaded(object sender, RoutedEventArgs e)
-    {
-        var gridView = sender as GridView;
-        if (gridView != null)
-        {
-            var scrollViewer = GetScrollViewerFromGridView(gridView);
-            if (scrollViewer != null)
-            {
-                gridViewScrollViewers.Add(scrollViewer);
-            }
-        }
-    }
     private void IconGrid_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         if (sender is GridView) return;
@@ -126,76 +104,74 @@ public partial class NarrativesListViewControl : UserControl, INotifyPropertyCha
                 scrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden;
             }
         }
-        
     }
 
     private void IconGrid_PointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         if (sender is GridView gridView && gridView.Items.Count == 0) return;
-        
+
         // use the cached ScrollViewer to set the HorizontalScrollBarVisibility
         foreach (var scrollViewer in gridViewScrollViewers)
         {
             scrollViewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden;
         }
-        
     }
 
-    private static ScrollViewer GetScrollViewerFromGridView(GridView gridView)
+    private void IconGridView_Loaded(object sender, RoutedEventArgs e)
     {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(gridView); i++)
+        var gridView = sender as GridView;
+        if (gridView != null)
         {
-            DependencyObject child = VisualTreeHelper.GetChild(gridView, i);
-            if (child is ScrollViewer scrollViewer)
+            var scrollViewer = GetScrollViewerFromGridView(gridView);
+            if (scrollViewer != null)
             {
-                return scrollViewer;
+                gridViewScrollViewers.Add(scrollViewer);
             }
-            else
+        }
+    }
+
+    private void KeepIntoView(ListView listView)
+    {
+        try
+        {
+            if (narrativesViewModel is NarrativesViewModel vm && listView != null && vm != null && vm.IsExtendedView)
             {
-                ScrollViewer descendant = GetScrollViewerFromGridView(child);
-                if (descendant != null)
+                if (listView.SelectedItem != null && listView.SelectedItem != vm.SelectedNarrative)
                 {
-                    return descendant;
+                    listView.SelectedItem = vm.SelectedNarrative;
                 }
+                listView.ScrollIntoView(listView.SelectedItem, ScrollIntoViewAlignment.Leading);
             }
         }
-        return null;
-    }
-
-    private static ScrollViewer GetScrollViewerFromGridView(DependencyObject element)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+        catch (Exception)
         {
-            DependencyObject child = VisualTreeHelper.GetChild(element, i);
-            if (child is ScrollViewer scrollViewer)
-            {
-                return scrollViewer;
-            }
-            else
-            {
-                ScrollViewer descendant = GetScrollViewerFromGridView(child);
-                if (descendant != null)
-                {
-                    return descendant;
-                }
-            }
+            Debug.WriteLine("AccountsListViewControl - KeepIntoView -> Exception");
         }
-        return null;
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private async void IconGrid_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (sender is FrameworkElement frameworkElement && frameworkElement.Parent is FrameworkElement parentElement && parentElement.Tag is NarrativeDisplay narrative)
+        if (sender is ListView listView)
         {
-            await _viewModel.NarrativeItemClicked(narrative);
+            KeepIntoView(listView);
         }
     }
 
+    private void OnNarrativeOrderChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (NarrativesListView.SelectedItem is not null)
+                NarrativesListView.ScrollIntoView(NarrativesListView.SelectedItem, ScrollIntoViewAlignment.Leading);
+        });
+    }
+
+    private void SubscribeToViewModel()
+    {
+        if (DataContext is INarrativeOrderViewModel vm)
+        {
+            narrativesViewModel = vm;
+            vm.NarrativeOrderChanged += OnNarrativeOrderChanged;
+        }
+    }
 }

@@ -1,13 +1,5 @@
-using CryptoPortfolioTracker.ViewModels;
-using LiveChartsCore;
 using LiveChartsCore.Measure;
-using LiveChartsCore.SkiaSharpView.SKCharts;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using System;
-using System.ComponentModel;
-using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 
 namespace CryptoPortfolioTracker.Controls;
@@ -15,11 +7,11 @@ namespace CryptoPortfolioTracker.Controls;
 public partial class GraphControl : UserControl, INotifyPropertyChanged
 {
     public readonly DashboardViewModel _viewModel;
-    private const double YAxisHoverWidth = 70;
+
     private const double XAxisHoverHeight = 36;
-    //***********************************************//
-    //** All databound fields are in the viewModel**//
-    //*********************************************//
+    private const double YAxisHoverWidth = 70;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler<RoutedEventArgs>? ToggleButtonClick;
 
@@ -31,26 +23,14 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
         _viewModel.ConstructGraph();
     }
 
-    private void Graph_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        _viewModel.ChangeLabelSizeGraph(e);
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private void Control_Loaded(object sender, RoutedEventArgs e)
+    private void Chart_PointerExited(object sender, PointerRoutedEventArgs e)
     {
-        _viewModel.GraphControlLoaded();
-    }
-
-    private void ToggleButton_Click(object sender, RoutedEventArgs e)
-    {
-        ToggleButtonClick?.Invoke(this, e);
+        thisChart.ZoomMode = ZoomAndPanMode.Both;
     }
 
     private void Chart_PointerMoved(object sender, PointerRoutedEventArgs e)
@@ -71,8 +51,18 @@ public partial class GraphControl : UserControl, INotifyPropertyChanged
         }
     }
 
-    private void Chart_PointerExited(object sender, PointerRoutedEventArgs e)
+    private void Control_Loaded(object sender, RoutedEventArgs e)
     {
-        thisChart.ZoomMode = ZoomAndPanMode.Both;
+        _viewModel.GraphControlLoaded();
+    }
+
+    private void Graph_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        _viewModel.ChangeLabelSizeGraph(e);
+    }
+
+    private void ToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleButtonClick?.Invoke(this, e);
     }
 }

@@ -143,7 +143,7 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         _transactionFactory = mutationFactory;
         transactionToEdit = parameters.transaction;
         InitializeAllFields();
-        TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString());
+        TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
         Validator = new Validator(10, true);
         _notificationTimer = new DispatcherTimer
         {
@@ -196,7 +196,7 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
     }
 
 
-    private async void GetPrice()
+    private async Task GetPrice()
     {
         if (dialogAction == DialogAction.Add && TransactionType != TransactionKind.Deposit)
         {
@@ -213,7 +213,7 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         }
     }
 
-    private async void GetAvailableQty()
+    private async Task GetAvailableQty()
     {
         if (TransactionType == TransactionKind.Deposit)
         {
@@ -259,38 +259,40 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
 
     private async Task<Transaction> WrapUpTransactionData()
     {
-
-        var _coinA = CoinA != string.Empty && CoinA.Contains(' ') ? CoinA.Split(" ", 2) : [string.Empty, string.Empty];
-        var _coinB = CoinB != string.Empty && CoinB.Contains(' ') ? CoinB.Split(" ", 2) : [string.Empty, string.Empty];
-        var _coinFee = FeeCoin != string.Empty && FeeCoin.Contains(' ') ? FeeCoin.Split(" ", 2) : [string.Empty, string.Empty];
-
-        var timeStamp = DateTime.Parse(TimeStamp.ToString());
-        var note = Note;
-        var requestedAsset = dialogAction == DialogAction.Edit && transactionToEdit != null ? transactionToEdit.RequestedAsset : null;
-        var id = dialogAction == DialogAction.Edit && transactionToEdit != null ? transactionToEdit.Id : 0;
+        var coinA = SplitCoin(CoinA);
+        var coinB = SplitCoin(CoinB);
+        var coinFee = SplitCoin(FeeCoin);
+        var editedTransaction = dialogAction == DialogAction.Edit ? transactionToEdit : null;
+        var originalDetails = editedTransaction?.Details;
 
         var details = TransactionDetailsBuilder.Create()
             .OfTransactionType(TransactionType)
-            .Direction(dialogAction == DialogAction.Edit && transactionToEdit != null ? transactionToEdit.Details.TransactionDirection : MutationDirection.NotSet)
-            .FromCoinSymbol(_coinA[0])
-            .FromCoinName(_coinA[1])
+            .Direction(originalDetails?.TransactionDirection ?? MutationDirection.NotSet)
+            .FromCoinSymbol(coinA[0])
+            .FromCoinName(coinA[1])
             .FromPrice(PriceA)
             .FromQty(QtyA)
             .FromAccount(AccountFrom)
-            .FromImage(dialogAction == DialogAction.Edit && transactionToEdit != null ? transactionToEdit.Details.ImageUriA : null)
-            .ToCoinSymbol(_coinB[0])
-            .ToCoinName(_coinB[1])
+            .FromImage(originalDetails?.ImageUriA)
+            .ToCoinSymbol(coinB[0])
+            .ToCoinName(coinB[1])
             .ToPrice(PriceB)
             .ToQty(QtyB)
             .ToAccount(AccountTo)
-            .ToImage(dialogAction == DialogAction.Edit && transactionToEdit != null ? transactionToEdit.Details.ImageUriB : null)
-            .FeeCoinSymbol(_coinFee[0])
-            .FeeCoinName(_coinFee[1])
+            .ToImage(originalDetails?.ImageUriB)
+            .FeeCoinSymbol(coinFee[0])
+            .FeeCoinName(coinFee[1])
             .FeeQty(FeeQty)
             .Build();
 
+        return await _transactionFactory.WrapUpAsync( details, DateTime.Parse(TimeStamp.ToString(), CultureInfo.InvariantCulture), Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
+    }
 
-        return await _transactionFactory.WrapUpAsync(details, timeStamp, note, requestedAsset, id);
+    private static string[] SplitCoin(string coin)
+    {
+        return coin != string.Empty && coin.Contains(' ')
+            ? coin.Split(" ", 2)
+            : [string.Empty, string.Empty];
     }
 
 
@@ -416,7 +418,7 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
 
             if (dialogAction == DialogAction.Add)
             {
-                TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString());
+                TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
             }
             else if (dialogAction == DialogAction.Edit && transactionToEdit != null)
             {
@@ -430,9 +432,10 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
                 PriceA = transactionToEdit.Details.PriceA;
                 PriceB = transactionToEdit.Details.PriceB;
                 FeeCoin = transactionToEdit.Details.FeeCoinSymbol + " " + transactionToEdit.Details.FeeCoinName;
+                ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(AccountFrom)).Match(Succ: list => list, Fail: err => []);
                 FeeQty = transactionToEdit.Details.FeeQty;
                 Note = transactionToEdit.Note;
-                TimeStamp = DateTimeOffset.Parse(transactionToEdit.TimeStamp.ToString());
+                TimeStamp = DateTimeOffset.Parse(transactionToEdit.TimeStamp.ToString(), CultureInfo.InvariantCulture);
                 TransactionTypeRadioButtons.IsEnabled = false;
                 ASBoxCoinA.IsEnabled = false;
                 ASBoxCoinB.IsEnabled = false;
@@ -447,32 +450,31 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         DispatcherQueue.TryEnqueue(() =>
         {
             ASBoxFeeCoin.CloseSuggestions();
-            //ASBoxCoinA.FocusSearchBox();
         });
     }
 
     private async void ASBoxCoinA_TextChanged(object sender, EventArgs e)
     {
-        if (sender is AutoSuggestBoxWithValidation)
-        {
-            ListCoinB = [];
-            ListAccountFrom = [];
-            AccountFrom = string.Empty;
-        }
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        ListCoinB = [];
+        ListAccountFrom = [];
+        AccountFrom = string.Empty;
     }
 
     private async void ASBoxCoinA_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        
         var selectedText = args.SelectedItem.ToString() ?? string.Empty;
         
-        //FeeCoin = selectedText; //initially mimic CoinA
         await SetEntriesBasedOnCoinA(selectedText);
     }
 
-    private async void ASBoxCoinA_SuggestionChosenOnEnter(object sender, string selectedText)
+    private async void ASBoxCoinA_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
     {
-        //FeeCoin = selectedText; //initially mimic CoinA
-        await SetEntriesBasedOnCoinA(selectedText);
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+
+        await SetEntriesBasedOnCoinA(e.Text);
     }
 
 
@@ -600,13 +602,15 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
 
     private async void ASBoxAccountFrom_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
         AccountFrom = args.SelectedItem.ToString() ?? string.Empty;
-        SetAccountToAndFee();
+        await SetAccountToAndFee();
     }
 
-    private async void ASBoxAccountFrom_SuggestionChosenOnEnter(object sender, string e)
+    private async void ASBoxAccountFrom_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
     {
-        AccountFrom = e ?? string.Empty;
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        AccountFrom = e.Text ?? string.Empty;
         await SetAccountToAndFee();
     }
 
@@ -682,39 +686,33 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
 
     private void TBoxFeeQty_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is TextBox tbox)
+        if (sender is TextBox tbox 
+            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value) 
+            && MaxFeeQty < 0 
+            && value > MaxFeeQty)
         {
-            if (double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value))
-            {
-                if (MaxFeeQty != -1 && value > MaxFeeQty)
-                {
-                    tbox.Text = MaxFeeQty.ToString(CultureInfo.CurrentCulture);
+            tbox.Text = MaxFeeQty.ToString(CultureInfo.CurrentCulture);
 
-                    var message = loc.GetLocalizedString("TransactionDialog_FeeQty_LimiterMsg") + " (" + tbox.Text + ")";
+            var message = loc.GetLocalizedString("TransactionDialog_FeeQty_LimiterMsg") + " (" + tbox.Text + ")";
 
-                    ShowTransientNotification("", message , InfoBarSeverity.Warning);
-                    QuantityLimitFlashQtyFee.Stop();
-                    QuantityLimitFlashQtyFee.Begin();
-                }
-            }
+            ShowTransientNotification("", message, InfoBarSeverity.Warning);
+            QuantityLimitFlashQtyFee.Stop();
+            QuantityLimitFlashQtyFee.Begin();
         }
     }
 
     private void TBoxQtyA_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is TextBox tbox)
+        if (sender is TextBox tbox 
+            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value) 
+            && MaxQtyA < 0 
+            && value > MaxQtyA)
         {
-            if (double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value))
-            {
-                if (MaxQtyA != -1 && value > MaxQtyA)
-                {
-                    tbox.Text = MaxQtyA.ToString(CultureInfo.CurrentCulture);
-                    var message = loc.GetLocalizedString("TransactionDialog_QtyA_LimiterMsg") + " (" + tbox.Text + ")";
-                    ShowTransientNotification("", message, InfoBarSeverity.Warning);
-                    QuantityLimitFlashQtyA.Stop();
-                    QuantityLimitFlashQtyA.Begin();
-                }
-            }
+            tbox.Text = MaxQtyA.ToString(CultureInfo.CurrentCulture);
+            var message = loc.GetLocalizedString("TransactionDialog_QtyA_LimiterMsg") + " (" + tbox.Text + ")";
+            ShowTransientNotification("", message, InfoBarSeverity.Warning);
+            QuantityLimitFlashQtyA.Stop();
+            QuantityLimitFlashQtyA.Begin();
         }
     }
 

@@ -1674,4 +1674,10 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
   <data name="Assets_TransactionsAll.Text" xml:space="preserve">
     <value>All Transactions</value>
   </data>
+  <data name="AssetsChart_Incoming" xml:space="preserve">
+    <value>Incoming</value>
+  </data>
+  <data name="AssetsChart_Outgoing" xml:space="preserve">
+    <value>Outgoing</value>
+  </data>
 </root>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<UserControl    
+<UserControl
     x:Class="CryptoPortfolioTracker.Controls.PieChartControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -14,15 +14,14 @@
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
     d:DataContext="{d:DesignInstance Type=viewmodels:DashboardViewModel}"
     DataContext="{Binding RelativeSource={RelativeSource Self}}"
-    Loading="Control_Loading"
     Loaded="Control_Loaded"
     mc:Ignorable="d">
 
     <!--xmlns:core="using:Microsoft.Xaml.Interactions.Core"-->
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" x:Name="pieHeader" x:FieldModifier="public"  FontSize="12"  Margin="0,0,0,0" HorizontalAlignment="Center" />
@@ -32,9 +31,6 @@
             Series="{Binding SeriesPie, ElementName=Root}"
             IsClockwise="False" Background="Transparent"
             InitialRotation="-90">
-            
         </lvc:PieChart>
     </Grid>
-
 </UserControl>
-

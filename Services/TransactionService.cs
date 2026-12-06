@@ -80,16 +80,6 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         };
     }
 
-    //public async Task<ObservableCollection<Transaction>> PopulateTransactionsByAssetList(int assetId)
-    //{
-    //    var getResult = await GetTransactionsByAsset(assetId);
-    //    ListAssetTransactions = getResult.Match(
-    //        list => new ObservableCollection<Transaction>(list),
-    //        err => []);
-        
-    //    return ListAssetTransactions;
-    //}
-
     public void ClearAssetTransactionsList()
     {
         if (ListAssetTransactions is not null)
@@ -97,27 +87,27 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             ListAssetTransactions = [];
         }
     }
-    public async Task<ObservableCollection<Transaction>> UpdateListAssetTransactions(Transaction updatedTransaction)
+    public async Task<ObservableCollection<Transaction>> UpdateListAssetTransactions(Transaction modifiedTransaction)
     {
         ObservableCollection<Transaction> updated = [];
 
         if (ListAssetTransactions is null || !ListAssetTransactions.Any()) { return updated; }
 
-        var transaction = ListAssetTransactions.Where(x => x.Id == updatedTransaction.Id).Single();
+        var transaction = ListAssetTransactions.Single(x => x.Id == modifiedTransaction.Id);
         var index = ListAssetTransactions.IndexOf(transaction);
         
         if (index >= 0)
         {
-            updatedTransaction.ExtractDetailsFromMutations();
-            ListAssetTransactions[index] = updatedTransaction;
-            updated.Add(updatedTransaction);
+            modifiedTransaction.ExtractDetailsFromMutations();
+            ListAssetTransactions[index] = modifiedTransaction;
+            updated.Add(modifiedTransaction);
         }
         return updated;
     }
     public Task<bool> RemoveFromListAssetTransactions(Transaction deletedTransaction)
     {
         if (ListAssetTransactions is null || !ListAssetTransactions.Any()) { return Task.FromResult(false); }
-        var transactionToDelete = ListAssetTransactions.Where(x => x.Id == deletedTransaction.Id).Single();
+        var transactionToDelete = ListAssetTransactions.Single(x => x.Id == deletedTransaction.Id);
         ListAssetTransactions.Remove(transactionToDelete);
         return Task.FromResult(true);
     }
@@ -507,7 +497,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
     }
     
    
-    public async Task<Result<List<string>>> GetAccountNames(string? symbolName = null, bool needLiquidity = false)
+    public async Task<Result<List<string>>> GetAccountNames(string? symbolName, bool needLiquidity)
     {
         var context = Context;
         List<string> _result;
@@ -563,7 +553,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         }
         return _result.OrderBy(x => x).ToList() ?? [];
     }
-    
+
     public async Task<Result<int>> AddTransaction(Transaction transaction)
     {
         var validation = ValidateTransaction(transaction);
@@ -572,51 +562,20 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             return validation.Map(_ => 0);
         }
 
-        var mutations = transaction.Mutations.OrderByDescending(x => x.Direction).OrderBy(y => y.Type);
+        var mutations = transaction.Mutations
+            .OrderBy(x => x.Type)
+            .ThenByDescending(x => x.Direction);
 
         try
         {
             var context = Context;
             context.ChangeTracker?.Clear();
+
             foreach (var mutation in mutations)
             {
-                //Check if ASSET (=combination CoinId and AccountId) already exists.
-                //Asset? currentAsset = null;
-                Asset? addedAsset = null;
-                Asset? currentAsset = null;
+                await ProcessMutationAsync(context, mutation);
+            }
 
-                CheckForExistingAsset(context, mutation, addedAsset, ref currentAsset);
-
-                if (currentAsset != null)
-                {
-                    mutation.Asset = RecalculateAsset(mutation, currentAsset)
-                       .Match(
-                            Succ: asset => asset, 
-                            Fail: err => throw new Exception(err.Message, err));
-                }
-                else
-                {
-                    mutation.Asset = CreateNewAsset(context, mutation)
-                       .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err));
-                    // New Asset, so add this to the context
-                    if (mutation.Asset is not null)
-                    {
-                        context.Assets.Add(mutation.Asset);
-
-                        //add MarketCharts for this new Asset
-                        var suffix = mutation.Asset.Coin.Name.Contains("_pre-listing") ? "-prelisting" : "";
-                        //var fileName = AppConstants.ChartsFolder + "\\MarketChart_" + mutation.Asset.Coin.ApiId + suffix + ".json";
-                        var fileName = Path.Combine(_appConstants.ChartsFolder, $"MarketChart_{mutation.Asset.Coin.ApiId}{suffix}.json");
-                        if (!File.Exists(fileName))
-                        {
-                            await using FileStream createStream = File.Create(fileName);
-                        }
-                    }
-                    addedAsset = mutation.Asset;
-                }
-            } //End of All mutations
-
-            //******** Transaction transactionNew = new Transaction();
             var transactionNew = TransactionBuilder.Create()
                 .WithMutations(transaction.Mutations)
                 .ExecutedOn(transaction.TimeStamp)
@@ -624,7 +583,6 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 .Build();
 
             context.Transactions.Add(transactionNew);
-           // context.Transactions.Update(transactionNew);
             await context.SaveChangesAsync();
             context.ChangeTracker?.Clear();
             return transactionNew.Id;
@@ -636,26 +594,54 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         }
     }
 
-    private static void CheckForExistingAsset(PortfolioContext context, Mutation? mutation, Asset? addedAsset, ref Asset? currentAsset)
+    private async Task ProcessMutationAsync(PortfolioContext context, Mutation mutation)
     {
-        currentAsset = mutation.Asset is not null
-                            ? context.Assets
-                                //.AsNoTracking()
-                                .Where(x => x.Coin.Symbol.ToLower() == mutation.Asset.Coin.Symbol.ToLower() && x.Account.Name.ToLower() == mutation.Asset.Account.Name.ToLower())
-                                .Include(x => x.Coin)
-                                .Include (x => x.Account)
-                                .SingleOrDefault()
-                                : null;
+        var currentAsset = FindExistingAsset(context, mutation);
 
-        if (currentAsset == null && addedAsset != null)
+        if (currentAsset is not null)
         {
-            currentAsset = addedAsset;
-            addedAsset = null;
+            mutation.Asset = RecalculateAsset(mutation, currentAsset)
+                .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err));
+            return;
         }
-       
+
+        mutation.Asset = CreateNewAsset(context, mutation)
+            .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err));
+
+        if (mutation.Asset is null)
+        {
+            return;
+        }
+
+        context.Assets.Add(mutation.Asset);
+        await CreateMarketChartIfMissingAsync(mutation.Asset);
     }
 
+    private static Asset? FindExistingAsset(PortfolioContext context, Mutation mutation)
+    {
+        if (mutation.Asset is null)
+        {
+            return null;
+        }
 
+        return context.Assets
+            .Where(x => x.Coin.Symbol.ToLower() == mutation.Asset.Coin.Symbol.ToLower()
+                && x.Account.Name.ToLower() == mutation.Asset.Account.Name.ToLower())
+            .Include(x => x.Coin)
+            .Include(x => x.Account)
+            .SingleOrDefault();
+    }
+
+    private async Task CreateMarketChartIfMissingAsync(Asset asset)
+    {
+        var suffix = asset.Coin.Name.Contains("_pre-listing") ? "-prelisting" : "";
+        var fileName = Path.Combine(_appConstants.ChartsFolder, $"MarketChart_{asset.Coin.ApiId}{suffix}.json");
+
+        if (!File.Exists(fileName))
+        {
+            await using FileStream createStream = File.Create(fileName);
+        }
+    }
 
     private static bool MutationsAreEqual(
     ICollection<Mutation> oldMutations,
@@ -689,8 +675,8 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
             if (oldMutation.Type != newMutation.Type
                 || oldMutation.Direction != newMutation.Direction
-                || oldMutation.Qty != newMutation.Qty
-                || oldMutation.Price != newMutation.Price
+                || Math.Abs(oldMutation.Qty - newMutation.Qty) > 1e-9
+                || Math.Abs(oldMutation.Price - newMutation.Price) > 1e-9
                 || oldMutation.Asset.Coin.Id != newMutation.Asset.Coin.Id
                 || oldMutation.Asset.Account.Id != newMutation.Asset.Account.Id)
             {
@@ -723,41 +709,40 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
 
 
-    public async Task<Result<int>> EditTransaction(Transaction transactionNew, Transaction _transactionToEdit)
+    public async Task<Result<int>> EditTransaction(Transaction transactionNew, Transaction transactionOld)
     {
         var context = Context;
 
-        var validation = ValidateTransaction(transactionNew, _transactionToEdit);
+        var validation = ValidateTransaction(transactionNew, transactionOld);
         if (!validation.IsSuccess)
         {
             return validation.Map(_ => 0);
         }
 
-        var comparison = CompareTransactions(_transactionToEdit, transactionNew);
+        var comparison = CompareTransactions(transactionOld, transactionNew);
 
         if (!comparison.HasChanges)
         {
-            return _transactionToEdit.Id;
+            return transactionOld.Id;
         }
 
         if (!comparison.MutationsChanged)
         {
-            await UpdateTransactionMetadataAsync(transactionNew, _transactionToEdit, context);
-            return _transactionToEdit.Id;
+            await UpdateTransactionMetadataAsync(transactionNew, transactionOld, context);
+            return transactionOld.Id;
         }
 
         
         //*** Normal Edit flow -> proccess the modified mutations
         context.ChangeTracker?.Clear();
-        var result = 0;
-        if (_transactionToEdit == null || transactionNew == null)
+        if (transactionOld == null || transactionNew == null)
         {
             return 0;
         }
         try
         {
             var transactionToEdit = await context.Transactions
-                .Where(x => x.Id == _transactionToEdit.Id)
+                .Where(x => x.Id == transactionOld.Id)
                 .Include(x => x.Mutations)
                     .ThenInclude(x => x.Asset)
                     .ThenInclude(a => a.Coin)
@@ -803,10 +788,10 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             transactionToEdit.Mutations = mutationsToEdit;
 
             context.Transactions.Update(transactionToEdit);
-            result = await context.SaveChangesAsync();
+            await context.SaveChangesAsync();
 
             //*** reflect type 'Transaction' also to 'Transaction' for Binding purpose
-            _transactionToEdit.Mutations = transactionToEdit.Mutations;
+            transactionOld.Mutations = transactionToEdit.Mutations;
         }
         catch (Exception ex)
         {
@@ -817,7 +802,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             context.ChangeTracker?.Clear();
         }
-        return _transactionToEdit.Id;
+        return transactionOld.Id;
         
 
     }
@@ -847,18 +832,20 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
     private static bool IsMutationModified(Mutation mutationNew, Mutation mutationToEdit)
     {
-        return !(mutationToEdit.Price.Equals(mutationNew.Price) && mutationToEdit.Qty.Equals(mutationNew.Qty));
+
+
+
+        return !(Math.Abs(mutationToEdit.Price - mutationNew.Price) < 1e-9 && Math.Abs(mutationToEdit.Qty - mutationNew.Qty) < 1e-9);
     }
 
-    public async Task<Result<int>> DeleteTransaction(Transaction _transactionToDelete)
+    public async Task<Result<int>> DeleteTransaction(Transaction transactionToDelete)
     {
         var context = Context;
         context.ChangeTracker?.Clear();
-        var result = 0;
         try
         {
             var transaction = await context.Transactions
-                .Where(x => x.Id == _transactionToDelete.Id)
+                .Where(x => x.Id == transactionToDelete.Id)
                 .Include(m => m.Mutations)
                 .ThenInclude(m => m.Asset)
                 .SingleAsync();
@@ -866,11 +853,11 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             foreach (var mutation in transaction.Mutations.OrderBy(x => x.Type))
             {
                 mutation.Asset = (await ReverseAndRecalculateAsset(mutation))
-                    .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err)); ;
+                    .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err));
                 context.Mutations.Remove(mutation);
             }
             context.Transactions.Remove(transaction);
-            result = context.SaveChanges();
+            await context.SaveChangesAsync();
             context.ChangeTracker?.Clear();
             await RemoveAssetsWithoutMutations();
         }
@@ -883,7 +870,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         {
             context.ChangeTracker?.Clear();
         }
-        return _transactionToDelete.Id;
+        return transactionToDelete.Id;
     }
     
     private async Task<Result<bool>> RemoveAssetsWithoutMutations()
@@ -1008,7 +995,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 .Select(grouped => new Transaction
                 {
                     Id = grouped.Key,
-                    RequestedAsset = grouped.Select(a => a.Asset).Where(w => w.Id == assetId).SingleOrDefault() ?? new Asset(),
+                    RequestedAsset = grouped.Select(a => a.Asset).SingleOrDefault(w => w.Id == assetId) ?? new Asset(),
                     TimeStamp = grouped.Select(t => t.Transaction.TimeStamp).SingleOrDefault(),
                     Note = grouped.Select(t => t.Transaction.Note).SingleOrDefault() ?? string.Empty,
                     Mutations = grouped.Select(t => t.Transaction.Mutations).SingleOrDefault() ?? new List<Mutation>(),
@@ -1024,7 +1011,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
             return assetTransactions;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return new List<Transaction>();
         }
@@ -1062,7 +1049,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             coinTransactions ??= [];
             return coinTransactions;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return new List<Transaction>();
         }
@@ -1089,7 +1076,6 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                     break;
                 case "Out":
                     //*** OUT flow does not affect the averageCostPrice of the remaining qty. So no calculation needed for this.
-                    //asset.Qty -= mutation.Qty;
                     asset.Qty = SubtractQuantity(asset.Qty, mutation.Qty);
 
                     //*** if very small amount remains then set it to zero. Might be a precision failure
@@ -1132,94 +1118,139 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         return Math.Abs(result) < QuantityTolerance ? 0 : result;
     }
 
-
-
-    private async Task<Result<Asset>> ReverseAndRecalculateAsset(Mutation mutationNew, Mutation mutationToEdit)
+    private async Task<Result<Asset>> ReverseAndRecalculateAsset(Mutation mutationToDelete)
     {
-        var hasPersistedAssets = EnsureMutationsHavePersistedAssets(mutationNew, mutationToEdit).IfFail(false);
-        if (!hasPersistedAssets)
-        {
-            return new Result<Asset>(new InvalidOperationException($"Mutations cannot have non-persisted assets"));
-        }
-
-
-        var context = Context;
-        Asset asset;
         try
         {
-            asset = await context.Assets
-                .Where(x => x.Id == mutationToEdit.Asset.Id)
+            var asset = await Context.Assets
+                .Where(x => x.Id == mutationToDelete.Asset.Id)
                 .SingleAsync();
 
-            //*** the only difference between the old and new mutation can be the 'qty' and/or 'price'
-            //*** in case of a difference both old qty and price will be reverted,
-            //*** followed by applying the new qty and price
-            switch (mutationNew.Direction.ToString())
-            {
-                case "In":
-                    //*** revert old
-                    if (SubtractQuantity(asset.Qty, mutationToEdit.Qty) != 0)
-                    {
-                        asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) - (mutationToEdit.Qty * mutationToEdit.Price)) / (asset.Qty - mutationToEdit.Qty);
-                        asset.Qty -= mutationToEdit.Qty;
-                        //*** if very small amount remains then set it to zero. Might be a precision failure
-                        if (Math.Abs(asset.Qty) < 0.0001
-                            && asset.Coin is not null
-                            && asset.Coin.Price > 0
-                            && (asset.Coin.Price * Math.Abs(asset.Qty)) < 0.01)
-                        {
-                            asset.Qty = 0;
-                            asset.AverageCostPrice = 0;
-                        }
-                    }
-                    else
-                    {
-                        asset.AverageCostPrice = 0;
-                        asset.Qty = 0;
-                    }
-                    //*** apply new
-                    if (asset.Qty + mutationNew.Qty != 0)
-                    {
-                        asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) + (mutationNew.Qty * mutationNew.Price)) / (asset.Qty + mutationNew.Qty);
-                        asset.Qty += mutationNew.Qty;
-                    }
-                    else
-                    {
-                        asset.AverageCostPrice = 0;
-                        asset.Qty = 0;
-                    }
-                    //*** check if final Qty is positive.
-                    if (asset.Qty < 0)
-                    {
-                        return new Result<Asset>(new InvalidOperationException($"Transaction reversed! \r\nInsufficient quantity remains for {asset.Coin.Symbol} in {asset.Account.Name}."));
-                    }
-                    break;
-                case "Out":
-                    //*** revert old
-                    //*** OUT flow does not affect the averageCostPrice of the remaining qty. So no calculation needed for this.
-                    asset.Qty += mutationToEdit.Qty;
-                    //*** apply new
-                    asset.Qty = SubtractQuantity(asset.Qty, mutationNew.Qty);
-                    //asset.Qty -= mutationNew.Qty;
-                    //*** if very small amount remains then set it to zero. Might be a precision failure
-                    if (Math.Abs(asset.Qty) < 0.0001 && asset.Coin is not null && asset.Coin.Price > 0 && (asset.Coin.Price * Math.Abs(asset.Qty)) < 0.01)
-                    {
-                        asset.Qty = 0;
-                        asset.AverageCostPrice = 0;
-                    }
-                    if (asset.Qty < 0)
-                    {
-                        return new Result<Asset>(new InvalidOperationException($"Transaction reversed! \r\nInsufficient quantity remains for {asset.Coin.Symbol} in {asset.Account.Name}."));
-                    }
-                    break;
-            }
+            ReverseDeletedMutation(asset, mutationToDelete);
 
+            return asset.Qty < 0
+                ? InsufficientQuantityResult(asset)
+                : asset;
         }
         catch (Exception ex)
         {
             return new Result<Asset>(ex);
         }
-        return asset;
+    }
+
+    private async Task<Result<Asset>> ReverseAndRecalculateAsset(Mutation mutationNew, Mutation mutationToEdit)
+    {
+        if (!EnsureMutationsHavePersistedAssets(mutationNew, mutationToEdit).IfFail(false))
+        {
+            return new Result<Asset>(new InvalidOperationException("Mutations cannot have non-persisted assets"));
+        }
+
+        try
+        {
+            var asset = await Context.Assets
+                .Where(x => x.Id == mutationToEdit.Asset.Id)
+                .SingleAsync();
+
+            return RecalculateEditedAsset(asset, mutationNew, mutationToEdit);
+        }
+        catch (Exception ex)
+        {
+            return new Result<Asset>(ex);
+        }
+    }
+
+    private static void ReverseDeletedMutation(Asset asset, Mutation mutationToDelete)
+    {
+        switch (mutationToDelete.Direction)
+        {
+            case MutationDirection.In:
+                ReverseIncomingMutationForDeletion(asset, mutationToDelete);
+                break;
+            case MutationDirection.Out:
+                asset.Qty += mutationToDelete.Qty;
+                break;
+        }
+    }
+
+    private static void ReverseIncomingMutationForDeletion(Asset asset, Mutation mutationToDelete)
+    {
+        if (asset.Qty - mutationToDelete.Qty != 0)
+        {
+            asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) - (mutationToDelete.Qty * mutationToDelete.Price)) / (asset.Qty - mutationToDelete.Qty);
+            asset.Qty = SubtractQuantity(asset.Qty, mutationToDelete.Qty);
+            NormalizeSmallQuantity(asset);
+            return;
+        }
+
+        asset.AverageCostPrice = 0;
+        asset.Qty = 0;
+    }
+
+    private static Result<Asset> RecalculateEditedAsset(Asset asset, Mutation mutationNew, Mutation mutationToEdit)
+    {
+        switch (mutationNew.Direction)
+        {
+            case MutationDirection.In:
+                ReverseIncomingMutation(asset, mutationToEdit);
+                ApplyIncomingMutation(asset, mutationNew);
+                break;
+            case MutationDirection.Out:
+                asset.Qty += mutationToEdit.Qty;
+                asset.Qty = SubtractQuantity(asset.Qty, mutationNew.Qty);
+                NormalizeSmallQuantity(asset);
+                break;
+            default:
+                return asset;
+        }
+
+        return asset.Qty < 0
+            ? InsufficientQuantityResult(asset)
+            : asset;
+    }
+
+    private static void ReverseIncomingMutation(Asset asset, Mutation mutationToEdit)
+    {
+        if (SubtractQuantity(asset.Qty, mutationToEdit.Qty) != 0)
+        {
+            asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) - (mutationToEdit.Qty * mutationToEdit.Price)) / (asset.Qty - mutationToEdit.Qty);
+            asset.Qty -= mutationToEdit.Qty;
+            NormalizeSmallQuantity(asset);
+            return;
+        }
+
+        asset.AverageCostPrice = 0;
+        asset.Qty = 0;
+    }
+
+    private static void ApplyIncomingMutation(Asset asset, Mutation mutationNew)
+    {
+        if (asset.Qty + mutationNew.Qty != 0)
+        {
+            asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) + (mutationNew.Qty * mutationNew.Price)) / (asset.Qty + mutationNew.Qty);
+            asset.Qty += mutationNew.Qty;
+            return;
+        }
+
+        asset.AverageCostPrice = 0;
+        asset.Qty = 0;
+    }
+
+    private static void NormalizeSmallQuantity(Asset asset)
+    {
+        if (Math.Abs(asset.Qty) < 0.0001
+            && asset.Coin is not null
+            && asset.Coin.Price > 0
+            && (asset.Coin.Price * Math.Abs(asset.Qty)) < 0.01)
+        {
+            asset.Qty = 0;
+            asset.AverageCostPrice = 0;
+        }
+    }
+
+    private static Result<Asset> InsufficientQuantityResult(Asset asset)
+    {
+        return new Result<Asset>(new InvalidOperationException(
+            $"Transaction reversed! \r\nInsufficient quantity remains for {asset.Coin.Symbol} in {asset.Account.Name}."));
     }
     private async Task<Result<Asset>> ReverseAndRecalculateFee(Mutation mutationNew, Mutation mutationToEdit)
     {
@@ -1233,7 +1264,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         Asset assetNew;
         try
         {
-            if (mutationToEdit.Asset.Id != mutationNew.Asset.Id || mutationToEdit.Qty != mutationNew.Qty)
+            if (mutationToEdit.Asset.Id != mutationNew.Asset.Id || Math.Abs(mutationToEdit.Qty - mutationNew.Qty) > 1e-9)
             {
                 //*** FEE is always "OUT":
                 //*** revert old
@@ -1247,7 +1278,6 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 assetNew = await context.Assets
                     .Where(x => x.Coin.Symbol.ToLower() == mutationNew.Asset.Coin.Symbol.ToLower() && x.Account.Name.ToLower() == mutationNew.Asset.Account.Name.ToLower())
                     .SingleAsync();
-                //assetNew.Qty -= mutationNew.Qty;
                 assetNew.Qty = SubtractQuantity(assetNew.Qty, mutationNew.Qty);
                 //*** if very small amount remains then set it to zero. Might be a precision failure
                 if (Math.Abs(assetNew.Qty) < 0.0001 && assetNew.Coin is not null && assetNew.Coin.Price > 0 && (assetNew.Coin.Price * Math.Abs(assetNew.Qty)) < 0.01)
@@ -1292,11 +1322,12 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
     private static Result<Asset> CreateNewAsset(PortfolioContext? context, Mutation mutation)
     {
+        if (context is null || mutation is null) { return new Result<Asset>(new ArgumentNullException(nameof(context))); }
         Asset asset;
         try
         {
-            var coin = context.Coins.Where(x => x.Id == mutation.Asset.Coin.Id).Include(x => x.PriceLevels).Include(x => x.Narrative).Single(); //.First();
-            var account = context.Accounts.Where(x => x.Id == mutation.Asset.Account.Id).Single();   //.First();
+            var coin = context.Coins.Single(x => x.Id == mutation.Asset.Coin.Id);
+            var account = context.Accounts.Single(x => x.Id == mutation.Asset.Account.Id);
 
             if (mutation.Direction == MutationDirection.In) // && currentAsset == NULL
             {
@@ -1306,7 +1337,6 @@ public partial class TransactionService :  ObservableObject, ITransactionService
                 mutation.Asset.Qty = mutation.Qty;
                 mutation.Asset.Coin.IsAsset = true;
                 //*** keep track of newly added asset, because this asset is not yet to be found in the dbcontext
-                asset = new Asset();
                 asset = mutation.Asset;
             }
             else //*** in case something went wrong... MutationDirection.OUT WHICH CAN'T BE
@@ -1320,52 +1350,7 @@ public partial class TransactionService :  ObservableObject, ITransactionService
             return new Result<Asset>(ex);
         }
     }
-    private async Task<Result<Asset>> ReverseAndRecalculateAsset(Mutation mutation)
-    {
-        var context = Context;
-        Asset asset;
-        try
-        {
-            asset = await context.Assets.Where(x => x.Id == mutation.Asset.Id).SingleAsync();
-            switch (mutation.Direction.ToString())
-            {
-                case "In": //*** revert IN, so subtract instead of add
-                    if (asset.Qty - mutation.Qty != 0)
-                    {
-                        asset.AverageCostPrice = ((asset.Qty * asset.AverageCostPrice) - (mutation.Qty * mutation.Price)) / (asset.Qty - mutation.Qty);
-                        asset.Qty = SubtractQuantity(asset.Qty, mutation.Qty);
-                        //*** if very small amount remains then set it to zero. Might be a precision failure
-                        if (Math.Abs(asset.Qty) < 0.0001
-                            && asset.Coin is not null
-                            && asset.Coin.Price > 0
-                            && (asset.Coin.Price * Math.Abs(asset.Qty)) < 0.01)
-                        {
-                            asset.Qty = 0;
-                            asset.AverageCostPrice = 0;
-                        }
-                    }
-                    else
-                    {
-                        asset.AverageCostPrice = 0;
-                        asset.Qty = 0;
-                    }
-                    if (asset.Qty < 0)
-                    {
-                        return new Result<Asset>(new InvalidOperationException($"Transaction reversed! \r\nInsufficient quantity remains for {asset.Coin.Symbol} in {asset.Account.Name}."));
-                    }
-                    break;
-                case "Out": //*** Revert OUT, so add instead of subtract
-                    //***OUT flow does not affect the averageCostPrice of the remaining qty. So no calculation needed for this.
-                    asset.Qty += mutation.Qty;
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            return new Result<Asset>(ex);
-        }
-        return asset;
-    }
+    
 
     public void ReloadValues()
     {
@@ -1413,118 +1398,24 @@ public partial class TransactionService :  ObservableObject, ITransactionService
 
         if (original is not null)
         {
-            //*** check if immutable fields haven't been modified somehow
-            original.ExtractDetailsFromMutations();
-            transaction.ExtractDetailsFromMutations();
-            var originalDetails = original.Details;
-            var editedDetails = transaction.Details;
-
-            if (editedDetails is null)
+            var immutableFieldsResult = ValidateImmutableFields(transaction, original);
+            if (!immutableFieldsResult.IsSuccess)
             {
-                return new Result<bool>(new ArgumentException("Edited transaction details are missing."));
-            }
-
-            if (originalDetails.TransactionType != editedDetails.TransactionType
-                || originalDetails.CoinASymbol != editedDetails.CoinASymbol
-                || originalDetails.CoinAName != editedDetails.CoinAName
-                || originalDetails.CoinBSymbol != editedDetails.CoinBSymbol
-                || originalDetails.CoinBName != editedDetails.CoinBName
-                || originalDetails.AccountFrom != editedDetails.AccountFrom
-                || originalDetails.AccountTo != editedDetails.AccountTo)
-            {
-                return new Result<bool>(new InvalidOperationException("Immutable transaction fields cannot be modified."));
+                return immutableFieldsResult;
             }
         }
 
-        var first = mutations.First();
-        var type = first.Type;
-
-        if (mutations.Any(x => x.Type == TransactionKind.Fee) && type != TransactionKind.Fee)
+        var type = mutations[0].Type;
+        var typeResult = ValidateMutationType(mutations, type);
+        if (!typeResult.IsSuccess)
         {
-            if (type is not (TransactionKind.Buy or TransactionKind.Sell or TransactionKind.Convert or TransactionKind.Transfer))
-            {
-                return new Result<bool>(new ArgumentException("Fee is only valid on buy, sell, convert, or transfer transactions."));
-            }
+            return typeResult;
         }
 
-        switch (type)
+        var feeResult = ValidateFees(mutations);
+        if (!feeResult.IsSuccess)
         {
-            case TransactionKind.Deposit:
-            case TransactionKind.Withdraw:
-                if (mutations.Count != 1)
-                {
-                    return new Result<bool>(new ArgumentException($"{type} must contain exactly one mutation."));
-                }
-
-                var direction = type == TransactionKind.Deposit
-                    ? MutationDirection.In
-                    : MutationDirection.Out;
-
-                if (first.Direction != direction)
-                {
-                    return new Result<bool>(new ArgumentException($"{type} has an invalid mutation direction."));
-                }
-
-                break;
-
-            case TransactionKind.Transfer:
-                if (mutations.Count is < 2 or > 3)
-                {
-                    return new Result<bool>(new ArgumentException("Transfer must contain two mutations and may contain one fee."));
-                }
-
-                if (!mutations.Where(x => x.Type == TransactionKind.Transfer)
-                    .Select(x => x.Direction)
-                    .OrderBy(x => x)
-                    .SequenceEqual([MutationDirection.In, MutationDirection.Out]))
-                {
-                    return new Result<bool>(new ArgumentException("Transfer must contain one IN and one OUT mutation."));
-                }
-
-                break;
-
-            case TransactionKind.Buy:
-            case TransactionKind.Sell:
-            case TransactionKind.Convert:
-                var regularMutations = mutations.Where(x => x.Type != TransactionKind.Fee).ToList();
-
-                if (regularMutations.Count != 2)
-                {
-                    return new Result<bool>(new ArgumentException($"{type} must contain exactly one IN and one OUT mutation."));
-                }
-
-                if (regularMutations.Count(x => x.Direction == MutationDirection.In) != 1
-                    || regularMutations.Count(x => x.Direction == MutationDirection.Out) != 1)
-                {
-                    return new Result<bool>(new ArgumentException($"{type} must contain exactly one IN and one OUT mutation."));
-                }
-
-                break;
-
-            case TransactionKind.Fee:
-                return new Result<bool>(new ArgumentException("A transaction cannot contain only a fee mutation."));
-        }
-
-        var fees = mutations.Where(x => x.Type == TransactionKind.Fee).ToList();
-
-        if (fees.Count > 1)
-        {
-            return new Result<bool>(new ArgumentException("A transaction cannot contain more than one fee mutation."));
-        }
-
-        if (fees.Count == 1)
-        {
-            var fee = fees.Single();
-
-            if (fee.Direction != MutationDirection.Out)
-            {
-                return new Result<bool>(new ArgumentException("A fee mutation must have OUT direction."));
-            }
-
-            if (fee.Qty <= 0)
-            {
-                return new Result<bool>(new ArgumentException("A fee quantity must be greater than zero."));
-            }
+            return feeResult;
         }
 
         if (mutations.Any(x => x.Type != TransactionKind.Fee && x.Qty <= 0))
@@ -1533,6 +1424,137 @@ public partial class TransactionService :  ObservableObject, ITransactionService
         }
 
         return new Result<bool>(true);
+    }
+
+    private static Result<bool> ValidateImmutableFields(Transaction transaction, Transaction original)
+    {
+        original.ExtractDetailsFromMutations();
+        transaction.ExtractDetailsFromMutations();
+
+        var originalDetails = original.Details;
+        var editedDetails = transaction.Details;
+
+        if (editedDetails is null)
+        {
+            return new Result<bool>(new ArgumentException("Edited transaction details are missing."));
+        }
+
+        if (originalDetails.TransactionType != editedDetails.TransactionType
+            || originalDetails.CoinASymbol != editedDetails.CoinASymbol
+            || originalDetails.CoinAName != editedDetails.CoinAName
+            || originalDetails.CoinBSymbol != editedDetails.CoinBSymbol
+            || originalDetails.CoinBName != editedDetails.CoinBName
+            || originalDetails.AccountFrom != editedDetails.AccountFrom
+            || originalDetails.AccountTo != editedDetails.AccountTo)
+        {
+            return new Result<bool>(new InvalidOperationException("Immutable transaction fields cannot be modified."));
+        }
+
+        return new Result<bool>(true);
+    }
+
+    private static Result<bool> ValidateMutationType(List<Mutation> mutations, TransactionKind type)
+    {
+        if (mutations.Any(x => x.Type == TransactionKind.Fee)
+            && type != TransactionKind.Fee
+            && type is not (TransactionKind.Buy or TransactionKind.Sell or TransactionKind.Convert or TransactionKind.Transfer))
+        {
+            return new Result<bool>(new ArgumentException("Fee is only valid on buy, sell, convert, or transfer transactions."));
+        }
+
+        switch (type)
+        {
+            case TransactionKind.Deposit:
+            case TransactionKind.Withdraw:
+                return ValidateDepositOrWithdrawal(mutations, type);
+
+            case TransactionKind.Transfer:
+                return ValidateTransfer(mutations);
+
+            case TransactionKind.Buy:
+            case TransactionKind.Sell:
+            case TransactionKind.Convert:
+                return ValidateTrade(mutations, type);
+
+            case TransactionKind.Fee:
+                return new Result<bool>(new ArgumentException("A transaction cannot contain only a fee mutation."));
+
+            default:
+                return new Result<bool>(true);
+        }
+    }
+
+    private static Result<bool> ValidateDepositOrWithdrawal(List<Mutation> mutations, TransactionKind type)
+    {
+        if (mutations.Count != 1)
+        {
+            return new Result<bool>(new ArgumentException($"{type} must contain exactly one mutation."));
+        }
+
+        var expectedDirection = type == TransactionKind.Deposit
+            ? MutationDirection.In
+            : MutationDirection.Out;
+
+        return mutations[0].Direction != expectedDirection
+            ? new Result<bool>(new ArgumentException($"{type} has an invalid mutation direction."))
+            : new Result<bool>(true);
+    }
+
+    private static Result<bool> ValidateTransfer(List<Mutation> mutations)
+    {
+        if (mutations.Count is < 2 or > 3)
+        {
+            return new Result<bool>(new ArgumentException("Transfer must contain two mutations and may contain one fee."));
+        }
+
+        var directions = mutations
+            .Where(x => x.Type == TransactionKind.Transfer)
+            .Select(x => x.Direction)
+            .OrderBy(x => x);
+
+        return !directions.SequenceEqual([MutationDirection.In, MutationDirection.Out])
+            ? new Result<bool>(new ArgumentException("Transfer must contain one IN and one OUT mutation."))
+            : new Result<bool>(true);
+    }
+
+    private static Result<bool> ValidateTrade(List<Mutation> mutations, TransactionKind type)
+    {
+        var regularMutations = mutations.Where(x => x.Type != TransactionKind.Fee).ToList();
+        var hasOneInAndOneOut = regularMutations.Count(x => x.Direction == MutationDirection.In) == 1
+            && regularMutations.Count(x => x.Direction == MutationDirection.Out) == 1;
+
+        if (regularMutations.Count != 2 || !hasOneInAndOneOut)
+        {
+            return new Result<bool>(new ArgumentException($"{type} must contain exactly one IN and one OUT mutation."));
+        }
+
+        return new Result<bool>(true);
+    }
+
+    private static Result<bool> ValidateFees(List<Mutation> mutations)
+    {
+        var fees = mutations.Where(x => x.Type == TransactionKind.Fee).ToList();
+
+        if (fees.Count > 1)
+        {
+            return new Result<bool>(new ArgumentException("A transaction cannot contain more than one fee mutation."));
+        }
+
+        if (fees.Count == 0)
+        {
+            return new Result<bool>(true);
+        }
+
+        var fee = fees[0];
+
+        if (fee.Direction != MutationDirection.Out)
+        {
+            return new Result<bool>(new ArgumentException("A fee mutation must have OUT direction."));
+        }
+
+        return fee.Qty <= 0
+            ? new Result<bool>(new ArgumentException("A fee quantity must be greater than zero."))
+            : new Result<bool>(true);
     }
 
 

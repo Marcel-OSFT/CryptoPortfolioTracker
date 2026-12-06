@@ -1,37 +1,31 @@
-using CryptoPortfolioTracker.Models;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.Drawing;
+using LiveChartsCore.Measure;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
-using SkiaSharp;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using LiveChartsCore.Measure;
 using Microsoft.UI.Xaml.Input;
+using SkiaSharp;
 
 namespace CryptoPortfolioTracker.Controls;
 
 public sealed partial class AssetChartControl : UserControl
 {
-    private DateTimeAxis? dateAxis;
-    private Axis? valueAxis;
-    private string selectedTimeRange = "All";
-    private const double YAxisHoverWidth = 70;
-    private const double XAxisHoverHeight = 36;
+    public static readonly DependencyProperty CurrencyProperty = DependencyProperty.Register(nameof(Currency), typeof(string), typeof(AssetChartControl), new PropertyMetadata("usd", OnChartInputChanged));
+    public static readonly DependencyProperty DataPointsProperty = DependencyProperty.Register(nameof(DataPoints), typeof(List<DataPoint>), typeof(AssetChartControl), new PropertyMetadata(null, OnChartInputChanged));
 
-    public static readonly DependencyProperty DataPointsProperty = DependencyProperty.Register( nameof(DataPoints), typeof(List<DataPoint>), typeof(AssetChartControl), new PropertyMetadata(null, OnChartInputChanged)); 
-    public static readonly DependencyProperty CurrencyProperty = DependencyProperty.Register( nameof(Currency), typeof(string), typeof(AssetChartControl), new PropertyMetadata("usd", OnChartInputChanged)); 
-    public List<DataPoint>? DataPoints
-    {
-        get => (List<DataPoint>?)GetValue(DataPointsProperty);
-        set => SetValue(DataPointsProperty, value);
-    }
+    public static readonly DependencyProperty InComingTransactionsDataPointsProperty =
+    DependencyProperty.Register(nameof(InComingTransactionsDataPoints), typeof(List<TransactionDateTimePoint>), typeof(AssetChartControl), new PropertyMetadata(null, OnChartInputChanged));
+
+    public static readonly DependencyProperty OutGoingTransactionsDataPointsProperty =
+        DependencyProperty.Register(nameof(OutGoingTransactionsDataPoints), typeof(List<TransactionDateTimePoint>), typeof(AssetChartControl), new PropertyMetadata(null, OnChartInputChanged));
+
+    private const double XAxisHoverHeight = 36;
+    private const double YAxisHoverWidth = 70;
+    private DateTimeAxis? dateAxis;
+    private string selectedTimeRange = "All";
+    private Axis? valueAxis;
 
     public string Currency
     {
@@ -39,75 +33,29 @@ public sealed partial class AssetChartControl : UserControl
         set => SetValue(CurrencyProperty, value);
     }
 
+    public List<DataPoint>? DataPoints
+    {
+        get => (List<DataPoint>?)GetValue(DataPointsProperty);
+        set => SetValue(DataPointsProperty, value);
+    }
+
+    public List<TransactionDateTimePoint>? InComingTransactionsDataPoints
+    {
+        get => (List<TransactionDateTimePoint>?)GetValue(InComingTransactionsDataPointsProperty);
+        set => SetValue(InComingTransactionsDataPointsProperty, value);
+    }
+
+    public List<TransactionDateTimePoint>? OutGoingTransactionsDataPoints
+    {
+        get => (List<TransactionDateTimePoint>?)GetValue(OutGoingTransactionsDataPointsProperty);
+        set => SetValue(OutGoingTransactionsDataPointsProperty, value);
+    }
+
     public AssetChartControl()
     {
         InitializeComponent();
         UpdateChart();
     }
-
-    private static void OnChartInputChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
-    {
-        ((AssetChartControl)sender).UpdateChart();
-    }
-
-    private void UpdateChart()
-    {
-        var points = DataPoints;
-
-        if (points is null || points.Count == 0)
-        {
-            Chart.Series = [];
-            EmptyMessage.Visibility = Visibility.Visible;
-            return;
-        }
-
-        var culture = CultureInfo.CurrentCulture;
-        var currency = Currency.ToLowerInvariant();
-        var values = points
-            .OrderBy(point => point.Date)
-            .Select(point => new DateTimePoint(
-                point.Date.ToDateTime(TimeOnly.MinValue),
-                point.GetValue(currency)))
-            .ToArray();
-
-        Chart.Series = new ISeries[]
-        {
-            new LineSeries<DateTimePoint>
-            {
-                Values = values,
-                Name = currency.ToUpperInvariant(),
-                LineSmoothness = 0.2,
-                GeometrySize = 0,
-                DataPadding = new LvcPoint(0.1f, 0.1f),
-                Stroke = new SolidColorPaint(SKColors.DarkGoldenrod) { StrokeThickness = 1 }
-            }
-        };
-
-        valueAxis = new Axis
-        {
-            MinLimit = 0,
-            TextSize = 12,
-            Labeler = value => FormatCurrencyAxisLabel(value, currency, culture),
-            SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128))
-            {
-                StrokeThickness = 1
-            }
-        };
-
-        Chart.YAxes = new Axis[] { valueAxis };
-
-        dateAxis = new DateTimeAxis(TimeSpan.FromDays(1), date => date.ToString("d", culture))
-        {
-            TextSize = 12
-        };
-
-        Chart.XAxes = new Axis[] { dateAxis };
-        ApplyTimeRange(points);
-
-        EmptyMessage.Visibility = Visibility.Collapsed;
-    }
-
-
 
     private static string FormatCurrencyAxisLabel(double value, string currency, CultureInfo culture)
     {
@@ -130,24 +78,9 @@ public sealed partial class AssetChartControl : UserControl
         return value < 0 ? $"-{symbol}{formattedValue}" : $"{symbol}{formattedValue}";
     }
 
-    private void TimeRangeButton_Click(object sender, RoutedEventArgs e)
+    private static void OnChartInputChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
-        if (sender is not ToggleButton button || button.Tag is not string range)
-        {
-            return;
-        }
-
-        selectedTimeRange = range;
-        OneMonthButton.IsChecked = range == "1M";
-        ThreeMonthButton.IsChecked = range == "3M";
-        SixMonthButton.IsChecked = range == "6M";
-        OneYearButton.IsChecked = range == "1Y";
-        AllButton.IsChecked = range == "All";
-
-        if (DataPoints is { Count: > 0 } points)
-        {
-            ApplyTimeRange(points);
-        }
+        ((AssetChartControl)sender).UpdateChart();
     }
 
     private void ApplyTimeRange(List<DataPoint> points)
@@ -195,6 +128,10 @@ public sealed partial class AssetChartControl : UserControl
         valueAxis.MaxLimit = maxValue > 0 ? maxValue * 1.05 : 1;
     }
 
+    private void Chart_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        Chart.ZoomMode = ZoomAndPanMode.Both;
+    }
 
     private void Chart_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
@@ -214,10 +151,98 @@ public sealed partial class AssetChartControl : UserControl
         }
     }
 
-    private void Chart_PointerExited(object sender, PointerRoutedEventArgs e)
+    private void TimeRangeButton_Click(object sender, RoutedEventArgs e)
     {
-        Chart.ZoomMode = ZoomAndPanMode.Both;
+        if (sender is not ToggleButton button || button.Tag is not string range)
+        {
+            return;
+        }
+
+        selectedTimeRange = range;
+        OneMonthButton.IsChecked = range == "1M";
+        ThreeMonthButton.IsChecked = range == "3M";
+        SixMonthButton.IsChecked = range == "6M";
+        OneYearButton.IsChecked = range == "1Y";
+        AllButton.IsChecked = range == "All";
+
+        if (DataPoints is { Count: > 0 } points)
+        {
+            ApplyTimeRange(points);
+        }
     }
 
+    private void UpdateChart()
+    {
+        var points = DataPoints;
 
+        if (points is null || points.Count == 0)
+        {
+            Chart.Series = [];
+            EmptyMessage.Visibility = Visibility.Visible;
+            return;
+        }
+
+        var culture = CultureInfo.CurrentCulture;
+        var currency = Currency.ToLowerInvariant();
+        var values = points
+            .OrderBy(point => point.Date)
+            .Select(point => new DateTimePoint(
+                point.Date.ToDateTime(TimeOnly.MinValue),
+                point.GetValue(currency)))
+            .ToArray();
+
+        Chart.Series = new ISeries[]
+         {
+            new LineSeries<DateTimePoint>
+            {
+                Values = values,
+                Name = currency.ToUpperInvariant(),
+                LineSmoothness = 0.2,
+                GeometrySize = 0,
+                DataPadding = new LvcPoint(0.1f, 0.1f),
+                Stroke = new SolidColorPaint(SKColors.DarkGoldenrod) { StrokeThickness = 1 }
+            },
+            new ScatterSeries<TransactionDateTimePoint>
+            {
+                Values = InComingTransactionsDataPoints,
+                Name = "Incoming",
+                GeometrySize = 10,
+                Fill = new SolidColorPaint(SKColors.LimeGreen),
+                Stroke = new SolidColorPaint(SKColors.DarkGreen) { StrokeThickness = 1 },
+                YToolTipLabelFormatter = point => point.Model?.ToolTipContent ?? string.Empty
+            },
+            new ScatterSeries<TransactionDateTimePoint>
+            {
+                Values = OutGoingTransactionsDataPoints,
+                Name = "Outgoing",
+                GeometrySize = 10,
+                Fill = new SolidColorPaint(SKColors.IndianRed),
+                Stroke = new SolidColorPaint(SKColors.DarkRed) { StrokeThickness = 1 },
+                YToolTipLabelFormatter = point => point.Model?.ToolTipContent ?? string.Empty
+            }
+ };
+
+        valueAxis = new Axis
+        {
+            MinLimit = 0,
+            TextSize = 12,
+            Labeler = value => FormatCurrencyAxisLabel(value, currency, culture),
+            SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128))
+            {
+                StrokeThickness = 1
+            }
+        };
+
+        Chart.YAxes = new Axis[] { valueAxis };
+
+        dateAxis = new DateTimeAxis(TimeSpan.FromDays(1), date => date.ToString("d", culture))
+        {
+            TextSize = 12
+        };
+
+        Chart.XAxes = new Axis[] { dateAxis };
+        ApplyTimeRange(points);
+
+        EmptyMessage.Visibility = Visibility.Collapsed;
+    }
 }

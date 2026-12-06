@@ -1674,4 +1674,10 @@ Begin met de volgende stappen:
   <data name="Assets_TransactionsAll.Text" xml:space="preserve">
     <value>Alle Transacties</value>
   </data>
+  <data name="AssetsChart_Incoming" xml:space="preserve">
+    <value>Inkomend</value>
+  </data>
+  <data name="AssetsChart_Outgoing" xml:space="preserve">
+    <value>Uitgaand</value>
+  </data>
 </root>
