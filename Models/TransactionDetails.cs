@@ -1,18 +1,16 @@
-﻿using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class TransactionDetails : BaseModel
 {
     public TransactionDetails()
     {
-        
     }
 
     /// <summary>
     /// Below properties are the values taken from the TranactionDialog and can be used when editing a transaction
     /// </summary>
-    public TransactionKind TransactionType  { get; set; }
+    public TransactionKind TransactionType { get; set; }
+
     public string CoinASymbol { get; set; } = string.Empty;
     public string CoinAName { get; set; } = string.Empty;
     public string CoinBSymbol { get; set; } = string.Empty;
@@ -32,10 +30,10 @@ public partial class TransactionDetails : BaseModel
     /// Also the images and values are used for displaying in a ListView, not for the TransactionDialog
     /// </summary>
     public MutationDirection TransactionDirection { get; set; } = MutationDirection.NotSet;
+
     public string ImageUriA { get; set; } = string.Empty;
     public string ImageUriB { get; set; } = string.Empty;
     public string ImageUriFee { get; set; } = string.Empty;
     public double ValueA { get; set; }
     public double ValueB { get; set; }
-
 }

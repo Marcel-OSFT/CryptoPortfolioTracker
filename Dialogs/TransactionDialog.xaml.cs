@@ -17,7 +17,6 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
     #endregion Public Fields
 
     #region Private Fields
-
     private readonly Settings _appSettings;
 
     private readonly DispatcherTimer _notificationTimer;
@@ -79,7 +78,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
         };
         TransactionViewModel.PriceRequested += OnPriceRequested;
         TransactionViewModel.FeeCoinChanged += OnFeeCoinChanged;
-
+        TransactionViewModel.DialogValidator.Start();
     }
 
     #endregion Public Constructors
@@ -91,7 +90,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
         try
         {
 
-            TransactionViewModel.DialogValidator.Stop();
+            await TransactionViewModel.DialogValidator.StopAsync();
             transactionNew = await WrapUpTransactionData();
             Result = transactionNew;
         }
@@ -179,9 +178,9 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
         TransactionViewModel.AccountFrom = string.Empty;
     }
 
-    private void CloseButton_Cancel(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    private async void CloseButton_Cancel(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        TransactionViewModel.DialogValidator.Stop();
+        await TransactionViewModel.DialogValidator.StopAsync();
     }
 
     private void ConfigureDialogFields(string explainType, string assetTextA, string assetTextB, string accountTextA, string accountTextB, bool isAccountLinkEnabled = true)

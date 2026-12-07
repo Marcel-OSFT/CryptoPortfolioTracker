@@ -24,17 +24,18 @@ public class UserPreferences
 
         closeToPerc = 5;
         withinRangePerc = 20;
-        MaxPieCoins = 10;
-        AreValuesMasked = false;
-        HeatMapIndex = 0;
+        maxPieCoins = 10;
+        areValuesMasked = false;
+        heatMapIndex = 0;
 
         LastPortfolio = null;
-        RsiPeriod = 14;
-        MaPeriod = 50;
-        MaType = "SMA";
+        rsiPeriod = 14;
+        maPeriod = 50;
+        maType = "SMA";
     }
 
     private int refreshIntervalMinutes;
+
     public int RefreshIntervalMinutes
     {
         get => refreshIntervalMinutes;
@@ -48,6 +49,7 @@ public class UserPreferences
     }
 
     private ElementTheme appTheme;
+
     public ElementTheme AppTheme
     {
         get => appTheme;
@@ -61,6 +63,7 @@ public class UserPreferences
     }
 
     private string userID = string.Empty;
+
     public string UserID
     {
         get => userID;
@@ -74,6 +77,7 @@ public class UserPreferences
     }
 
     private string lastVersion = string.Empty;
+
     public string LastVersion
     {
         get => lastVersion;
@@ -87,6 +91,7 @@ public class UserPreferences
     }
 
     private bool isScrollBarsExpanded;
+
     public bool IsScrollBarsExpanded
     {
         get => isScrollBarsExpanded;
@@ -100,6 +105,7 @@ public class UserPreferences
     }
 
     private bool isHidingZeroBalances;
+
     public bool IsHidingZeroBalances
     {
         get => isHidingZeroBalances;
@@ -112,7 +118,8 @@ public class UserPreferences
         }
     }
 
-    private NumberFormatInfo numberFormat = new();
+    private NumberFormatInfo numberFormat;
+
     public NumberFormatInfo NumberFormat
     {
         get => numberFormat;
@@ -125,7 +132,8 @@ public class UserPreferences
         }
     }
 
-    private string appCultureLanguage = string.Empty;
+    private string appCultureLanguage;
+
     public string AppCultureLanguage
     {
         get => appCultureLanguage;
@@ -137,7 +145,9 @@ public class UserPreferences
             }
         }
     }
-    private string currency = string.Empty;
+
+    private string currency;
+
     public string Currency
     {
         get => currency;
@@ -151,6 +161,7 @@ public class UserPreferences
     }
 
     private bool isCheckForUpdate;
+
     public bool IsCheckForUpdate
     {
         get => isCheckForUpdate;
@@ -164,6 +175,7 @@ public class UserPreferences
     }
 
     private AppFontSize fontSize;
+
     public AppFontSize FontSize
     {
         get => fontSize;
@@ -177,6 +189,7 @@ public class UserPreferences
     }
 
     private bool isHidingCapitalFlow;
+
     public bool IsHidingCapitalFlow
     {
         get => isHidingCapitalFlow;
@@ -190,6 +203,7 @@ public class UserPreferences
     }
 
     private int withinRangePerc;
+
     public int WithinRangePerc
     {
         get => withinRangePerc;
@@ -198,11 +212,12 @@ public class UserPreferences
             if (value != withinRangePerc)
             {
                 withinRangePerc = value;
-
             }
         }
     }
+
     private int rsiPeriod;
+
     public int RsiPeriod
     {
         get => rsiPeriod;
@@ -211,11 +226,12 @@ public class UserPreferences
             if (value != rsiPeriod)
             {
                 rsiPeriod = value;
-
             }
         }
     }
+
     private int maPeriod;
+
     public int MaPeriod
     {
         get => maPeriod;
@@ -224,11 +240,12 @@ public class UserPreferences
             if (value != maPeriod)
             {
                 maPeriod = value;
-
             }
         }
     }
+
     private string maType;
+
     public string MaType
     {
         get => maType;
@@ -237,12 +254,12 @@ public class UserPreferences
             if (value != maType)
             {
                 maType = value;
-
             }
         }
     }
 
     private int closeToPerc;
+
     public int CloseToPerc
     {
         get => closeToPerc;
@@ -251,13 +268,13 @@ public class UserPreferences
             if (value != closeToPerc)
             {
                 closeToPerc = value;
-
             }
         }
     }
 
     //create property for MaxPieCoins
     private int maxPieCoins;
+
     public int MaxPieCoins
     {
         get => maxPieCoins;
@@ -271,6 +288,7 @@ public class UserPreferences
     }
 
     private bool areValuesMasked;
+
     public bool AreValuesMasked
     {
         get => areValuesMasked;
@@ -286,6 +304,7 @@ public class UserPreferences
     public Portfolio? LastPortfolio { get; set; }
 
     private int heatMapIndex;
+
     public int HeatMapIndex
     {
         get => heatMapIndex;
@@ -297,7 +316,4 @@ public class UserPreferences
             }
         }
     }
-
-
 }
-

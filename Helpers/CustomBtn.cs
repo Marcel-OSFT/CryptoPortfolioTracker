@@ -1,6 +1,5 @@
 ﻿
 using Microsoft.UI.Input;
-using Microsoft.UI.Xaml.Controls;
 
 namespace CryptoPortfolioTracker.Helpers
 {

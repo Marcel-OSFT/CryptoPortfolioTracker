@@ -1,14 +1,9 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-using System;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public class MutationBuilder
 {
     public MutationBuilder()
     {
-
     }
 
     private int _id;
@@ -22,27 +17,30 @@ public class MutationBuilder
 
     public static MutationBuilder Create() => new MutationBuilder();
 
-    
     public MutationBuilder OfType(TransactionKind type)
     {
         _type = type;
         return this;
     }
+
     public MutationBuilder QtyOf(double qty)
     {
         _qty = qty;
         return this;
     }
+
     public MutationBuilder PriceOf(double price)
     {
         _price = price;
         return this;
     }
+
     public MutationBuilder Direction(MutationDirection direction)
     {
         _direction = direction;
         return this;
     }
+
     public MutationBuilder WithAsset(Action<AssetBuilder> options)
     {
         var asset = AssetBuilder.Create();
@@ -50,11 +48,13 @@ public class MutationBuilder
         _asset = asset.Build();
         return this;
     }
+
     public MutationBuilder OfTransaction(Transaction transaction)
     {
         _transaction = transaction;
         return this;
     }
+
     public Mutation Build()
     {
         return new Mutation

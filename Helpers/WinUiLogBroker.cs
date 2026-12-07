@@ -1,14 +1,12 @@
-﻿
-using System;
-using System.Collections.ObjectModel;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Controls;
+﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Data;
 using Serilog.Events;
 using Serilog.Sinks.WinUi3;
 using Serilog.Sinks.WinUi3.LogViewModels;
+using System.Collections.ObjectModel;
 
 namespace CryptoPortfolioTracker.Helpers;
+
 public class ItemsRepeaterLogBroker : IWinUi3LogBroker
 {
     private readonly ILogViewModelBuilder _logViewModelBuilder;
@@ -27,7 +25,7 @@ public class ItemsRepeaterLogBroker : IWinUi3LogBroker
         AddLogEvent = logEvent => Logs.Add(_logViewModelBuilder.Build(logEvent));
         Logs.CollectionChanged += (sender, e) =>
         {
-            if (IsAutoScrollOn is true && sender is ObservableCollection<ILogViewModel> collection)
+            if (IsAutoScrollOn && sender is ObservableCollection<ILogViewModel>)
             {
                 scrollViewer.ChangeView(
                     horizontalOffset: 0,
@@ -38,5 +36,5 @@ public class ItemsRepeaterLogBroker : IWinUi3LogBroker
         };
     }
 
-    
+
 }

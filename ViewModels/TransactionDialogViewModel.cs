@@ -24,7 +24,7 @@ public partial class TransactionDialogViewModel : ObservableObject
 
     [ObservableProperty] public partial string DecimalSeparator { get; set; } = string.Empty;
     [ObservableProperty] public partial string DialogTitle { get; set; } = string.Empty;
-    [ObservableProperty] public partial Validator DialogValidator { get; set; } = new(10, true);
+    [ObservableProperty] public partial Validator DialogValidator { get; set; } = new(10);
     [ObservableProperty] public partial Visibility EarningsCheckBoxVisibility { get; set; }
     [ObservableProperty] public partial string FeeCoin { get; set; } = string.Empty;
     [ObservableProperty] public partial double FeeQty { get; set; }

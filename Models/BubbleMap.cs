@@ -1,8 +1,6 @@
-﻿using System;
-using LiveChartsCore.SkiaSharpView;
+﻿using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
-using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.Models;
 
@@ -52,18 +50,13 @@ public sealed class BubbleMap
                 MaxLimit = maxLimit,
                 Name = Localizer.Get().GetLocalizedString(axisTitleResourceKey),
                 NamePadding = new LiveChartsCore.Drawing.Padding(0, 0),
-                NamePaint = CreatePaint(SKColors.DarkGoldenrod, 15),
+                NamePaint = CreatePaint(SKColors.DarkGoldenrod),
                 NameTextSize = 15,
                 TextSize = 12,
-                LabelsPaint = CreatePaint(SKColors.DarkGoldenrod, 12),
+                LabelsPaint = CreatePaint(SKColors.DarkGoldenrod),
                 Padding = new LiveChartsCore.Drawing.Padding(1),
                 Labeler = value => $"{value:N0}",
                 SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
-                //SeparatorsPaint = new SolidColorPaint
-                //{
-                //    Color = SKColors.DarkGoldenrod,
-                //    StrokeThickness = 1
-                //}
             }
         ];
 
@@ -172,16 +165,12 @@ public sealed class BubbleMap
             : $"{point.Y:N0}";
     }
 
-    private static SolidColorPaint CreatePaint(SKColor color, double textSize)
+    private static SolidColorPaint CreatePaint(SKColor color)
     {
         return new SolidColorPaint
         {
             Color = color,
-            FontFamily = "Times New Roman",
-            SKFontStyle = new SKFontStyle(
-                SKFontStyleWeight.Normal,
-                SKFontStyleWidth.Normal,
-                SKFontStyleSlant.Italic)
+            SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
         };
     }
 }

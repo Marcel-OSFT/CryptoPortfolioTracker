@@ -1,15 +1,10 @@
-﻿using CryptoPortfolioTracker.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace CryptoPortfolioTracker.ViewModels
+﻿namespace CryptoPortfolioTracker.ViewModels
 {
     public static class ModelMapper
     {
         // ---- Summary mappers (safe) ----
 
-        public static CoinDisplay MapCoinSummary(Coin source)
+        public static CoinDisplay? MapCoinSummary(Coin source)
         {
             if (source is null) return null;
 
@@ -36,7 +31,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static AssetDisplay MapAssetSummary(Asset source)
+        public static AssetDisplay? MapAssetSummary(Asset source)
         {
             if (source is null) return null;
 
@@ -59,7 +54,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static AssetTotalsDisplay MapAssetTotalsSummary(AssetTotals source)
+        public static AssetTotalsDisplay? MapAssetTotalsSummary(AssetTotals source)
         {
             if (source is null) return null;
 
@@ -78,7 +73,7 @@ namespace CryptoPortfolioTracker.ViewModels
                 NetInvestment = source.NetInvestment
             };
         }
-        public static NarrativeDisplay MapNarrativeSummary(Narrative source)
+        public static NarrativeDisplay? MapNarrativeSummary(Narrative source)
         {
             if (source is null) return null;
 
@@ -96,7 +91,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static PriceLevelDisplay MapPriceLevelSummary(PriceLevel source)
+        public static PriceLevelDisplay? MapPriceLevelSummary(PriceLevel source)
         {
             if (source is null) return null;
 
@@ -112,7 +107,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static MutationDisplay MapMutationSummary(Mutation source)
+        public static MutationDisplay? MapMutationSummary(Mutation source)
         {
             if (source is null) return null;
 
@@ -128,7 +123,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static AccountDisplay MapAccountSummary(Account source)
+        public static AccountDisplay? MapAccountSummary(Account source)
         {
             if (source is null) return null;
 
@@ -143,7 +138,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static TransactionDisplay MapTransactionSummary(Transaction source)
+        public static TransactionDisplay? MapTransactionSummary(Transaction source)
         {
             if (source is null) return null;
 
@@ -161,7 +156,7 @@ namespace CryptoPortfolioTracker.ViewModels
         // ---- Full but safe display mapping ----
         // Only use these when you explicitly need the child collection and it is not cyclic.
 
-        public static CoinDisplay MapToDisplay(Coin source)
+        public static CoinDisplay? MapToDisplay(Coin source)
         {
             if (source is null) return null;
 
@@ -181,7 +176,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return coin;
         }
 
-        public static AssetDisplay MapToDisplay(Asset source)
+        public static AssetDisplay? MapToDisplay(Asset source)
         {
             if (source is null) return null;
 
@@ -197,7 +192,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return asset;
         }
 
-        public static AssetTotalsDisplay MapToDisplay(AssetTotals source)
+        public static AssetTotalsDisplay? MapToDisplay(AssetTotals source)
         {
             if (source is null) return null;
 
@@ -209,7 +204,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return result;
         }
 
-        public static NarrativeDisplay MapToDisplay(Narrative source)
+        public static NarrativeDisplay? MapToDisplay(Narrative source)
         {
             if (source is null) return null;
 
@@ -223,7 +218,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return narrative;
         }
 
-        public static PriceLevelDisplay MapToDisplay(PriceLevel source)
+        public static PriceLevelDisplay? MapToDisplay(PriceLevel source)
         {
             if (source is null) return null;
 
@@ -232,7 +227,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return level;
         }
 
-        public static MutationDisplay MapToDisplay(Mutation source)
+        public static MutationDisplay? MapToDisplay(Mutation source)
         {
             if (source is null) return null;
 
@@ -242,7 +237,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return mutation;
         }
 
-        public static AccountDisplay MapToDisplay(Account source)
+        public static AccountDisplay? MapToDisplay(Account source)
         {
             if (source is null) return null;
 
@@ -256,7 +251,7 @@ namespace CryptoPortfolioTracker.ViewModels
             return account;
         }
 
-        public static TransactionDisplay MapToDisplay(Transaction source)
+        public static TransactionDisplay? MapToDisplay(Transaction source)
         {
             if (source is null) return null;
 
@@ -404,7 +399,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static Narrative MapToDomain(NarrativeDisplay source)
+        public static Narrative? MapToDomain(NarrativeDisplay source)
         {
             if (source is null) return null;
 
@@ -425,7 +420,7 @@ namespace CryptoPortfolioTracker.ViewModels
             };
         }
 
-        public static PriceLevel MapToDomain(PriceLevelDisplay source)
+        public static PriceLevel? MapToDomain(PriceLevelDisplay source)
         {
             if (source is null) return null;
 

@@ -1,13 +1,7 @@
-﻿
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Reflection.Emit;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CryptoPortfolioTracker.Models
-{ 
+{
     public partial class PriceLevel : BaseModel
     {
         public PriceLevel()

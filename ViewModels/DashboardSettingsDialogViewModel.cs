@@ -2,7 +2,7 @@
 {
     // WinUI 3 AOT (Ahead Of Time) requires ObservableObject inheritance so CsWinRT can generate
     // the necessary WinRT marshalling code; [ObservableObject] on the dialog is not compatible.
-    public partial class DashboardSettingsDialogViewModel
+    public partial class DashboardSettingsDialogViewModel : ObservableObject
     {
         private readonly Settings _appSettings;
 

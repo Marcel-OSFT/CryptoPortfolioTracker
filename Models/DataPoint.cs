@@ -1,6 +1,4 @@
-﻿using Newtonsoft.Json;
-using System;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace CryptoPortfolioTracker.Models;
 
@@ -8,12 +6,13 @@ public class DataPoint
 {
     [JsonPropertyName("d")]
     public DateOnly Date { get; set; }
-    
+
     [JsonPropertyName("vu")]
     public double ValueUsd { get; set; }
-    
+
     [JsonPropertyName("ve")]
     public double ValueEur { get; set; }
+
     public double GetValue(string currency)
     {
         return currency switch
@@ -23,11 +22,10 @@ public class DataPoint
             _ => ValueUsd
         };
     }
-
 }
 
 public class CapitalFlowPoint
 {
-    public string Year { get; set; }
+    public string Year { get; set; } = string.Empty;
     public double Value { get; set; }
 }

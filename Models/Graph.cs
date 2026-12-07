@@ -1,10 +1,4 @@
-﻿
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 [Serializable]
 public partial class Graph
@@ -16,11 +10,12 @@ public partial class Graph
         DataPointsOutFlow = new List<DataPoint>();
         modifyFromDate = DateOnly.MinValue;
         GraphStatus = GraphStatus.Idle;
+        Signature = string.Empty;
     }
 
     public int Version { get; set; }
     public List<DataPoint> DataPointsPortfolio { get; set; }
-    public List<DataPoint> DataPointsInFlow {  get; set; }
+    public List<DataPoint> DataPointsInFlow { get; set; }
     public List<DataPoint> DataPointsOutFlow { get; set; }
     public GraphStatus GraphStatus { get; set; }
     public bool IsModificationRequested { get; set; }
@@ -28,6 +23,7 @@ public partial class Graph
     public string Signature { get; set; }
 
     private DateOnly modifyFromDate;
+
     public DateOnly ModifyFromDate
     {
         get { return modifyFromDate; }

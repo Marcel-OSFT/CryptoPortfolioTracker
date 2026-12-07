@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public sealed class YearlyFlow
 {
@@ -45,15 +41,11 @@ public sealed class CapitalFlowData
             ? InFlowEurTotal
             : InFlowUsdTotal;
     }
+
     public double GetOutFlowForCurrency(string currency)
     {
         return currency.Equals("eur", StringComparison.OrdinalIgnoreCase)
             ? OutFlowEurTotal
             : OutFlowUsdTotal;
     }
-
-
-
-
-
 }

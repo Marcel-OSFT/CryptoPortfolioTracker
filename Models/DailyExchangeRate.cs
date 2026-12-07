@@ -1,5 +1,3 @@
-using System;
-
 namespace CryptoPortfolioTracker.Models;
 
 public sealed class DailyExchangeRate

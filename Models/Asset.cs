@@ -1,10 +1,4 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class Asset : BaseModel
 {
@@ -25,5 +19,5 @@ public partial class Asset : BaseModel
     public Account Account { get; set; }
     public ICollection<Mutation> Mutations { get; set; }
 
-    
+
 }

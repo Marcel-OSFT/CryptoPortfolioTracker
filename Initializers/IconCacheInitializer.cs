@@ -1,11 +1,5 @@
-﻿using CryptoPortfolioTracker.Services;
-using Serilog;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
+﻿namespace CryptoPortfolioTracker.Initializers;
 
-namespace CryptoPortfolioTracker.Initializers;
 public class IconCacheService
 {
     private readonly string _iconsFolderPath;
@@ -21,41 +15,46 @@ public class IconCacheService
 
     public async Task CacheLibraryIconsAsync()
     {
-        if (Directory.Exists(_iconsFolderPath))
+        PrepareIconsFolder();
+
+        var coins = _portfolioService.Context?.Coins
+            .Where(coin => !string.IsNullOrEmpty(coin.ImageUri))
+            .ToList();
+
+        if (coins is null)
         {
-            foreach (var file in Directory.GetFiles(_iconsFolderPath))
-                File.Delete(file);
-        }
-        else
-        {
-            Directory.CreateDirectory(_iconsFolderPath);
+            return;
         }
 
-        var context = _portfolioService.Context;
-        var coins = context?.Coins.Where(coin => !string.IsNullOrEmpty(coin.ImageUri)).ToList();
+        await Task.WhenAll(coins.Select(coin => CacheCoinIconAsync(coin.ImageUri, coin.Name)));
+    }
 
-        if (coins != null)
+    private void PrepareIconsFolder()
+    {
+        Directory.CreateDirectory(_iconsFolderPath);
+
+        foreach (var file in Directory.GetFiles(_iconsFolderPath))
         {
-            var tasks = coins.Select(async coin =>
-            {
-                var fileName = Path.GetFileName(coin.ImageUri.Split('?')[0]);
-                if (fileName != "QuestionMarkBlue.png")
-                {
-                    var iconPath = Path.Combine(_iconsFolderPath, fileName);
-                    if (!File.Exists(iconPath))
-                    {
-                        if (!await RetrieveCoinIconAsync(coin.ImageUri, iconPath))
-                        {
-                            _logger?.Warning("Failed to cache icon for {0}", coin.Name);
-                        }
-                    }
-                }
-            });
-            await Task.WhenAll(tasks);
+            File.Delete(file);
         }
     }
 
-    private async Task<bool> RetrieveCoinIconAsync(string imageUri, string iconPath)
+    private async Task CacheCoinIconAsync(string imageUri, string coinName)
+    {
+        var fileName = Path.GetFileName(imageUri.Split('?')[0]);
+        if (fileName == "QuestionMarkBlue.png")
+        {
+            return;
+        }
+
+        var iconPath = Path.Combine(_iconsFolderPath, fileName);
+        if (!File.Exists(iconPath) && !await RetrieveCoinIconAsync(imageUri, iconPath))
+        {
+            _logger?.Warning("Failed to cache icon for {0}", coinName);
+        }
+    }
+
+    private static async Task<bool> RetrieveCoinIconAsync(string imageUri, string iconPath)
     {
         using var httpClient = new HttpClient();
         try
