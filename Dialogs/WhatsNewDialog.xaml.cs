@@ -1,18 +1,16 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Services;
-using Microsoft.UI.Xaml.Controls;
-using System;
-using System.Net.Http;
 using System.Runtime.InteropServices;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
 namespace CryptoPortfolioTracker.Dialogs;
 
-[ObservableObject]
 public sealed partial class WhatsNewDialog : BaseDialog, IDialog<bool>
 {
-    public bool Result { get; private set; } = true;
+    private const string RtfUrl_EN = "https://marcel-osft.github.io/CryptoPortfolioTracker/docs/WhatsNew_EN.rtf";
+    private const string RtfUrl_NL = "https://marcel-osft.github.io/CryptoPortfolioTracker/docs/WhatsNew_NL.rtf";
+    private static readonly System.Net.Http.HttpClient _httpClient = new HttpClient();
+    private readonly Settings _appSettings;
+    private StorageFile? rtfDoc;
 
     [ComImport, System.Runtime.InteropServices.Guid("3E68D4BD-7135-4D10-8018-9FB6D9F33FA1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     public interface IInitializeWithWindow
@@ -20,21 +18,16 @@ public sealed partial class WhatsNewDialog : BaseDialog, IDialog<bool>
         void Initialize([In] IntPtr hwnd);
     }
 
-    [DllImport("user32.dll", ExactSpelling = true, CharSet = CharSet.Auto, PreserveSig = true, SetLastError = false)]
-    public static extern IntPtr GetActiveWindow();
-    
-    private const string RtfUrl_NL = "https://marcel-osft.github.io/CryptoPortfolioTracker/docs/WhatsNew_NL.rtf";
-    private const string RtfUrl_EN = "https://marcel-osft.github.io/CryptoPortfolioTracker/docs/WhatsNew_EN.rtf";
-    private static readonly System.Net.Http.HttpClient _httpClient = new HttpClient();
-    private readonly Settings _appSettings;
-
-    [ObservableProperty] private StorageFile? rtfDoc;
+    public bool Result { get; private set; } = true;
 
     public WhatsNewDialog(Settings appSettings)
     {
         _appSettings = appSettings;
         InitializeComponent();
     }
+
+    [DllImport("user32.dll", ExactSpelling = true, CharSet = CharSet.Auto, PreserveSig = true, SetLastError = false)]
+    public static extern IntPtr GetActiveWindow();
 
     private async void WhatsNewDialog_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
@@ -81,7 +74,5 @@ public sealed partial class WhatsNewDialog : BaseDialog, IDialog<bool>
             LoadingRing.IsActive = false;
             LoadingOverlay.Visibility = Visibility.Collapsed;
         }
-
     }
-
 }

@@ -1,65 +1,41 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Dialogs;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Helpers;
-using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.Views;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Serilog;
-using Serilog.Core;
-using System;
-using System.Collections.Generic;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using Windows.UI.ViewManagement;
-using WinUI3Localizer;
-using static WinUI3Localizer.LanguageDictionary;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>
 {
-    private readonly IPriceLevelService _priceLevelService;
-    //public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
+    #region Private Fields
+
     private readonly IAppState _appState;
-
-    public string PortfolioName => _appState.CurrentPortfolio.Name;
-
-   // [ObservableProperty] public Portfolio currentPortfolio;
-    [ObservableProperty] public partial long CoinsCount { get; set; }
-    //partial void OnCurrentPortfolioChanged(Portfolio? oldValue, Portfolio newValue)
-    //{
-    //    PortfolioName = newValue.Name;
-    //}
-    //public static PriceLevelsViewModel Current;
-    [ObservableProperty] public partial string SortGroup { get; set; } = "Library";
-
+    private readonly IPriceLevelService _priceLevelService;
+    private Func<CoinDisplay, object> currentSortFunc = x => x.PriceLevels.First(t => t.Type == PriceLevelType.TakeProfit).DistanceToValuePerc;
     private SortingOrder currentSortingOrder = SortingOrder.Descending;
-    private Func<CoinDisplay, object> currentSortFunc = x => x.PriceLevels.Where(t => t.Type == PriceLevelType.TakeProfit).First().DistanceToValuePerc;
 
+    #endregion Private Fields
+
+    #region Public Properties
+
+    [ObservableProperty] public partial long CoinsCount { get; set; }
+    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LoadingVisibility))]
     public partial bool IsLoading { get; set; }
 
+    [ObservableProperty] public partial ObservableCollection<CoinDisplay> ListCoins { get; set; } = new();
     public Visibility LoadingVisibility => IsLoading ? Visibility.Visible : Visibility.Collapsed;
+    public string PortfolioName => _appState.CurrentPortfolio.Name;
+    [ObservableProperty] public partial string SortGroup { get; set; } = "Library";
+    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string ExplainerText { get; set; }
-    [ObservableProperty] public partial string ViewTitle { get; set; }
+    #endregion Public Properties
 
-    [ObservableProperty] public partial ObservableCollection<CoinDisplay> ListCoins { get; set; } = new();    
+    #region Public Constructors
 
     public PriceLevelsViewModel(IAppState appState, IPriceLevelService priceLevelService, IMessenger messenger, Settings appSettings, IDialogService dialogService) : base(appSettings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(PriceLevelsViewModel).Name.PadRight(22));
-       // Current = this;
         _priceLevelService = priceLevelService;
 
         messenger.Register<UpdatePricesMessage>(this);
@@ -70,88 +46,36 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
         };
     }
 
+    #endregion Public Constructors
+
+    #region Public Methods
+
     public void Receive(UpdatePricesMessage message)
     {
         _ = RefreshCoinsListAsync();
     }
 
-
-    public async Task ViewLoading()
+    [RelayCommand(CanExecute = nameof(CanResetPriceLevels))]
+    public async Task ResetPriceLevels(CoinDisplay coin)
     {
-        try
-        {
-            ExplainerText = loc.GetLocalizedString("PriceLevels_Explainer");
-            ViewTitle = loc.GetLocalizedString("PriceLevels_Title");
-            IsLoading = true;
-
-            await Task.Yield();
-
-            await PopulateCoinsList();
-
-        }
-        catch (Exception ex)
-        {
-            // Your existing error handling
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        Logger.Information("Deleting price levels for coin {0}", coin.Name);
+        var loc = Localizer.Get();
+        var domainCoin = ModelMapper.MapToDomain(coin);
+        await (await _priceLevelService.ResetPriceLevels(domainCoin))
+                    .Match(
+                        async updatedCoin =>
+                        {
+                            await UpdateCoinsList(domainCoin);
+                        },
+                        async err =>
+                        {
+                            await _dialogService.ShowMessageAsync(
+                                loc.GetLocalizedString("Messages_ResetLevelsFailed_Title"),
+                                err.Message,
+                                loc.GetLocalizedString("Common_CloseButton"));
+                            Logger.Error(err, "Resetting levels failed");
+                        });
     }
-
-    public void Terminate()
-    {
-        _priceLevelService.ClearCoinsList();
-        ListCoins.Clear();
-    }
-
-    [RelayCommand]
-    private void SortOnName(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Name);
-    }
-
-    [RelayCommand]
-    public void SortOnDistanceToTpLevel(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.PriceLevels.Where(t => t.Type == PriceLevelType.TakeProfit).First().DistanceToValuePerc);
-    }
-
-    [RelayCommand]
-    public void SortOnDistanceToBuyLevel(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.PriceLevels.Where(t => t.Type == PriceLevelType.Buy).First().DistanceToValuePerc);
-    }
-
-    [RelayCommand]
-    public void SortOnDistanceToStopLevel(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.PriceLevels.Where(t => t.Type == PriceLevelType.Stop).First().DistanceToValuePerc);
-    }
-
-    [RelayCommand]
-    public void SortOnDistanceToEmaLevel(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.PriceLevels.Where(t => t.Type == PriceLevelType.Ema).First().DistanceToValuePerc);
-    }
-
-    private void SortList(SortingOrder sortingOrder, Func<CoinDisplay, object> sortFunc)
-    {
-        if (ListCoins is null || !ListCoins.Any()) return;
-
-        currentSortFunc = sortFunc;
-        currentSortingOrder = sortingOrder;
-
-        if (currentSortingOrder == SortingOrder.Ascending)
-        {
-            ListCoins = [with(ListCoins.OrderBy(currentSortFunc))];
-        }
-        else
-        {
-            ListCoins = [with(ListCoins.OrderByDescending(currentSortFunc))];
-        }
-    }
-
 
     [RelayCommand]
     public async Task ShowAddLevelsDialog(CoinDisplay coin)
@@ -193,27 +117,62 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanResetPriceLevels))]
-    public async Task ResetPriceLevels(CoinDisplay coin)
+    [RelayCommand]
+    public void SortOnDistanceToBuyLevel(SortingOrder sortingOrder)
     {
-        Logger.Information("Deleting price levels for coin {0}", coin.Name);
-        var loc = Localizer.Get();
-        var domainCoin = ModelMapper.MapToDomain(coin);
-        await (await _priceLevelService.ResetPriceLevels(domainCoin))
-                    .Match(
-                        async updatedCoin =>
-                        {
-                            await UpdateCoinsList(domainCoin);
-                        },
-                        async err =>
-                        {
-                            await _dialogService.ShowMessageAsync(
-                                loc.GetLocalizedString("Messages_ResetLevelsFailed_Title"),
-                                err.Message,
-                                loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Resetting levels failed");
-                        });
+        SortList(sortingOrder, x => x.PriceLevels.First(t => t.Type == PriceLevelType.Buy).DistanceToValuePerc);
     }
+
+    [RelayCommand]
+    public void SortOnDistanceToEmaLevel(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.PriceLevels.First(t => t.Type == PriceLevelType.Ema).DistanceToValuePerc);
+    }
+
+    [RelayCommand]
+    public void SortOnDistanceToStopLevel(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.PriceLevels.First(t => t.Type == PriceLevelType.Stop).DistanceToValuePerc);
+    }
+
+    [RelayCommand]
+    public void SortOnDistanceToTpLevel(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.PriceLevels.First(t => t.Type == PriceLevelType.TakeProfit).DistanceToValuePerc);
+    }
+
+    public void Terminate()
+    {
+        _priceLevelService.ClearCoinsList();
+        ListCoins.Clear();
+    }
+
+    public async Task ViewLoading()
+    {
+        try
+        {
+            ExplainerText = loc.GetLocalizedString("PriceLevels_Explainer");
+            ViewTitle = loc.GetLocalizedString("PriceLevels_Title");
+            IsLoading = true;
+
+            await Task.Yield();
+
+            await PopulateCoinsList();
+        }
+        catch (Exception)
+        {
+            // Your existing error handling
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
     private bool CanResetPriceLevels(CoinDisplay coin)
     {
         var item = ListCoins.FirstOrDefault(x => x.Id == coin.Id);
@@ -246,18 +205,32 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
         }
     }
 
-    private async Task UpdateCoinsList(Coin coin)
+    private void SortList(SortingOrder sortingOrder, Func<CoinDisplay, object> sortFunc)
     {
-        var updatedCoin = (await _priceLevelService.UpdateCoinsList(coin))
-            .Select(ModelMapper.MapToDisplay)
-            .SingleOrDefault();
+        if (ListCoins is null || !ListCoins.Any()) return;
 
-        UpdateCoinInList(updatedCoin);
+        currentSortFunc = sortFunc;
+        currentSortingOrder = sortingOrder;
+
+        if (currentSortingOrder == SortingOrder.Ascending)
+        {
+            ListCoins = [with(ListCoins.OrderBy(currentSortFunc))];
+        }
+        else
+        {
+            ListCoins = [with(ListCoins.OrderByDescending(currentSortFunc))];
+        }
+    }
+
+    [RelayCommand]
+    private void SortOnName(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Name);
     }
 
     private void UpdateCoinInList(CoinDisplay? coin)
     {
-        if (coin is null) { return;  }
+        if (coin is null) { return; }
         var existingItem = ListCoins?.FirstOrDefault(x => x.Id == coin.Id);
         if (existingItem != null)
         {
@@ -267,5 +240,15 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
             existingItem.Change24Hr = coin.Change24Hr;
         }
     }
-}
 
+    private async Task UpdateCoinsList(Coin coin)
+    {
+        var updatedCoin = (await _priceLevelService.UpdateCoinsList(coin))
+            .Select(ModelMapper.MapToDisplay)
+            .SingleOrDefault();
+
+        UpdateCoinInList(updatedCoin);
+    }
+
+    #endregion Private Methods
+}

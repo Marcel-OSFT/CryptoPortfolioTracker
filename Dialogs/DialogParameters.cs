@@ -1,6 +1,4 @@
-﻿using LanguageExt.ClassInstances;
-
-namespace CryptoPortfolioTracker.Dialogs
+﻿namespace CryptoPortfolioTracker.Dialogs
 {
     public record TransactionDialogParameters(DialogAction dialogAction, Transaction? transaction = null);
     public record AccountDialogParameters(DialogAction dialogAction, Account? account = null);
@@ -14,6 +12,4 @@ namespace CryptoPortfolioTracker.Dialogs
     public record AddPriceLevelsDialogParameters(Coin coin);
     public record AssignNarrativeDialogParameters(Coin coin, List<Narrative> narratives);
     public record DescriptionDialogParameters(Coin coin);
-
-
 }

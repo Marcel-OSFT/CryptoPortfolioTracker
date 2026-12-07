@@ -1,29 +1,23 @@
-using Windows.Storage.Pickers;
-using Windows.Storage;
-using WinRT.Interop;
 using System.IO.Compression;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace CryptoPortfolioTracker.Dialogs;
 
-[ObservableObject]
-public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<RestorePortfolioDialogResult>
+public sealed partial class RestorePortfolioDialog : BaseDialog, IDialog<RestorePortfolioDialogResult>
 {
-    public RestorePortfolioDialogResult Result { get; private set; }
-
     public Portfolio? Portfolio;
 
-    [ObservableProperty] private string portfolioName;
-    [ObservableProperty] private string fileName;
-    [ObservableProperty] private string explanation;
-
-
     private readonly PortfolioService _portfolioService;
-    private readonly AdminViewModel _viewModel;
 
-    public RestorePortfolioDialog(AdminViewModel viewModel, PortfolioService portfolioService)
+    public RestorePortfolioDialogViewModel RestorePortfolioViewModel { get; }
+    public RestorePortfolioDialogResult Result { get; private set; } = new RestorePortfolioDialogResult(null, string.Empty);
+
+    public RestorePortfolioDialog(PortfolioService portfolioService)
     {
-        _viewModel = viewModel;
-        this.InitializeComponent();
+        RestorePortfolioViewModel = new RestorePortfolioDialogViewModel();
+        InitializeComponent();
         _portfolioService = portfolioService;
         DataContext = this;
         SetDialogTitleAndButtons();
@@ -46,28 +40,26 @@ public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<Restor
         StorageFile file = await picker.PickSingleFileAsync();
         if (file != null)
         {
-           
-
-            FileName = file.Path;
+            RestorePortfolioViewModel.FileName = file.Path;
             var tempFolder = Path.Combine(AppConstants.AppDataPath, "Temp");
 
             // temporary extraction to get the signature
             if (Directory.Exists(tempFolder)) Directory.Delete(tempFolder, true);
             try
             {
-                ZipFile.ExtractToDirectory(FileName, tempFolder);
+                await ZipFile.ExtractToDirectoryAsync(RestorePortfolioViewModel.FileName, tempFolder);
             }
             catch (Exception)
             {
-                Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplError");
+                RestorePortfolioViewModel.Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplError");
                 return;
             }
 
-            var signature = Directory.GetDirectories(tempFolder,"*-*-*-*-*").FirstOrDefault();
-            
+            var signature = Directory.GetDirectories(tempFolder, "*-*-*-*-*").FirstOrDefault();
+
             if (signature == string.Empty)
             {
-                Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplNoSignature");
+                RestorePortfolioViewModel.Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplNoSignature");
             }
 
             signature = Path.GetRelativePath(tempFolder, signature);
@@ -77,10 +69,10 @@ public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<Restor
 
             if (portfolio != null)
             {
-                PortfolioName = portfolio.Name;
-                FileName = file.Path;
+                RestorePortfolioViewModel.PortfolioName = portfolio.Name;
+                RestorePortfolioViewModel.FileName = file.Path;
                 // show Expainer text that this backup belongs to an existing portfolio
-                Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplPortfolioExist");
+                RestorePortfolioViewModel.Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplPortfolioExist");
                 txtName.Visibility = Visibility.Visible;
                 Portfolio = portfolio;
             }
@@ -91,13 +83,12 @@ public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<Restor
                 var pidFile = Directory.GetFiles(Path.Combine(tempFolder, signature), "*pid.json").FirstOrDefault();
                 var pid = PortfolioService.GetPidFromJson(pidFile);
 
-                PortfolioName = pid;
-                FileName = file.Path;
-                // show Explainer text that this backup is from a portfolio that is not in the actual list. 
-                Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplPortfolioNotExist");
+                RestorePortfolioViewModel.PortfolioName = pid;
+                RestorePortfolioViewModel.FileName = file.Path;
+                // show Explainer text that this backup is from a portfolio that is not in the actual list.
+                RestorePortfolioViewModel.Explanation = loc.GetLocalizedString("RestorePortfolioDialog_ExplPortfolioNotExist");
                 txtName.Visibility = Visibility.Visible;
-                Portfolio = new Portfolio() {Name = pid, Signature = signature };
-
+                Portfolio = new Portfolio() { Name = pid, Signature = signature };
             }
             if (Directory.Exists(tempFolder)) Directory.Delete(tempFolder, true);
             IsPrimaryButtonEnabled = true;
@@ -109,6 +100,10 @@ public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<Restor
         }
     }
 
+    private void Button_Click_Accept(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        Result = new RestorePortfolioDialogResult(Portfolio, RestorePortfolioViewModel.FileName);
+    }
 
     private void SetDialogTitleAndButtons()
     {
@@ -116,13 +111,8 @@ public sealed partial class RestorePortfolioDialog :  BaseDialog, IDialog<Restor
         PrimaryButtonText = loc.GetLocalizedString("PortfolioDialog_PrimaryButton_Restore");
         CloseButtonText = loc.GetLocalizedString("PortfolioDialog_CloseButton");
         IsPrimaryButtonEnabled = false;
-        Explanation = string.Empty;
+        RestorePortfolioViewModel.Explanation = string.Empty;
         txtName.Visibility = Visibility.Collapsed;
-        FileName = loc.GetLocalizedString("RestorePortfolioDialog_FileNamePlaceholder");
-    }
-
-    private void Button_Click_Accept(ContentDialog sender, ContentDialogButtonClickEventArgs args)
-    {
-        Result = new RestorePortfolioDialogResult(Portfolio, FileName);
+        RestorePortfolioViewModel.FileName = loc.GetLocalizedString("RestorePortfolioDialog_FileNamePlaceholder");
     }
 }

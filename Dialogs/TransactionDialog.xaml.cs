@@ -1,150 +1,72 @@
-using LanguageExt;
 using LanguageExt.Common;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.Win32.TaskScheduler;
-using Newtonsoft.Json.Linq;
-using System.Collections.ObjectModel;
 using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker.Dialogs;
 
-[ObservableObject]
-public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
+public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChanged, IDialog<Transaction>
 {
-    public Transaction? Result { get; private set; }
-    private readonly DialogAction dialogAction;
+    #region Public Fields
+
+    public Exception Exception = new();
+
+    public Transaction transactionNew = new();
+
     public Transaction? transactionToEdit;
-    public Transaction transactionNew;
-    private readonly ITransactionService _transactionService;
-    private readonly TransactionFactory _transactionFactory;
+
+    #endregion Public Fields
+
+    #region Private Fields
+
+    private readonly Settings _appSettings;
+
     private readonly DispatcherTimer _notificationTimer;
-    public Exception Exception;
-    private readonly AssetsViewModel _viewModel;
-    [ObservableProperty] public partial TransactionKind TransactionType { get; set; }
-    [ObservableProperty] public partial List<string> ListCoinA { get; set; }
-    [ObservableProperty] public partial List<string> ListCoinB { get; set; }
-    [ObservableProperty] public partial List<string> ListAccountFrom { get; set; }
-    [ObservableProperty] public partial List<string> ListAccountTo { get; set; }
-    [ObservableProperty] public partial List<string> ListFeeCoin { get; set; }
-    [ObservableProperty] public partial string CoinA { get; set; }
-    [ObservableProperty] public partial string CoinB { get; set; }
-    [ObservableProperty] public partial string AccountFrom { get; set; }
-    [ObservableProperty] public partial string AccountTo { get; set; }
-    [ObservableProperty] public partial bool IsAccountsLinked { get; set; }
-    [ObservableProperty] public partial bool IsValidTest { get; set; } = false;
-    [ObservableProperty] public partial string TransactionText { get; set; }
-    [ObservableProperty] public partial string SelectedTypeDisplay { get; set; } = string.Empty;
-    [ObservableProperty] public partial string HeaderAccountFrom { get; set; }
-    [ObservableProperty] public partial string HeaderAccountTo { get; set; }
-    [ObservableProperty] public partial string HeaderCoinA { get; set; }
-    [ObservableProperty] public partial string HeaderCoinB { get; set; }
-    [ObservableProperty] public partial double MaxQtyA { get; set; }
-    [ObservableProperty] public partial double MaxFeeQty { get; set; }
-    [ObservableProperty] public partial double QtyA { get; set; }
-    [ObservableProperty] public partial double ActualPriceA { get; set; }
-    [ObservableProperty] public partial double PriceA { get; set; }
-    [ObservableProperty] public partial double QtyB { get; set; }
-    [ObservableProperty] public partial double PriceB { get; set; }
-    [ObservableProperty] public partial string FeeCoin { get; set; }
-    [ObservableProperty] public partial double FeeQty { get; set; }
-    [ObservableProperty] public partial string Note { get; set; }
-    [ObservableProperty] public partial Validator Validator { get; set; }
-    [ObservableProperty] public partial string DecimalSeparator { get; set; }
-    [ObservableProperty] public partial Visibility EarningsCheckBoxVisibility { get; set; }
-    [ObservableProperty] public partial bool IsEarnings { get; set; }
-    [ObservableProperty] public partial DateTimeOffset TimeStamp { get; set; }
-    [ObservableProperty] public partial string DialogTitle { get; set; }
 
-    private double balanceCoinAEqualsFeeCoin;
+    private readonly TransactionFactory _transactionFactory;
 
-    partial void OnTimeStampChanged(DateTimeOffset oldValue, DateTimeOffset newValue)
-    {
-        OnPropertyChanged(nameof(Date));
-        OnPropertyChanged(nameof(Time));
-    }
+    private readonly ITransactionService _transactionService;
+
+    private readonly DialogAction dialogAction;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    #endregion Private Fields
+
+    #region Public Properties
 
     public DateTimeOffset Date
     {
-        get => TimeStamp.Date;
-        set => TimeStamp = value.Date + TimeStamp.TimeOfDay;
+        get => TransactionViewModel.TimeStamp.Date;
+        set => TransactionViewModel.TimeStamp = value.Date + TransactionViewModel.TimeStamp.TimeOfDay;
     }
+
+    public Transaction? Result { get; private set; }
 
     public TimeSpan Time
     {
-        get => TimeStamp.TimeOfDay;
-        set => TimeStamp = TimeStamp.Date + value;
+        get => TransactionViewModel.TimeStamp.TimeOfDay;
+        set => TransactionViewModel.TimeStamp = TransactionViewModel.TimeStamp.Date + value;
     }
 
+    // WinUI 3 AOT (Ahead Of Time) requires ObservableObject inheritance so CsWinRT can generate
+    // the necessary WinRT marshalling code; [ObservableObject] on the dialog is not compatible.
+    // The TransactionDialogViewModel is used to hold the state of the dialog and is passed to the dialog's DataContext.
+    public TransactionDialogViewModel TransactionViewModel { get; }
 
-    partial void OnIsEarningsChanged(bool value)
+    #endregion Public Properties
+
+    #region Public Constructors
+
+    public TransactionDialog(Settings appSettings, ITransactionService transactionService, TransactionFactory mutationFactory, TransactionDialogParameters parameters)
     {
-        if (value)
-        {
-            PriceA = 0;
-        }
-        else
-        {
-            GetPrice();
-        }
-    }
-    partial void OnTransactionTypeChanged(TransactionKind value)
-    {
-        SelectedTypeDisplay = value.AsDisplayString();
-        if (value == TransactionKind.Deposit)
-        {
-            EarningsCheckBoxVisibility = Visibility.Visible;
-        }
-        else EarningsCheckBoxVisibility = Visibility.Collapsed;
-    }
-    
-    partial void OnQtyAChanged(double value)
-    {
-        MaxFeeQty = FeeCoin == CoinA ? balanceCoinAEqualsFeeCoin - QtyA : MaxFeeQty;
-        CalculatePriceB();
-    }
-
-    partial void OnFeeQtyChanged(double value)
-    {
-        MaxQtyA = FeeCoin == CoinA ? balanceCoinAEqualsFeeCoin - FeeQty : MaxQtyA;
-        CalculatePriceB();
-    }
-
-    partial void OnQtyBChanged(double value)
-    {
-        CalculatePriceB();
-    }
-    partial void OnPriceAChanged(double value)
-    {
-        CalculatePriceB();
-    }
-
-
-
-    partial void OnFeeCoinChanged(string oldValue, string newValue)
-    {
-        if (!ASBoxFeeCoin.IsEntryMatched) return;
-
-        GetAvailableQty();
-        
-        if (FeeQty > MaxFeeQty)
-        {
-            FeeQty = 0.0;
-        }
-    }
-
-
-    public TransactionDialog(AssetsViewModel viewModel, ITransactionService transactionService, TransactionFactory mutationFactory, TransactionDialogParameters parameters)
-    {
-        _viewModel = viewModel;
+        TransactionViewModel = new TransactionDialogViewModel(appSettings);
+        _appSettings = appSettings;
         InitializeComponent();
-        dialogAction = parameters.dialogAction ;
+        dialogAction = parameters.dialogAction;
         _transactionService = transactionService;
         _transactionFactory = mutationFactory;
         transactionToEdit = parameters.transaction;
-        InitializeAllFields();
-        TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
-        Validator = new Validator(10, true);
+
         _notificationTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(5)
@@ -155,7 +77,133 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
             NotificationInfoBar.Title = string.Empty;
             NotificationInfoBar.Message = string.Empty;
         };
+        TransactionViewModel.PriceRequested += OnPriceRequested;
+        TransactionViewModel.FeeCoinChanged += OnFeeCoinChanged;
 
+    }
+
+    #endregion Public Constructors
+
+    #region Public Methods
+
+    public async void PrimaryButton_AcceptTransaction(ContentDialog sender, ContentDialogButtonClickEventArgs e)
+    {
+        try
+        {
+
+            TransactionViewModel.DialogValidator.Stop();
+            transactionNew = await WrapUpTransactionData();
+            Result = transactionNew;
+        }
+        catch (Exception ex)
+        {
+            transactionNew = new();
+            Exception = ex;
+        }
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private static string ClearStringIfNoMatchWithList(string _string, List<string> list)
+    {
+        return list.Contains(_string) ? _string : string.Empty;
+    }
+
+    private static string[] SplitCoin(string coin)
+    {
+        return coin != string.Empty && coin.Contains(' ')
+            ? coin.Split(" ", 2)
+            : [string.Empty, string.Empty];
+    }
+
+    private async void ASBoxAccountFrom_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+    {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        TransactionViewModel.AccountFrom = args.SelectedItem.ToString() ?? string.Empty;
+        await SetAccountToAndFee();
+    }
+
+    private async void ASBoxAccountFrom_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
+    {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        TransactionViewModel.AccountFrom = e.Text ?? string.Empty;
+        await SetAccountToAndFee();
+    }
+
+    private async void ASBoxAccountFrom_TextChanged(object sender, EventArgs e)
+    {
+        switch (TransactionViewModel.TransactionType)
+        {
+            case TransactionKind.Transfer:
+                if (TransactionViewModel.AccountFrom == TransactionViewModel.AccountTo)
+                {
+                    TransactionViewModel.AccountTo = "";
+                }
+                TransactionViewModel.ListAccountTo = (await _transactionService.GetAccountNamesExcluding(TransactionViewModel.AccountFrom))
+                    .Match(Succ: list => list, Fail: err => []);
+                break;
+            case TransactionKind.Convert:
+            case TransactionKind.Buy:
+            case TransactionKind.Sell:
+                if (TransactionViewModel.IsAccountsLinked && TransactionViewModel.ListAccountFrom.Contains(TransactionViewModel.AccountFrom))
+                {
+                    TransactionViewModel.AccountTo = TransactionViewModel.AccountFrom;
+                }
+                break;
+        }
+    }
+
+    private async void ASBoxCoinA_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+    {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+
+        var selectedText = args.SelectedItem.ToString() ?? string.Empty;
+
+        await SetEntriesBasedOnCoinA(selectedText);
+    }
+
+    private async void ASBoxCoinA_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
+    {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+
+        await SetEntriesBasedOnCoinA(e.Text);
+    }
+
+    private async void ASBoxCoinA_TextChanged(object sender, EventArgs e)
+    {
+        if (sender is not AutoSuggestBoxWithValidation) { return; }
+        TransactionViewModel.ListCoinB = [];
+        TransactionViewModel.ListAccountFrom = [];
+        TransactionViewModel.AccountFrom = string.Empty;
+    }
+
+    private void CloseButton_Cancel(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        TransactionViewModel.DialogValidator.Stop();
+    }
+
+    private void ConfigureDialogFields(string explainType, string assetTextA, string assetTextB, string accountTextA, string accountTextB, bool isAccountLinkEnabled = true)
+    {
+        TransactionViewModel.TransactionText = explainType;
+        TransactionViewModel.HeaderAccountFrom = accountTextA;
+        TransactionViewModel.HeaderAccountTo = accountTextB;
+        TransactionViewModel.HeaderCoinA = assetTextA;
+        TransactionViewModel.HeaderCoinB = assetTextB;
+
+        TransactionViewModel.IsAccountsLinked = isAccountLinkEnabled;
+        FromCardPrice.Visibility = isAccountLinkEnabled ? Visibility.Visible : Visibility.Collapsed;
+
+        ToCardCoin.Visibility = string.IsNullOrEmpty(TransactionViewModel.HeaderCoinB) ? Visibility.Collapsed : Visibility.Visible;
+        ToCardQtyAndPrice.Visibility = string.IsNullOrEmpty(TransactionViewModel.HeaderCoinB) ? Visibility.Collapsed : Visibility.Visible;
+
+        ToCardAccount.Visibility = string.IsNullOrEmpty(TransactionViewModel.HeaderAccountTo) ? Visibility.Collapsed : Visibility.Visible;
+        LinkAccountsButton.Visibility = isAccountLinkEnabled && !string.IsNullOrEmpty(TransactionViewModel.HeaderAccountTo) ? Visibility.Visible : Visibility.Collapsed;
+
+        FeePanel.Visibility = string.IsNullOrEmpty(TransactionViewModel.HeaderCoinB) && string.IsNullOrEmpty(TransactionViewModel.HeaderAccountTo) ? Visibility.Collapsed : Visibility.Visible;
+
+        ToCard.Visibility = TransactionTypeRadioButtons.SelectedIndex < 2 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Dialog_Loaded(object sender, RoutedEventArgs e)
@@ -163,7 +211,180 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         SetDialogButtonsAndTitle(dialogAction);
     }
 
-    
+    private async Task<List<string>> GetAccountNames(string coin, bool needLiquidity)
+    {
+        return (await _transactionService.GetAccountNames(coin, needLiquidity))
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task<List<string>> GetAccountNames()
+    {
+        return (await _transactionService.GetAccountNames(string.Empty, false))
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task GetAvailableQty()
+    {
+        if (TransactionViewModel.TransactionType == TransactionKind.Deposit)
+        {
+            TransactionViewModel.MaxFeeQty = -1;
+            TransactionViewModel.MaxQtyA = -1;
+            return;
+        }
+
+        //*** coin is null when initializing an 'Edit Transaction' at a point where all fields are set
+        if (dialogAction == DialogAction.Edit)
+        {
+            var coinABalance = (await _transactionService.GetQuantity(TransactionViewModel.CoinA, TransactionViewModel.AccountFrom)).IfFail(0.0);
+            var feeCoinBalance = (await _transactionService.GetQuantity(TransactionViewModel.FeeCoin, TransactionViewModel.AccountFrom)).IfFail(0.0);
+            var originalCoinABalance = TransactionViewModel.FeeCoin == TransactionViewModel.CoinA ? coinABalance + TransactionViewModel.QtyA + TransactionViewModel.FeeQty : coinABalance + TransactionViewModel.QtyA;
+
+            TransactionViewModel.BalanceCoinAEqualsFeeCoin = TransactionViewModel.CoinA == TransactionViewModel.FeeCoin ? originalCoinABalance : 0.0;
+
+            TransactionViewModel.MaxFeeQty = TransactionViewModel.FeeCoin == TransactionViewModel.CoinA ? originalCoinABalance - TransactionViewModel.QtyA : feeCoinBalance + TransactionViewModel.FeeQty;
+            TransactionViewModel.MaxQtyA = TransactionViewModel.FeeCoin == TransactionViewModel.CoinA ? originalCoinABalance - TransactionViewModel.FeeQty : coinABalance + TransactionViewModel.QtyA;
+
+        }
+        else
+        {
+            if (TransactionViewModel.CoinA == TransactionViewModel.FeeCoin)
+            {
+                var coinABalance = (await _transactionService.GetQuantity(TransactionViewModel.CoinA, TransactionViewModel.AccountFrom)).IfFail(0.0);
+                TransactionViewModel.BalanceCoinAEqualsFeeCoin = coinABalance;
+                TransactionViewModel.MaxFeeQty = coinABalance - TransactionViewModel.QtyA;
+                TransactionViewModel.MaxQtyA = coinABalance - TransactionViewModel.FeeQty;
+
+            }
+            else
+            {
+                var coinABalance = (await _transactionService.GetQuantity(TransactionViewModel.CoinA, TransactionViewModel.AccountFrom)).IfFail(0.0);
+                var feeCoinBalance = (await _transactionService.GetQuantity(TransactionViewModel.FeeCoin, TransactionViewModel.AccountFrom)).IfFail(0.0);
+                TransactionViewModel.BalanceCoinAEqualsFeeCoin = 0.0;
+                TransactionViewModel.MaxFeeQty = feeCoinBalance;
+                TransactionViewModel.MaxQtyA = coinABalance;
+            }
+        }
+    }
+
+    private async Task<List<string>> GetCoinSymbolsExcludingStablecoinsFromLibrary()
+    {
+        return (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary())
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task<List<string>> GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(string coin)
+    {
+        return (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(coin))
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task GetPrice()
+    {
+        if (dialogAction == DialogAction.Add && TransactionViewModel.TransactionType != TransactionKind.Deposit)
+        {
+            var result = await _transactionService.GetPrice(TransactionViewModel.CoinA, TransactionViewModel.AccountFrom);
+            result.IfSucc(values =>
+            {
+                TransactionViewModel.ActualPriceA = TransactionViewModel.PriceA = TransactionViewModel.TransactionType != TransactionKind.Transfer ? values[0] : values[1];
+            });
+        }
+        else
+        {
+            var priceResult = await _transactionService.GetPriceFromLibrary(TransactionViewModel.CoinA);
+            TransactionViewModel.ActualPriceA = TransactionViewModel.PriceA = priceResult.Match(price => price, _ => 0);
+        }
+    }
+
+    private async Task<List<string>> GetStablecoinsFromLibrary()
+    {
+        return (await _transactionService.GetStablecoinsFromLibrary())
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task<List<string>> GetStablecoinsFromLibraryExcluding(string coin)
+    {
+        return (await _transactionService.GetStablecoinsFromLibraryExcluding(coin))
+            .Match(Succ: list => list, Fail: err => []);
+    }
+
+    private async Task<bool> IsCoinStablecoin(string coin)
+    {
+        var result = await _transactionService.IsCoinStablecoin(coin);
+        return result.Match(Succ: isStablecoin => isStablecoin, Fail: err => false);
+    }
+
+    private void LinkAccountsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        TransactionViewModel.IsAccountsLinked = !TransactionViewModel.IsAccountsLinked;
+        TransactionViewModel.AccountTo = TransactionViewModel.IsAccountsLinked ? TransactionViewModel.AccountFrom : string.Empty;
+    }
+
+    private async void OnFeeCoinChanged()
+    {
+        if (!ASBoxFeeCoin.IsEntryMatched)
+        {
+            return;
+        }
+
+        await GetAvailableQty();
+
+        if (TransactionViewModel.FeeQty > TransactionViewModel.MaxFeeQty)
+        {
+            TransactionViewModel.FeeQty = 0.0;
+        }
+    }
+
+    private async void OnPriceRequested()
+    {
+        await GetPrice();
+    }
+    private void OnPropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    private void QtyOrPrice_pressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is RegExTextBox tbox)
+        {
+            tbox.SelectAll();
+        }
+    }
+
+    private async void RegExTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+
+            FocusTarget.Focus(FocusState.Programmatic);
+
+            await Task.Yield();
+        }
+    }
+
+    private async Task SetAccountToAndFee()
+    {
+        if (TransactionViewModel.IsAccountsLinked)
+        {
+            TransactionViewModel.AccountTo = TransactionViewModel.AccountFrom;
+        }
+
+        if (TransactionViewModel.TransactionType == TransactionKind.Transfer)
+        {
+            TransactionViewModel.ListAccountTo = (await _transactionService.GetAccountNamesExcluding(TransactionViewModel.AccountFrom))
+                .Match(Succ: list => list, Fail: err => []);
+            TransactionViewModel.AccountTo = ClearStringIfNoMatchWithList(TransactionViewModel.AccountTo, TransactionViewModel.ListAccountTo);
+        }
+
+        if (TransactionViewModel.TransactionType != TransactionKind.Deposit && TransactionViewModel.TransactionType != TransactionKind.Withdraw)
+        {
+            await SetFeeCoinBasedOnAccountFromAndCoinA();
+        }
+
+        if (TransactionViewModel.CoinA != null && TransactionViewModel.CoinA != "")
+        {
+            await GetAvailableQty();
+            await GetPrice();
+        }
+    }
 
     private void SetDialogButtonsAndTitle(DialogAction dialogAction)
     {
@@ -180,182 +401,133 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
                 }
             }
             TransactionTypeRadioButtons.SelectedIndex = index;
-            TransactionType = transactionToEdit.Details.TransactionType;
-            SelectedTypeDisplay = TransactionType.AsDisplayString();
-            DialogTitle = loc.GetLocalizedString("TransactionDialog_Title_Edit");
+            TransactionViewModel.TransactionType = transactionToEdit.Details.TransactionType;
+            TransactionViewModel.SelectedTypeDisplay = TransactionViewModel.TransactionType.AsDisplayString();
+            TransactionViewModel.DialogTitle = loc.GetLocalizedString("TransactionDialog_Title_Edit");
         }
         else
         {
             TransactionTypeRadioButtons.SelectedIndex = 0;
-            TransactionType = TransactionKind.Deposit;
-            SelectedTypeDisplay = TransactionType.AsDisplayString();
-            DialogTitle = loc.GetLocalizedString("TransactionDialog_Title_Add");
+            TransactionViewModel.TransactionType = TransactionKind.Deposit;
+            TransactionViewModel.SelectedTypeDisplay = TransactionViewModel.TransactionType.AsDisplayString();
+            TransactionViewModel.DialogTitle = loc.GetLocalizedString("TransactionDialog_Title_Add");
         }
         PrimaryButtonText = loc.GetLocalizedString("TransactionDialog_PrimaryButton");
         CloseButtonText = loc.GetLocalizedString("TransactionDialog_CloseButton");
     }
-
-
-    private async Task GetPrice()
+    private async Task SetEntriesBasedOnCoinA(string coin)
     {
-        if (dialogAction == DialogAction.Add && TransactionType != TransactionKind.Deposit)
+        List<string> accountNames;
+        List<string> coinSymbols;
+
+        switch (TransactionViewModel.TransactionType)
         {
-            var result = await _transactionService.GetPrice(CoinA, AccountFrom);
-            result.IfSucc(values =>
-            {
-                ActualPriceA = PriceA = TransactionType != TransactionKind.Transfer ? values[0] : values[1];
-            });
+            case TransactionKind.Deposit:
+                accountNames = await GetAccountNames();
+                break;
+            case TransactionKind.Withdraw:
+            case TransactionKind.Transfer:
+                accountNames = await GetAccountNames(coin, true);
+                break;
+            case TransactionKind.Convert:
+                accountNames = await GetAccountNames(coin, true);
+                bool isStablecoin = await IsCoinStablecoin(coin);
+                if (isStablecoin)
+                {
+                    coinSymbols = await GetStablecoinsFromLibraryExcluding(coin);
+                }
+                else
+                {
+                    coinSymbols = await GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(coin);
+                }
+                TransactionViewModel.ListCoinB = coinSymbols;
+                TransactionViewModel.ListAccountTo = await GetAccountNames();
+                TransactionViewModel.CoinB = ClearStringIfNoMatchWithList(TransactionViewModel.CoinB, TransactionViewModel.ListCoinB);
+                break;
+            case TransactionKind.Buy:
+                accountNames = await GetAccountNames(coin, true);
+                TransactionViewModel.ListAccountTo = await GetAccountNames();
+                coinSymbols = await GetCoinSymbolsExcludingStablecoinsFromLibrary();
+                TransactionViewModel.ListCoinB = coinSymbols;
+                TransactionViewModel.CoinB = ClearStringIfNoMatchWithList(TransactionViewModel.CoinB, TransactionViewModel.ListCoinB);
+                break;
+            case TransactionKind.Sell:
+                accountNames = await GetAccountNames(coin, true);
+                TransactionViewModel.ListAccountTo = await GetAccountNames();
+                coinSymbols = await GetStablecoinsFromLibrary();
+                TransactionViewModel.ListCoinB = coinSymbols;
+                TransactionViewModel.CoinB = ClearStringIfNoMatchWithList(TransactionViewModel.CoinB, TransactionViewModel.ListCoinB);
+                break;
+            default:
+                accountNames = [];
+                break;
         }
-        else
+
+        TransactionViewModel.ListAccountFrom = accountNames;
+        TransactionViewModel.AccountFrom = ClearStringIfNoMatchWithList(TransactionViewModel.AccountFrom, TransactionViewModel.ListAccountFrom);
+    }
+
+    private async Task SetFeeCoinBasedOnAccountFromAndCoinA()
+    {
+        TransactionViewModel.ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(TransactionViewModel.AccountFrom)).Match(Succ: list => list, Fail: err => []);
+        TransactionViewModel.FeeCoin = TransactionViewModel.CoinA;
+    }
+
+    private void ShowTransientNotification(string title, string message, InfoBarSeverity severity)
+    {
+        NotificationInfoBar.Title = title;
+        NotificationInfoBar.Message = message;
+        NotificationInfoBar.Severity = severity;
+        NotificationInfoBar.IsOpen = true;
+
+        _notificationTimer.Stop();
+        _notificationTimer.Start();
+    }
+
+    private void TBoxFeeQty_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox tbox
+            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _appSettings.NumberFormat }, out double value)
+            && TransactionViewModel.MaxFeeQty < 0
+            && value > TransactionViewModel.MaxFeeQty)
         {
-            var priceResult = await _transactionService.GetPriceFromLibrary(CoinA);
-            ActualPriceA = PriceA = priceResult.Match(price => price, _ => 0);
+            tbox.Text = TransactionViewModel.MaxFeeQty.ToString(CultureInfo.CurrentCulture);
+
+            var message = loc.GetLocalizedString("TransactionDialog_FeeQty_LimiterMsg") + " (" + tbox.Text + ")";
+
+            ShowTransientNotification("", message, InfoBarSeverity.Warning);
+            QuantityLimitFlashQtyFee.Stop();
+            QuantityLimitFlashQtyFee.Begin();
         }
     }
 
-    private async Task GetAvailableQty()
+    private void TBoxPriceA_TextChanged(object sender, EventArgs e)
     {
-        if (TransactionType == TransactionKind.Deposit)
+        if (sender is RegExTextBox { Text: "" })
         {
-            MaxFeeQty = -1;
-            MaxQtyA = -1;
-            return;
-        }
-
-        //*** coin is null when initializing an 'Edit Transaction' at a point where all fields are set
-        if (dialogAction == DialogAction.Edit)
-        {
-            var coinABalance = (await _transactionService.GetQuantity(CoinA, AccountFrom)).IfFail(0.0);
-            var feeCoinBalance = (await _transactionService.GetQuantity(FeeCoin, AccountFrom)).IfFail(0.0);
-            var originalCoinABalance = FeeCoin == CoinA ? coinABalance + QtyA + FeeQty : coinABalance + QtyA;
-
-            balanceCoinAEqualsFeeCoin = CoinA == FeeCoin ? originalCoinABalance : 0.0;
-
-            MaxFeeQty = FeeCoin == CoinA ? originalCoinABalance - QtyA : feeCoinBalance + FeeQty;
-            MaxQtyA = FeeCoin == CoinA ? originalCoinABalance - FeeQty : coinABalance + QtyA;
-
-        }
-        else
-        {
-            if (CoinA == FeeCoin)
-            {
-                var coinABalance = (await _transactionService.GetQuantity(CoinA, AccountFrom)).IfFail(0.0);
-                balanceCoinAEqualsFeeCoin = coinABalance;
-                MaxFeeQty = coinABalance - QtyA;
-                MaxQtyA = coinABalance - FeeQty;
-
-            }
-            else
-            {
-                var coinABalance = (await _transactionService.GetQuantity(CoinA, AccountFrom)).IfFail(0.0);
-                var feeCoinBalance = (await _transactionService.GetQuantity(FeeCoin, AccountFrom)).IfFail(0.0);
-                balanceCoinAEqualsFeeCoin = 0.0;
-                MaxFeeQty = feeCoinBalance;
-                MaxQtyA = coinABalance;
-            }
+            TransactionViewModel.PriceA = TransactionViewModel.ActualPriceA;
+            OnPropertyChanged(nameof(TransactionViewModel.PriceA));
         }
     }
 
-
-    private async Task<Transaction> WrapUpTransactionData()
+    private void TBoxQtyA_LostFocus(object sender, RoutedEventArgs e)
     {
-        var coinA = SplitCoin(CoinA);
-        var coinB = SplitCoin(CoinB);
-        var coinFee = SplitCoin(FeeCoin);
-        var editedTransaction = dialogAction == DialogAction.Edit ? transactionToEdit : null;
-        var originalDetails = editedTransaction?.Details;
-
-        var details = TransactionDetailsBuilder.Create()
-            .OfTransactionType(TransactionType)
-            .Direction(originalDetails?.TransactionDirection ?? MutationDirection.NotSet)
-            .FromCoinSymbol(coinA[0])
-            .FromCoinName(coinA[1])
-            .FromPrice(PriceA)
-            .FromQty(QtyA)
-            .FromAccount(AccountFrom)
-            .FromImage(originalDetails?.ImageUriA)
-            .ToCoinSymbol(coinB[0])
-            .ToCoinName(coinB[1])
-            .ToPrice(PriceB)
-            .ToQty(QtyB)
-            .ToAccount(AccountTo)
-            .ToImage(originalDetails?.ImageUriB)
-            .FeeCoinSymbol(coinFee[0])
-            .FeeCoinName(coinFee[1])
-            .FeeQty(FeeQty)
-            .Build();
-
-        return await _transactionFactory.WrapUpAsync( details, DateTime.Parse(TimeStamp.ToString(), CultureInfo.InvariantCulture), Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
-    }
-
-    private static string[] SplitCoin(string coin)
-    {
-        return coin != string.Empty && coin.Contains(' ')
-            ? coin.Split(" ", 2)
-            : [string.Empty, string.Empty];
-    }
-
-
-
-    private void CalculatePriceB()
-    {
-        if (QtyB == 0)
+        if (sender is TextBox tbox
+            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _appSettings.NumberFormat }, out double value)
+            && TransactionViewModel.MaxQtyA < 0
+            && value > TransactionViewModel.MaxQtyA)
         {
-            PriceB = 0;
+            tbox.Text = TransactionViewModel.MaxQtyA.ToString(CultureInfo.CurrentCulture);
+            var message = loc.GetLocalizedString("TransactionDialog_QtyA_LimiterMsg") + " (" + tbox.Text + ")";
+            ShowTransientNotification("", message, InfoBarSeverity.Warning);
+            QuantityLimitFlashQtyA.Stop();
+            QuantityLimitFlashQtyA.Begin();
         }
-        else
-        {
-            PriceB = QtyA * PriceA / QtyB;
-        }
-        OnPropertyChanged(nameof(QtyA));
-    }
-
-    private void ConfigureDialogFields(string explainType, string assetTextA, string assetTextB, string accountTextA, string accountTextB, bool isAccountLinkEnabled = true)
-    {
-        TransactionText = explainType;
-        HeaderAccountFrom = accountTextA;
-        HeaderAccountTo = accountTextB;
-        HeaderCoinA = assetTextA;
-        HeaderCoinB = assetTextB;
-
-        IsAccountsLinked = isAccountLinkEnabled;
-        FromCardPrice.Visibility = isAccountLinkEnabled ? Visibility.Visible : Visibility.Collapsed;
-
-        ToCardCoin.Visibility = string.IsNullOrEmpty(HeaderCoinB) ? Visibility.Collapsed : Visibility.Visible;
-        ToCardQtyAndPrice.Visibility = string.IsNullOrEmpty(HeaderCoinB) ? Visibility.Collapsed : Visibility.Visible;
-
-        ToCardAccount.Visibility = string.IsNullOrEmpty(HeaderAccountTo) ? Visibility.Collapsed : Visibility.Visible;
-        LinkAccountsButton.Visibility = isAccountLinkEnabled && !string.IsNullOrEmpty(HeaderAccountTo) ? Visibility.Visible : Visibility.Collapsed;
-
-        FeePanel.Visibility = string.IsNullOrEmpty(HeaderCoinB) && string.IsNullOrEmpty(HeaderAccountTo) ? Visibility.Collapsed : Visibility.Visible;
-
-        ToCard.Visibility = TransactionTypeRadioButtons.SelectedIndex < 2 ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private static string ClearStringIfNoMatchWithList(string _string, List<string> list)
-    {
-        return list.Contains(_string) ? _string : string.Empty;
-    }
-
-    private void InitializeAllFields()
-    {
-        DecimalSeparator = _viewModel.AppSettings.NumberFormat.NumberDecimalSeparator;
-
-        CoinA = CoinB = AccountFrom = AccountTo = Note = FeeCoin = "";
-        HeaderCoinA = HeaderCoinB = HeaderAccountFrom = HeaderAccountTo = "";
-
-        QtyA = MaxQtyA = PriceA = PriceB = QtyB = FeeQty = -1;
-        QtyA = MaxQtyA = PriceA = PriceB = QtyB = FeeQty = 0;
-        ListCoinA = [];
-        ListCoinB = [];
-        ListAccountFrom = [];
-        ListAccountTo = [];
-        ListFeeCoin = [];
     }
 
     private async void TransactionType_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        InitializeAllFields();
+        TransactionViewModel.InitializeAllFields();
         var CoinFromHeader = loc.GetLocalizedString("TransactionDialog_CoinFromHeader");
         var CoinToHeader = loc.GetLocalizedString("TransactionDialog_CoinToHeader");
         var CoinHeader = loc.GetLocalizedString("TransactionDialog_CoinHeader");
@@ -378,73 +550,73 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
             };
 
             var coinSymbolsResult = await coinSymbolsTask;
-            ListCoinA = coinSymbolsResult.Match(Succ: list => list, Fail: err => []);
+            TransactionViewModel.ListCoinA = coinSymbolsResult.Match(Succ: list => list, Fail: err => []);
 
             switch (selectedIndex)
             {
                 case 0: // Deposit
-                    Validator.RegisterEntriesToValidate([0, 2, 4, 5]);
-                    TransactionType = TransactionKind.Deposit;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 2, 4, 5]);
+                    TransactionViewModel.TransactionType = TransactionKind.Deposit;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Deposit_Explainer"), CoinHeader, "", AccountToHeader, "");
                     break;
                 case 1: // Withdraw
-                    Validator.RegisterEntriesToValidate([0, 2, 4, 5]);
-                    TransactionType = TransactionKind.Withdraw;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 2, 4, 5]);
+                    TransactionViewModel.TransactionType = TransactionKind.Withdraw;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Withdraw_Explainer"), CoinHeader, "", AccountFromHeader, "");
                     break;
                 case 2: // Transfer
-                    Validator.RegisterEntriesToValidate([0, 2, 3, 4, 8, 9]);
-                    TransactionType = TransactionKind.Transfer;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 2, 3, 4, 8, 9]);
+                    TransactionViewModel.TransactionType = TransactionKind.Transfer;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Transfer_Explainer"), CoinHeader, "", AccountFromHeader, AccountToHeader, false);
                     break;
                 case 3: // Convert
-                    Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-                    TransactionType = TransactionKind.Convert;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                    TransactionViewModel.TransactionType = TransactionKind.Convert;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Convert_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
                     break;
                 case 4: // Buy
-                    Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-                    TransactionType = TransactionKind.Buy;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                    TransactionViewModel.TransactionType = TransactionKind.Buy;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Buy_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
-                    ListCoinB = (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
+                    TransactionViewModel.ListCoinB = (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
                     break;
                 case 5: // Sell
-                    Validator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-                    TransactionType = TransactionKind.Sell;
+                    TransactionViewModel.DialogValidator.RegisterEntriesToValidate([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                    TransactionViewModel.TransactionType = TransactionKind.Sell;
                     ConfigureDialogFields(loc.GetLocalizedString("TransactionDialog_Sell_Explainer"), CoinFromHeader, CoinToHeader, AccountFromHeader, AccountToHeader);
-                    ListCoinB = (await _transactionService.GetStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
+                    TransactionViewModel.ListCoinB = (await _transactionService.GetStablecoinsFromLibrary()).Match(Succ: list => list, Fail: err => []);
                     break;
             }
 
             if (dialogAction == DialogAction.Add)
             {
-                TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
+                TransactionViewModel.TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
             }
             else if (dialogAction == DialogAction.Edit && transactionToEdit != null)
             {
-                CoinA = transactionToEdit.Details.CoinASymbol + " " + transactionToEdit.Details.CoinAName;
-                CoinB = transactionToEdit.Details.CoinBSymbol + " " + transactionToEdit.Details.CoinBName;
-                AccountFrom = transactionToEdit.Details.AccountFrom;
-                AccountTo = transactionToEdit.Details.AccountTo;
-                Validator.UnRegisterEntriesToValidate([0, 1, 2, 3]);
-                QtyA = transactionToEdit.Details.QtyA;
-                QtyB = transactionToEdit.Details.QtyB;
-                PriceA = transactionToEdit.Details.PriceA;
-                PriceB = transactionToEdit.Details.PriceB;
-                FeeCoin = transactionToEdit.Details.FeeCoinSymbol + " " + transactionToEdit.Details.FeeCoinName;
-                ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(AccountFrom)).Match(Succ: list => list, Fail: err => []);
-                FeeQty = transactionToEdit.Details.FeeQty;
-                Note = transactionToEdit.Note;
-                TimeStamp = DateTimeOffset.Parse(transactionToEdit.TimeStamp.ToString(), CultureInfo.InvariantCulture);
+                TransactionViewModel.CoinA = transactionToEdit.Details.CoinASymbol + " " + transactionToEdit.Details.CoinAName;
+                TransactionViewModel.CoinB = transactionToEdit.Details.CoinBSymbol + " " + transactionToEdit.Details.CoinBName;
+                TransactionViewModel.AccountFrom = transactionToEdit.Details.AccountFrom;
+                TransactionViewModel.AccountTo = transactionToEdit.Details.AccountTo;
+                TransactionViewModel.DialogValidator.UnRegisterEntriesToValidate([0, 1, 2, 3]);
+                TransactionViewModel.QtyA = transactionToEdit.Details.QtyA;
+                TransactionViewModel.QtyB = transactionToEdit.Details.QtyB;
+                TransactionViewModel.PriceA = transactionToEdit.Details.PriceA;
+                TransactionViewModel.PriceB = transactionToEdit.Details.PriceB;
+                TransactionViewModel.FeeCoin = transactionToEdit.Details.FeeCoinSymbol + " " + transactionToEdit.Details.FeeCoinName;
+                TransactionViewModel.ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(TransactionViewModel.AccountFrom)).Match(Succ: list => list, Fail: err => []);
+                TransactionViewModel.FeeQty = transactionToEdit.Details.FeeQty;
+                TransactionViewModel.Note = transactionToEdit.Note;
+                TransactionViewModel.TimeStamp = DateTimeOffset.Parse(transactionToEdit.TimeStamp.ToString(), CultureInfo.InvariantCulture);
                 TransactionTypeRadioButtons.IsEnabled = false;
                 ASBoxCoinA.IsEnabled = false;
                 ASBoxCoinB.IsEnabled = false;
                 ASBoxAccountFrom.IsEnabled = false;
                 ASBoxAccountTo.IsEnabled = false;
                 LinkAccountsButton.IsEnabled = false;
-                IsEarnings = PriceA == 0;
+                TransactionViewModel.IsEarnings = TransactionViewModel.PriceA == 0;
 
-                GetAvailableQty();
+                await GetAvailableQty();
             }
         }
         DispatcherQueue.TryEnqueue(() =>
@@ -453,290 +625,36 @@ public sealed partial class TransactionDialog : BaseDialog, IDialog<Transaction>
         });
     }
 
-    private async void ASBoxCoinA_TextChanged(object sender, EventArgs e)
+    private async Task<Transaction> WrapUpTransactionData()
     {
-        if (sender is not AutoSuggestBoxWithValidation) { return; }
-        ListCoinB = [];
-        ListAccountFrom = [];
-        AccountFrom = string.Empty;
+        var _coinA = SplitCoin(TransactionViewModel.CoinA);
+        var _coinB = SplitCoin(TransactionViewModel.CoinB);
+        var _coinFee = SplitCoin(TransactionViewModel.FeeCoin);
+        var editedTransaction = dialogAction == DialogAction.Edit ? transactionToEdit : null;
+        var originalDetails = editedTransaction?.Details;
+
+        var details = TransactionDetailsBuilder.Create()
+            .OfTransactionType(TransactionViewModel.TransactionType)
+            .Direction(originalDetails?.TransactionDirection ?? MutationDirection.NotSet)
+            .FromCoinSymbol(_coinA[0])
+            .FromCoinName(_coinA[1])
+            .FromPrice(TransactionViewModel.PriceA)
+            .FromQty(TransactionViewModel.QtyA)
+            .FromAccount(TransactionViewModel.AccountFrom)
+            .FromImage(originalDetails?.ImageUriA)
+            .ToCoinSymbol(_coinB[0])
+            .ToCoinName(_coinB[1])
+            .ToPrice(TransactionViewModel.PriceB)
+            .ToQty(TransactionViewModel.QtyB)
+            .ToAccount(TransactionViewModel.AccountTo)
+            .ToImage(originalDetails?.ImageUriB)
+            .FeeCoinSymbol(_coinFee[0])
+            .FeeCoinName(_coinFee[1])
+            .FeeQty(TransactionViewModel.FeeQty)
+            .Build();
+
+        return await _transactionFactory.WrapUpAsync(details, DateTime.Parse(TransactionViewModel.TimeStamp.ToString(), CultureInfo.InvariantCulture), TransactionViewModel.Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
     }
-
-    private async void ASBoxCoinA_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
-    {
-        if (sender is not AutoSuggestBoxWithValidation) { return; }
-        
-        var selectedText = args.SelectedItem.ToString() ?? string.Empty;
-        
-        await SetEntriesBasedOnCoinA(selectedText);
-    }
-
-    private async void ASBoxCoinA_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
-    {
-        if (sender is not AutoSuggestBoxWithValidation) { return; }
-
-        await SetEntriesBasedOnCoinA(e.Text);
-    }
-
-
-    private async Task SetEntriesBasedOnCoinA(string coin)
-    {
-        List<string> accountNames;
-        List<string> coinSymbols;
-
-        switch (TransactionType)
-        {
-            case TransactionKind.Deposit:
-                accountNames = await GetAccountNames();
-                break;
-            case TransactionKind.Withdraw:
-            case TransactionKind.Transfer:
-                accountNames = await GetAccountNames(coin, true);
-                break;
-            case TransactionKind.Convert:
-                accountNames = await GetAccountNames(coin, true);
-                bool isStablecoin = await IsCoinStablecoin(coin);
-                if (isStablecoin)
-                {
-                    coinSymbols = await GetStablecoinsFromLibraryExcluding(coin);
-                }
-                else
-                {
-                    coinSymbols = await GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(coin);
-                }
-                ListCoinB = coinSymbols;
-                ListAccountTo = await GetAccountNames();
-                CoinB = ClearStringIfNoMatchWithList(CoinB, ListCoinB);
-                break;
-            case TransactionKind.Buy:
-                accountNames = await GetAccountNames(coin, true);
-                ListAccountTo = await GetAccountNames();
-                coinSymbols = await GetCoinSymbolsExcludingStablecoinsFromLibrary();
-                ListCoinB = coinSymbols;
-                CoinB = ClearStringIfNoMatchWithList(CoinB, ListCoinB);
-                break;
-            case TransactionKind.Sell:
-                accountNames = await GetAccountNames(coin, true);
-                ListAccountTo = await GetAccountNames();
-                coinSymbols = await GetStablecoinsFromLibrary();
-                ListCoinB = coinSymbols;
-                CoinB = ClearStringIfNoMatchWithList(CoinB, ListCoinB);
-                break;
-            default:
-                accountNames = [];
-                break;
-        }
-
-        ListAccountFrom = accountNames;
-        AccountFrom = ClearStringIfNoMatchWithList(AccountFrom, ListAccountFrom);
-    }
-
-    private async Task SetFeeCoinBasedOnAccountFromAndCoinA()
-    {
-        ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(AccountFrom)).Match(Succ: list => list, Fail: err => []);
-        FeeCoin = CoinA;
-    }
-
-
-
-    private async Task<bool> IsCoinStablecoin(string coin)
-    {           
-        var result = await _transactionService.IsCoinStablecoin(coin);
-        return result.Match(Succ: isStablecoin => isStablecoin, Fail: err => false);
-    }
-
-    private async Task<List<string>> GetAccountNames(string coin, bool needLiquidity)
-    {
-        return (await _transactionService.GetAccountNames(coin, needLiquidity))
-            .Match(Succ: list => list, Fail: err => []);
-    }
-
-    private async Task<List<string>> GetAccountNames()
-    {
-        return (await _transactionService.GetAccountNames(string.Empty, false))
-            .Match(Succ: list => list, Fail: err => []);
-    }
-    private async Task<List<string>> GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(string coin)
-    {
-        return (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibraryExcluding(coin))
-            .Match(Succ: list => list, Fail: err => []);
-    }
-    private async Task<List<string>> GetStablecoinsFromLibraryExcluding(string coin)
-    {
-        return (await _transactionService.GetStablecoinsFromLibraryExcluding(coin))
-            .Match(Succ: list => list, Fail: err => []);
-    }
-    private async Task<List<string>> GetStablecoinsFromLibrary()
-    {
-        return (await _transactionService.GetStablecoinsFromLibrary())
-            .Match(Succ: list => list, Fail: err => []);
-    }
-
-    private async Task<List<string>> GetCoinSymbolsExcludingStablecoinsFromLibrary()
-    {
-        return (await _transactionService.GetCoinSymbolsExcludingStablecoinsFromLibrary())
-            .Match(Succ: list => list, Fail: err => []);
-    }
-
-    private async void ASBoxAccountFrom_TextChanged(object sender, EventArgs e)
-    {
-        switch (TransactionType)
-        {
-            case TransactionKind.Transfer:
-                if (AccountFrom == AccountTo)
-                {
-                    AccountTo = "";
-                }
-                ListAccountTo = (await _transactionService.GetAccountNamesExcluding(AccountFrom))
-                    .Match(Succ: list => list, Fail: err => []);
-                break;
-            case TransactionKind.Convert:
-            case TransactionKind.Buy:
-            case TransactionKind.Sell:
-                if (IsAccountsLinked && ListAccountFrom.Contains(AccountFrom))
-                {
-                    AccountTo = AccountFrom;
-                }
-                break;
-        }
-    }
-
-    private async void ASBoxAccountFrom_SuggestionChosen(object sender, AutoSuggestBoxSuggestionChosenEventArgs args)
-    {
-        if (sender is not AutoSuggestBoxWithValidation) { return; }
-        AccountFrom = args.SelectedItem.ToString() ?? string.Empty;
-        await SetAccountToAndFee();
-    }
-
-    private async void ASBoxAccountFrom_SuggestionChosenOnEnter(object sender, SuggestionChosenOnEnterEventArgs e)
-    {
-        if (sender is not AutoSuggestBoxWithValidation) { return; }
-        AccountFrom = e.Text ?? string.Empty;
-        await SetAccountToAndFee();
-    }
-
-    private async Task SetAccountToAndFee()
-    {
-        if (IsAccountsLinked)
-        {
-            AccountTo = AccountFrom;
-        }
-
-        if (TransactionType == TransactionKind.Transfer)
-        {
-            ListAccountTo = (await _transactionService.GetAccountNamesExcluding(AccountFrom))
-                .Match(Succ: list => list, Fail: err => []);
-            AccountTo = ClearStringIfNoMatchWithList(AccountTo, ListAccountTo);
-        }
-
-        if (TransactionType != TransactionKind.Deposit && TransactionType != TransactionKind.Withdraw)
-        {
-            await SetFeeCoinBasedOnAccountFromAndCoinA();
-        }
-
-        if (CoinA != null && CoinA != "")
-        {
-            GetAvailableQty();
-            GetPrice();
-        }
-    }
-
-    private void LinkAccountsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-        IsAccountsLinked = !IsAccountsLinked;
-        AccountTo = IsAccountsLinked ? AccountFrom : string.Empty;
-    }
-    
-    private void QtyOrPrice_pressed(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is RegExTextBox tbox)
-        {
-            tbox.SelectAll();
-        }
-    }
-
-    private void TBoxPriceA_TextChanged(object sender, EventArgs e)
-    {
-        if (sender is RegExTextBox { Text: "" })
-        {
-            PriceA = ActualPriceA;
-            OnPropertyChanged(nameof(PriceA));
-        }
-    }
-    
-    public async void PrimaryButton_AcceptTransaction(ContentDialog sender, ContentDialogButtonClickEventArgs e)
-    {
-        try
-        {
-            
-            Validator.Stop();
-            transactionNew = await WrapUpTransactionData();
-            Result = transactionNew;
-        }
-        catch (Exception ex)
-        {
-            transactionNew = new();
-            Exception = ex;
-        }
-    }
-   
-    private void CloseButton_Cancel(ContentDialog sender, ContentDialogButtonClickEventArgs args)
-    {
-        Validator.Stop();
-    }
-
-    private void TBoxFeeQty_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox tbox 
-            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value) 
-            && MaxFeeQty < 0 
-            && value > MaxFeeQty)
-        {
-            tbox.Text = MaxFeeQty.ToString(CultureInfo.CurrentCulture);
-
-            var message = loc.GetLocalizedString("TransactionDialog_FeeQty_LimiterMsg") + " (" + tbox.Text + ")";
-
-            ShowTransientNotification("", message, InfoBarSeverity.Warning);
-            QuantityLimitFlashQtyFee.Stop();
-            QuantityLimitFlashQtyFee.Begin();
-        }
-    }
-
-    private void TBoxQtyA_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox tbox 
-            && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _viewModel.AppSettings.NumberFormat }, out double value) 
-            && MaxQtyA < 0 
-            && value > MaxQtyA)
-        {
-            tbox.Text = MaxQtyA.ToString(CultureInfo.CurrentCulture);
-            var message = loc.GetLocalizedString("TransactionDialog_QtyA_LimiterMsg") + " (" + tbox.Text + ")";
-            ShowTransientNotification("", message, InfoBarSeverity.Warning);
-            QuantityLimitFlashQtyA.Stop();
-            QuantityLimitFlashQtyA.Begin();
-        }
-    }
-
-    private void ShowTransientNotification(string title, string message, InfoBarSeverity severity)
-    {
-        NotificationInfoBar.Title = title;
-        NotificationInfoBar.Message = message;
-        NotificationInfoBar.Severity = severity;
-        NotificationInfoBar.IsOpen = true;
-
-        _notificationTimer.Stop();
-        _notificationTimer.Start();
-    }
-
-    private async void RegExTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == Windows.System.VirtualKey.Enter)
-        {
-            e.Handled = true;
-            
-            FocusTarget.Focus(FocusState.Programmatic);
-
-            await Task.Yield();
-        }
-    }
+    #endregion Private Methods
 }
 

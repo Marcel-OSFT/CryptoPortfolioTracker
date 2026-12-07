@@ -1,44 +1,35 @@
 using CommunityToolkit.Mvvm.Messaging;
-using Newtonsoft.Json.Linq;
 
 namespace CryptoPortfolioTracker.Dialogs;
 
-[ObservableObject]
 public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
 {
+    private readonly IMessenger _messenger;
+
+    private readonly Settings _settings;
+
+    private readonly DashboardSettingsSnapshot originalSettings;
+
+    // WinUI 3 AOT (Ahead Of Time) requires ObservableObject inheritance so CsWinRT can generate
+    // the necessary WinRT marshalling code; [ObservableObject] on the dialog is not compatible.
+    public DashboardSettingsDialogViewModel DashboardSettingsViewModel { get; }
+
     public record DashboardSettingsSnapshot
     {
         public int RsiPeriod { get; init; }
         public int MaPeriod { get; init; }
-        public string MaType { get; init; }
+        public required string MaType { get; init; }
         public int WithinRangePerc { get; init; }
         public int CloseToPerc { get; init; }
 
         public int MaxPieCoins { get; init; }
         public bool IsScrollBarsExpanded { get; init; }
-
     }
 
     public bool Result { get; private set; }
-    private readonly DashboardViewModel _viewModel;
-    private readonly IMessenger _messenger;
-    private readonly Settings _settings;
-    private readonly DashboardSettingsSnapshot originalSettings; // to compare changes on unload
-    [ObservableProperty] public partial bool IsCardExpanded { get; set; }
-    [ObservableProperty] public partial bool IsCardEnabled { get; set; }
-    [ObservableProperty] public partial bool IsScrollBarsExpanded { get; set; }
-    partial void OnIsScrollBarsExpandedChanged(bool value) => _viewModel.AppSettings.IsScrollBarsExpanded = value;
-    [ObservableProperty] public partial int CloseToPerc { get; set; }
-    partial void OnCloseToPercChanged(int value) => _viewModel.AppSettings.CloseToPerc = value;
-    [ObservableProperty] public partial int WithinRangePerc { get; set; }
-    [ObservableProperty] public partial int MaxPieCoins { get; set; }
-    [ObservableProperty] public partial int RsiPeriod { get; set; }
-    [ObservableProperty] public partial int MaPeriod { get; set; }
-    [ObservableProperty] public partial int MaTypeIndex { get; set; }
 
-    public DashboardSettingsDialog(DashboardViewModel viewModel, IMessenger messenger, Settings settings)
+    public DashboardSettingsDialog(IMessenger messenger, Settings settings)
     {
-        _viewModel = viewModel;
         _messenger = messenger;
         _settings = settings;
         originalSettings = new DashboardSettingsSnapshot
@@ -49,28 +40,10 @@ public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
             MaPeriod = settings.MaPeriod,
             MaType = settings.MaType,
         };
+        DashboardSettingsViewModel = new DashboardSettingsDialogViewModel(settings);
         InitializeComponent();
         DataContext = this;
-        IsCardExpanded = true;
-        IsCardEnabled = true;
         SetDialogTitleAndButtons();
-        InitializeFields();
-    }
-    private void InitializeFields()
-    {
-        WithinRangePerc = _viewModel.AppSettings.WithinRangePerc;
-        CloseToPerc = _viewModel.AppSettings.CloseToPerc;
-        MaxPieCoins = _viewModel.AppSettings.MaxPieCoins;
-        RsiPeriod = _viewModel.AppSettings.RsiPeriod;
-        MaPeriod = _viewModel.AppSettings.MaPeriod;
-        MaTypeIndex = _viewModel.AppSettings.MaType switch
-        {
-            "SMA" => 0,
-            "EMA" => 1,
-            "WMA" => 2,
-            "VWMA" => 3,
-            _ => 0,
-        };
     }
 
     private static string GetMaTypeByIndex(int index)
@@ -85,62 +58,49 @@ public partial class DashboardSettingsDialog : BaseDialog, IDialog<bool>
         };
     }
 
-    private void SetDialogTitleAndButtons()
-    {
-        Title = loc.GetLocalizedString("DashboardSettingsDialog_Title");
-        PrimaryButtonText = loc.GetLocalizedString("Common_CloseButton");
-        IsPrimaryButtonEnabled = true;
-        Result = true;
-    }
-
-    private void SetMaTypeByIndex(int index)
-    {
-        string value = index switch
-        {
-            0 => "SMA",
-            1 => "EMA",
-            2 => "WMA",
-            3 => "VWMA",
-            _ => "SMA",
-        };
-        _viewModel.AppSettings.MaType = value;
-    }
-
     private void Dialog_Unloaded(object sender, RoutedEventArgs e)
     {
         var changed = new List<string>();
 
-        if (RsiPeriod != originalSettings.RsiPeriod) // placeholder: compare with original copy
+        if (DashboardSettingsViewModel.RsiPeriod != originalSettings.RsiPeriod) // placeholder: compare with original copy
         {
-            _settings.RsiPeriod = RsiPeriod;
+            _settings.RsiPeriod = DashboardSettingsViewModel.RsiPeriod;
             changed.Add(nameof(Settings.RsiPeriod));
         }
 
-        if (MaPeriod != originalSettings.MaPeriod)
+        if (DashboardSettingsViewModel.MaPeriod != originalSettings.MaPeriod)
         {
-            _settings.MaPeriod = MaPeriod;
+            _settings.MaPeriod = DashboardSettingsViewModel.MaPeriod;
             changed.Add(nameof(Settings.MaPeriod));
         }
 
-        var maType = GetMaTypeByIndex(MaTypeIndex);
+        var maType = GetMaTypeByIndex(DashboardSettingsViewModel.MaTypeIndex);
         if (maType != originalSettings.MaType)
         {
             _settings.MaType = maType;
             changed.Add(nameof(Settings.MaType));
         }
 
-        if (WithinRangePerc != originalSettings.WithinRangePerc)
+        if (DashboardSettingsViewModel.WithinRangePerc != originalSettings.WithinRangePerc)
         {
-            _settings.WithinRangePerc = WithinRangePerc;
+            _settings.WithinRangePerc = DashboardSettingsViewModel.WithinRangePerc;
             changed.Add(nameof(Settings.WithinRangePerc));
         }
-       
-        if (MaxPieCoins != originalSettings.MaxPieCoins)
+
+        if (DashboardSettingsViewModel.MaxPieCoins != originalSettings.MaxPieCoins)
         {
-            _settings.MaxPieCoins = MaxPieCoins;
+            _settings.MaxPieCoins = DashboardSettingsViewModel.MaxPieCoins;
             changed.Add(nameof(Settings.MaxPieCoins));
         }
 
         _messenger.Send(new DashboardSettingsChangedMessage(changed));
+    }
+
+    private void SetDialogTitleAndButtons()
+    {
+        Title = loc.GetLocalizedString("DashboardSettingsDialog_Title");
+        PrimaryButtonText = loc.GetLocalizedString("Common_CloseButton");
+        IsPrimaryButtonEnabled = true;
+        Result = true;
     }
 }

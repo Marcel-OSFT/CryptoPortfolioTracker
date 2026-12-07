@@ -2,19 +2,53 @@ namespace CryptoPortfolioTracker.Dialogs;
 
 public sealed partial class AccountDialog : BaseDialog, IDialog<Account>
 {
-    public Account? Result { get; private set; }
     private readonly IAccountService _accountService;
     private readonly Account? _accountToEdit;
     private readonly DialogAction _dialogAction;
 
-    public AccountDialog(IAccountService accountService ,AccountDialogParameters parameters)
+    public Account? Result { get; private set; }
+
+    public AccountDialog(IAccountService accountService, AccountDialogParameters parameters)
     {
         InitializeComponent();
         _accountService = accountService;
         _accountToEdit = parameters.account;
         SetDialogTitleAndButtons(parameters.dialogAction);
         _dialogAction = parameters.dialogAction;
-        
+    }
+
+    private void AccountName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
+    {
+        var doesExist = _accountService.DoesAccountNameExist(txtAccountName.Text);
+
+        if (doesExist && _dialogAction == DialogAction.Edit)
+        {
+            if (_accountToEdit?.Name.ToLower() != txtAccountName.Text.ToLower())
+            {
+                txtAccountName.Text = string.Empty;
+                txtAccountName.PlaceholderText = loc.GetLocalizedString("AccountDialog_AccountNameExists");
+            }
+        }
+        else if (doesExist && _dialogAction == DialogAction.Add)
+        {
+            txtAccountName.Text = string.Empty;
+            txtAccountName.PlaceholderText = loc.GetLocalizedString("AccountDialog_AccountNameExists");
+        }
+    }
+
+    private void AccountName_TextChanging(TextBox sender, TextBoxTextChangingEventArgs args)
+    {
+        IsPrimaryButtonEnabled = txtAccountName.Text.Length > 0;
+    }
+
+    private void Button_Click_AcceptAccount(ContentDialog sender, ContentDialogButtonClickEventArgs e)
+    {
+        var account = new Account
+        {
+            Name = txtAccountName.Text,
+            About = DescriptionText.Text,
+        };
+        Result = account;
     }
 
     private void SetDialogTitleAndButtons(DialogAction dialogAction)
@@ -36,47 +70,4 @@ public sealed partial class AccountDialog : BaseDialog, IDialog<Account>
             IsPrimaryButtonEnabled = txtAccountName.Text.Length > 0;
         }
     }
-
-    private void Button_Click_AcceptAccount(ContentDialog sender, ContentDialogButtonClickEventArgs e)
-    {
-        var account = new Account
-        {
-            Name = txtAccountName.Text,
-            About = DescriptionText.Text,
-        };
-        Result = account;
-    }
-
-    private void AccountName_TextChanging(TextBox sender, TextBoxTextChangingEventArgs args)
-    {
-        IsPrimaryButtonEnabled = txtAccountName.Text.Length > 0;
-    }
-    
-
-    private void AccountName_LosingFocus(Microsoft.UI.Xaml.UIElement sender, Microsoft.UI.Xaml.Input.LosingFocusEventArgs args)
-    {
-        var doesExist = _accountService.DoesAccountNameExist(txtAccountName.Text);
-
-        if (doesExist && _dialogAction == DialogAction.Edit)
-        {
-            if (_accountToEdit?.Name.ToLower() != txtAccountName.Text.ToLower())
-            {
-                txtAccountName.Text = string.Empty;
-                txtAccountName.PlaceholderText = loc.GetLocalizedString("AccountDialog_AccountNameExists");
-            }
-            
-        }
-        else if(doesExist && _dialogAction == DialogAction.Add)
-        {
-            txtAccountName.Text = string.Empty;
-            txtAccountName.PlaceholderText = loc.GetLocalizedString("AccountDialog_AccountNameExists");
-        }
-
-
-
-        
-
-    }
-
 }
-

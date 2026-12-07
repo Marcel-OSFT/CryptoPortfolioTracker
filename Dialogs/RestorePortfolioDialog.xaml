@@ -4,11 +4,11 @@
     PrimaryButtonText="Save"
     PrimaryButtonClick="Button_Click_Accept"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:l="using:WinUI3Localizer"
-    xmlns:local="using:CryptoPortfolioTracker.Dialogs"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:CryptoPortfolioTracker.Dialogs"
+    xmlns:l="using:WinUI3Localizer"
     x:Name="Root"
     mc:Ignorable="d">
 
@@ -41,7 +41,7 @@
                         l:Uids.Uid="RestorePortfolioDialog_FileName"
                         x:Name="txtFilename"
                         Grid.Column="0"
-                        Text="{x:Bind FileName, Mode=OneWay}"
+                        Text="{x:Bind RestorePortfolioViewModel.FileName, Mode=OneWay}"
                         VerticalAlignment="Center"
                         TextWrapping="Wrap"
                         FontSize="14"
@@ -69,21 +69,19 @@
 
                 <TextBlock
                     x:Name="txtExplanation"
-                    Text="{x:Bind Explanation, Mode=OneWay}"
+                    Text="{x:Bind RestorePortfolioViewModel.Explanation, Mode=OneWay}"
                     TextWrapping="Wrap" />
 
                 <TextBlock
                     l:Uids.Uid="AccountDialog_NameHeader"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBlock
                     x:Name="txtName"
-                    Text="{x:Bind PortfolioName, Mode=OneWay}"
+                    Text="{x:Bind RestorePortfolioViewModel.PortfolioName, Mode=OneWay}"
                     TextWrapping="Wrap"
                     FontSize="16"
                     FontStyle="Oblique" />
-
             </StackPanel>
         </Border>
-
     </StackPanel>
 </local:BaseDialog>
