@@ -1,38 +1,55 @@
-﻿using System;
+﻿using CryptoPortfolioTracker.Configuration;
+using CryptoPortfolioTracker.Infrastructure;
+using CryptoPortfolioTracker.Models;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using CryptoPortfolioTracker.Configuration;
-using CryptoPortfolioTracker.Infrastructure;
-using CryptoPortfolioTracker.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace CryptoPortfolioTracker.Tests;
 
 public sealed class TransactionTestFixture
 {
-    private readonly string _chartsFolder =
-        Path.Combine(Path.GetTempPath(), $"CPT-Edit-Test-{Guid.NewGuid()}");
+    private readonly string _chartsFolder = Path.Combine(Path.GetTempPath(), $"CPT-Edit-Test-{Guid.NewGuid()}");
 
     public IAppConstants AppConstants
     {
         get;
     }
+    private readonly SqliteConnection _connection;
+    //private readonly PortfolioContext _context;
 
     public TransactionTestFixture()
     {
         Directory.CreateDirectory(_chartsFolder);
         AppConstants = new TestAppConstants(_chartsFolder);
+        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection.Open();
+
+        //var options = new DbContextOptionsBuilder<PortfolioContext>()
+        //    .UseSqlite(_connection)
+        //    .Options;
+
+       // _context = new PortfolioContext(options);
+        //_context.Database.EnsureCreated();
     }
 
     public PortfolioContext CreateContext()
     {
+        //var options = new DbContextOptionsBuilder<PortfolioContext>()
+        //    .UseInMemoryDatabase($"CPT-Edit-{Guid.NewGuid()}")
+        //    .Options;
         var options = new DbContextOptionsBuilder<PortfolioContext>()
-            .UseInMemoryDatabase($"CPT-Edit-{Guid.NewGuid()}")
+            .UseSqlite(_connection)
             .Options;
 
         var context = new PortfolioContext(options);
+        context.Database.EnsureCreated();
+
+
         var btc = new Coin
         {
             Name = "Bitcoin",

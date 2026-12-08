@@ -1,26 +1,18 @@
 ﻿using Microsoft.Win32.TaskScheduler;
-using Microsoft.UI.Xaml.Controls;
-using System;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.UI.Xaml;
 
 namespace CryptoPortfolioTracker.Services
 {
     internal class ScheduledTaskService
     {
-        private readonly string _scheduledTaskName;
         private readonly string _exePath;
-        private readonly string _triggerTime;
-        private readonly string _taskDescription;
         private readonly Func<string, string> _getLocalizedString;
+        private readonly string _scheduledTaskName;
+        private readonly string _taskDescription;
 
         public ScheduledTaskService(string scheduledTaskName, string exePath, string triggerTime, string taskDescription, Func<string, string> getLocalizedString)
         {
             _scheduledTaskName = scheduledTaskName;
             _exePath = exePath;
-            _triggerTime = triggerTime;
             _taskDescription = taskDescription;
             _getLocalizedString = getLocalizedString;
         }
@@ -83,9 +75,9 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        private void RestartAsAdmin()
+        private async System.Threading.Tasks.Task RestartAsAdmin()
         {
-            var exeName = Process.GetCurrentProcess().MainModule.FileName;
+            var exeName = Environment.ProcessPath;
             var startInfo = new ProcessStartInfo(exeName)
             {
                 UseShellExecute = true,
@@ -104,7 +96,7 @@ namespace CryptoPortfolioTracker.Services
                     Content = $"Failed to restart application as administrator: {ex.Message}",
                     CloseButtonText = "OK"
                 };
-                dialog.ShowAsync();
+                await dialog.ShowAsync();
             }
         }
     }

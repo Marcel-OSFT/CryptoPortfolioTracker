@@ -1,9 +1,4 @@
 ﻿using LanguageExt.Common;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CryptoPortfolioTracker.Services
 {
@@ -15,7 +10,6 @@ namespace CryptoPortfolioTracker.Services
         {
             _transactionService = transactionService;
         }
-
 
         public async Task<Transaction> WrapUpAsync(TransactionDetails details, DateTimeOffset timeStamp, string note, Asset requestedAsset, int id)
         {
@@ -38,7 +32,6 @@ namespace CryptoPortfolioTracker.Services
             var feeCoinName = details.FeeCoinName;
             var feeCoinSymbol = details.FeeCoinSymbol;
 
-
             switch (details.TransactionType)
             {
                 case TransactionKind.Deposit:
@@ -47,12 +40,14 @@ namespace CryptoPortfolioTracker.Services
                         .Match(Succ: mutation => mutation, Fail: err => throw err);
                     newMutations.Add(mutationToAdd);
                     break;
+
                 case TransactionKind.Withdraw:
                     //** OUT portion
                     mutationToAdd = (await GetMutationAsync(transactionType, MutationDirection.Out, coinAName, coinASymbol, qtyA, priceA, accountFrom))
                         .Match(Succ: mutation => mutation, Fail: err => throw err);
                     newMutations.Add(mutationToAdd);
                     break;
+
                 case TransactionKind.Transfer:
                     //** OUT portion
                     mutationToAdd = (await GetMutationAsync(transactionType, MutationDirection.Out, coinAName, coinASymbol, qtyA, priceA, accountFrom))
@@ -71,6 +66,7 @@ namespace CryptoPortfolioTracker.Services
                         newMutations.Add(mutationToAdd);
                     }
                     break;
+
                 case TransactionKind.Convert:
                 case TransactionKind.Buy:
                 case TransactionKind.Sell:
@@ -107,7 +103,6 @@ namespace CryptoPortfolioTracker.Services
                     break;
             }
 
-
             var transaction = TransactionBuilder.Create()
                 .ExecutedOn(timeStamp.DateTime)
                 .WithNote(note)
@@ -134,7 +129,7 @@ namespace CryptoPortfolioTracker.Services
             return transaction;
         }
 
-        private async Task<Result<Mutation>> GetMutationAsync(TransactionKind type,MutationDirection direction, string coinName, string coinSymbol, double quantity,double price, string accountName)
+        private async Task<Result<Mutation>> GetMutationAsync(TransactionKind type, MutationDirection direction, string coinName, string coinSymbol, double quantity, double price, string accountName)
         {
             var coinResult = await _transactionService.GetCoinBySymbol(coinName, coinSymbol);
 
@@ -149,7 +144,7 @@ namespace CryptoPortfolioTracker.Services
                             var assetIdResult = await _transactionService.GetAssetIdByCoinAndAccount(coin, account);
                             var assetId = assetIdResult.IfFail(err => throw err);
 
-                            var mutation =  new Result<Mutation>(
+                            var mutation = new Result<Mutation>(
                                 MutationBuilder.Create()
                                     .OfType(type)
                                     .QtyOf(quantity)
@@ -160,7 +155,7 @@ namespace CryptoPortfolioTracker.Services
                                         .WithCoin(coin)
                                         .WithAccount(account))
                                     .Build());
-                             return mutation;
+                            return mutation;
                         },
                         error => Task.FromResult(new Result<Mutation>(error)));
                 },

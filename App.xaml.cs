@@ -101,7 +101,7 @@ public partial class App : Application
         bool authenticated = await authService.AuthenticateUserAsync(Splash);
         if (!authenticated)
         {
-            Application.Current.Exit();
+            Current.Exit();
             return;
         }
 
@@ -281,6 +281,34 @@ public partial class App : Application
             return false;
         }
     }
+
+    public static async Task StopUpdateServicesAsync()
+    {
+        var priceUpdateService = Container.GetRequiredService<IPriceUpdateService>();
+        var graphUpdateService = Container.GetRequiredService<IGraphUpdateService>();
+
+        await Task.WhenAll(priceUpdateService.StopAsync(), graphUpdateService.StopAsync());
+    }
+
+    public static async Task ShutdownAsync()
+    {
+        await StopUpdateServicesAsync();
+        Current.Exit();
+    }
+
+    public static async Task InstallUpdateAsync(AppUpdater updater)
+    {
+        await StopUpdateServicesAsync();
+        updater.ExecuteSetupFile();
+        Current.Exit();
+    }
+
+
+
+
+
+
+
 
     #endregion Private Methods
 }

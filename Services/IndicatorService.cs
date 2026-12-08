@@ -1,108 +1,32 @@
 ﻿using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace CryptoPortfolioTracker.Services;
 
 public interface IIndicatorService
 {
-    Task<double> CalculateRsiAsync(Coin coin);
     Task<double> CalculateMaAsync(Coin coin);
-    double GetRsi(Coin coin);
+
+    Task<double> CalculateRsiAsync(Coin coin);
+
     double GetEma(Coin coin);
+
+    double GetRsi(Coin coin);
 }
 
 public class IndicatorService : IIndicatorService
 {
-    private readonly Settings _settings;
-
     // Cache lifetime is service-scoped, not EF-scoped
     private readonly ConcurrentDictionary<string, List<double>> _closingPricesCache = new();
+
     private readonly ConcurrentDictionary<string, DateTime> _closingPricesFileDateCache = new();
-    private readonly ConcurrentDictionary<string, double> _rsiCache = new();
     private readonly ConcurrentDictionary<string, double> _emaCache = new();
+    private readonly ConcurrentDictionary<string, double> _rsiCache = new();
+    private readonly Settings _settings;
 
     public IndicatorService(Settings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-    }
-
-    public double GetRsi(Coin coin)
-    {
-        if (coin is null) throw new ArgumentNullException(nameof(coin));
-        return _rsiCache.TryGetValue(coin.ApiId, out var value) ? value : 0;
-    }
-
-    public double GetEma(Coin coin)
-    {
-        if (coin is null) throw new ArgumentNullException(nameof(coin));
-        return _emaCache.TryGetValue(coin.ApiId, out var value) ? value : 0;
-    }
-
-    public async Task<double> CalculateRsiAsync(Coin coin)
-    {
-        if (coin is null) throw new ArgumentNullException(nameof(coin));
-
-        try
-        {
-            var prices = await GetClosingPricesAsync(coin);
-            prices = AppendCurrentPriceForCalculationOnly(prices, coin.Price);
-
-            int period = _settings.RsiPeriod;
-            if (period == 0 || prices == null || prices.Count < period + 1)
-            {
-                _rsiCache[coin.ApiId] = 0; 
-                return 0;
-            }
-
-            var gains = new List<double>();
-            var losses = new List<double>();
-
-            for (int i = 1; i <= period; i++)
-            {
-                double change = prices[i] - prices[i - 1];
-                if (change > 0)
-                {
-                    gains.Add(change);
-                    losses.Add(0);
-                }
-                else
-                {
-                    gains.Add(0);
-                    losses.Add(-change);
-                }
-            }
-
-            double avgGain = gains.Average();
-            double avgLoss = losses.Average();
-            double alpha = 1.0 / period;
-
-            double rs = avgLoss == 0 ? 0 : avgGain / avgLoss;
-            double rsi = avgLoss == 0 ? 100 : 100 - (100 / (1 + rs));
-
-            for (int i = period + 1; i < prices.Count; i++)
-            {
-                double change = prices[i] - prices[i - 1];
-                double gain = change > 0 ? change : 0;
-                double loss = change < 0 ? -change : 0;
-
-                avgGain = (gain * alpha) + (avgGain * (1 - alpha));
-                avgLoss = (loss * alpha) + (avgLoss * (1 - alpha));
-
-                rs = avgLoss == 0 ? 0 : avgGain / avgLoss;
-                rsi = avgLoss == 0 ? 100 : 100 - (100 / (1 + rs));
-            }
-
-            return _rsiCache[coin.ApiId] = rsi;
-        }
-        catch
-        {
-            return _rsiCache[coin.ApiId] = 0;
-        }
     }
 
     public async Task<double> CalculateMaAsync(Coin coin)
@@ -145,7 +69,101 @@ public class IndicatorService : IIndicatorService
         }
     }
 
-    
+    public async Task<double> CalculateRsiAsync(Coin coin)
+    {
+        ArgumentNullException.ThrowIfNull(coin);
+
+        try
+        {
+            var prices = AppendCurrentPriceForCalculationOnly(
+                await GetClosingPricesAsync(coin),
+                coin.Price);
+            var period = _settings.RsiPeriod;
+
+            var rsi = period == 0 || prices.Count < period + 1
+                ? 0
+                : CalculateRsi(prices, period);
+
+            return _rsiCache[coin.ApiId] = rsi;
+        }
+        catch
+        {
+            return _rsiCache[coin.ApiId] = 0;
+        }
+    }
+
+    private static double CalculateRsi(IReadOnlyList<double> prices, int period)
+    {
+        double totalGain = 0;
+        double totalLoss = 0;
+
+        for (var i = 1; i <= period; i++)
+        {
+            var change = prices[i] - prices[i - 1];
+            if (change > 0)
+            {
+                totalGain += change;
+            }
+            else
+            {
+                totalLoss -= change;
+            }
+        }
+
+        var averageGain = totalGain / period;
+        var averageLoss = totalLoss / period;
+        var alpha = 1.0 / period;
+        var rsi = GetRsiValue(averageGain, averageLoss);
+
+        for (var i = period + 1; i < prices.Count; i++)
+        {
+            var change = prices[i] - prices[i - 1];
+            var gain = change > 0 ? change : 0;
+            var loss = change < 0 ? -change : 0;
+
+            averageGain = (gain * alpha) + (averageGain * (1 - alpha));
+            averageLoss = (loss * alpha) + (averageLoss * (1 - alpha));
+            rsi = GetRsiValue(averageGain, averageLoss);
+        }
+
+        return rsi;
+    }
+
+    private static double GetRsiValue(double averageGain, double averageLoss)
+    {
+        return averageLoss == 0
+            ? 100
+            : 100 - (100 / (1 + averageGain / averageLoss));
+    }
+
+    public double GetEma(Coin coin)
+    {
+        if (coin is null) throw new ArgumentNullException(nameof(coin));
+        return _emaCache.TryGetValue(coin.ApiId, out var value) ? value : 0;
+    }
+
+    public double GetRsi(Coin coin)
+    {
+        if (coin is null) throw new ArgumentNullException(nameof(coin));
+        return _rsiCache.TryGetValue(coin.ApiId, out var value) ? value : 0;
+    }
+
+    private static List<double> AppendCurrentPriceForCalculationOnly(List<double> prices, double currentPrice)
+    {
+        if (prices == null)
+        {
+            prices = new List<double>();
+        }
+
+        var working = prices.ToList();
+
+        if (working.Count == 0 || Math.Abs(working[working.Count - 1] - currentPrice) > 0.0000001)
+        {
+            working.Add(currentPrice);
+        }
+
+        return working;
+    }
 
     private async Task<List<double>> GetClosingPricesAsync(Coin coin)
     {
@@ -184,23 +202,4 @@ public class IndicatorService : IIndicatorService
 
         return prices.ToList(); // copy again to avoid accidental mutation
     }
-
-    private static List<double> AppendCurrentPriceForCalculationOnly(List<double> prices, double currentPrice)
-    {
-        if (prices == null)
-        {
-            prices = new List<double>();
-        }
-
-        var working = prices.ToList();
-
-        if (working.Count == 0 || Math.Abs(working.Last() - currentPrice) > 0.0000001)
-        {
-            working.Add(currentPrice);
-        }
-
-        return working;
-    }
-
-    
 }

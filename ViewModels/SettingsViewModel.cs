@@ -4,79 +4,46 @@ using Windows.Security.Credentials;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
-public partial class SettingsViewModel : BaseViewModel, INotifyPropertyChanged
+public partial class SettingsViewModel : BaseViewModel
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    public static SettingsViewModel Current;
-
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
+    [ObservableProperty] public partial string Password { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DuressPassword { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CurrentPassword { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NewPassword { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CurrentDuressPassword { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NewDuressPassword { get; set; } = string.Empty;
+    [ObservableProperty] public partial ElementTheme AppTheme { get; set; } = ElementTheme.Default;
+    [ObservableProperty] public partial int NumberFormatIndex { get; set; }
+    [ObservableProperty] public partial int AppCultureIndex { get; set; }
+    [ObservableProperty] public partial int CurrencyIndex { get; set; }
+    [ObservableProperty] public partial double FontSize { get; set; }
+    [ObservableProperty] public partial bool IsCheckForUpdate { get; set; }
+    [ObservableProperty] public partial bool IsScrollBarsExpanded { get; set; }
+    [ObservableProperty] public partial bool AreValuesMasked { get; set; }
+    [ObservableProperty] public partial bool IsPasswordSet { get; set; }
+    [ObservableProperty] public partial bool IsDuressPasswordSet { get; set; }
 
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-    [ObservableProperty]
-    private string password;
-
-    [ObservableProperty]
-    private string duressPassword;
-
-    [ObservableProperty]
-    private string currentPassword;
-
-    [ObservableProperty]
-    private string newPassword;
-
-    [ObservableProperty]
-    private string currentDuressPassword;
-
-    [ObservableProperty]
-    private string newDuressPassword;
-
-    
-
-    [ObservableProperty]
-    private ElementTheme appTheme;
-    partial void OnAppThemeChanged(ElementTheme value) => AppSettings.AppTheme = value;
-
-    [ObservableProperty]
-    private int numberFormatIndex;
-    partial void OnNumberFormatIndexChanged(int value) => SetNumberSeparatorsFromIndex(value);
-
-    [ObservableProperty]
-    private int appCultureIndex;
-    partial void OnAppCultureIndexChanged(int value) => SetCulturePreferenceFromIndex(value);
-
-    [ObservableProperty]
-    private int currencyIndex;
-    partial void OnCurrencyIndexChanged(int value) => SetCurrencyFromIndex(value);
-
-    [ObservableProperty]
-    private double fontSize;
-    partial void OnFontSizeChanged(double value) => AppSettings.FontSize = (AppFontSize)value;
-
-    [ObservableProperty]
-    private bool isCheckForUpdate;
-    partial void OnIsCheckForUpdateChanged(bool value) => AppSettings.IsCheckForUpdate = value;
-
-    [ObservableProperty]
-    private bool isScrollBarsExpanded;
-    partial void OnIsScrollBarsExpandedChanged(bool value) => AppSettings.IsScrollBarsExpanded = value;
-
-    [ObservableProperty]
-    private bool areValuesMasked;
     partial void OnAreValuesMaskedChanged(bool value) => AppSettings.AreValuesMasked = value;
 
-    [ObservableProperty]
-    private bool isPasswordSet;
+    partial void OnIsScrollBarsExpandedChanged(bool value) => AppSettings.IsScrollBarsExpanded = value;
 
-    [ObservableProperty]
-    private bool isDuressPasswordSet;
+    partial void OnIsCheckForUpdateChanged(bool value) => AppSettings.IsCheckForUpdate = value;
 
-    
+    partial void OnFontSizeChanged(double value) => AppSettings.FontSize = (AppFontSize)value;
+
+    partial void OnCurrencyIndexChanged(int value) => SetCurrencyFromIndex(value);
+
+    partial void OnAppCultureIndexChanged(int value) => SetCulturePreferenceFromIndex(value);
+
+    partial void OnAppThemeChanged(ElementTheme value) => AppSettings.AppTheme = value;
+
+    partial void OnNumberFormatIndexChanged(int value) => SetNumberSeparatorsFromIndex(value);
 
     public SettingsViewModel(Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(SettingsViewModel).Name.PadRight(22));
-        Current = this;
         InitializeFields();
     }
 
@@ -134,7 +101,6 @@ public partial class SettingsViewModel : BaseViewModel, INotifyPropertyChanged
     {
         string currency = index == 0 ? "usd" : "eur";
         AppSettings.Currency = currency;
-
     }
 
     private void SetNumberSeparatorsFromIndex(int index)
@@ -168,7 +134,7 @@ public partial class SettingsViewModel : BaseViewModel, INotifyPropertyChanged
             {
                 Logger.Information("Downloading update");
                 var downloadResult = await appUpdater.DownloadSetupFile();
-                
+
                 if (downloadResult == AppUpdaterResult.DownloadSuccesfull)
                 {
                     //*** wait till there is no other dialog box open
@@ -183,7 +149,7 @@ public partial class SettingsViewModel : BaseViewModel, INotifyPropertyChanged
                     if (installRequest == ContentDialogResult.Primary)
                     {
                         Logger.Information("Closing Application and Installing Update");
-                        appUpdater.ExecuteSetupFile();
+                        await App.InstallUpdateAsync(appUpdater);
                     }
                 }
                 else
@@ -316,7 +282,4 @@ public partial class SettingsViewModel : BaseViewModel, INotifyPropertyChanged
         CurrentDuressPassword = string.Empty;
         NewDuressPassword = string.Empty;
     }
-
-    
 }
-

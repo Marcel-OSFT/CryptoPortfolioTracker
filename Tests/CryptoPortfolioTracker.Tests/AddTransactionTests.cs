@@ -304,7 +304,7 @@ public class AddTransactionTests : IDisposable
         var asset = await _context.Assets
             .Include(x => x.Coin)
             .Include(x => x.Account)
-            .Where(x => x.Coin.Name == coinName && x.Account.Name == accountName)
+            .Where(x => EF.Functions.Collate(x.Coin.Name, "NOCASE") == coinName && x.Account.Name == accountName)
             .SingleAsync();
 
         return asset;

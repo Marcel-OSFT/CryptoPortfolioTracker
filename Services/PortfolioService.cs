@@ -23,12 +23,12 @@ namespace CryptoPortfolioTracker.Services
         private readonly IMessenger _messenger = messenger;
         private readonly IMigrationService _migrationService = migrationService;
         private readonly IUpdateContextFactory _updateContextFactory = updateContextFactory;
-        private IGraphUpdateService _graphUpdateService;
-        private IPriceUpdateService _priceUpdateService;
-        [ObservableProperty] private PortfolioContext? context;
-        [ObservableProperty] private Portfolio? currentPortfolio;
+        private IGraphUpdateService _graphUpdateService = null;
+        private IPriceUpdateService _priceUpdateService = null;
+        [ObservableProperty] public partial PortfolioContext Context { get; set; }
+        [ObservableProperty] public partial Portfolio CurrentPortfolio { get; set; }
+        [ObservableProperty] public partial UpdateContext UpdateContext { get; set; }
         private ObservableCollection<Portfolio> Portfolios = [];
-        [ObservableProperty] private UpdateContext? updateContext;
 
         #endregion Private Fields
 
@@ -430,7 +430,7 @@ namespace CryptoPortfolioTracker.Services
                     Portfolios.Insert(index, portfolio);
 
                     //check if the name of the current portfolio was changed
-                    if (CurrentPortfolio.Name == newPortfolio.Name)
+                    if (CurrentPortfolio?.Name == newPortfolio.Name)
                     {
                         OnPropertyChanged(nameof(CurrentPortfolio));
                         _appSettings.LastPortfolio = CurrentPortfolio;
@@ -548,8 +548,8 @@ namespace CryptoPortfolioTracker.Services
 
         internal async Task PauseUpdateServices(bool isDisconnecting = false)
         {
-            _priceUpdateService.Pause(isDisconnecting);
-            _graphUpdateService.Pause(isDisconnecting);
+            await _priceUpdateService.PauseAsync();
+            await _graphUpdateService.PauseAsync();
 
             while (_priceUpdateService.IsUpdating || _graphUpdateService.IsUpdating)
             {

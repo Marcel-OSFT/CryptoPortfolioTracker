@@ -4,7 +4,7 @@
     {
         // ---- Summary mappers (safe) ----
 
-        public static CoinDisplay? MapCoinSummary(Coin source)
+        public static CoinDisplay MapCoinSummary(Coin source)
         {
             if (source is null) return null;
 
@@ -31,7 +31,7 @@
             };
         }
 
-        public static AssetDisplay? MapAssetSummary(Asset source)
+        public static AssetDisplay MapAssetSummary(Asset source)
         {
             if (source is null) return null;
 
@@ -54,7 +54,7 @@
             };
         }
 
-        public static AssetTotalsDisplay? MapAssetTotalsSummary(AssetTotals source)
+        public static AssetTotalsDisplay MapAssetTotalsSummary(AssetTotals source)
         {
             if (source is null) return null;
 
@@ -73,7 +73,7 @@
                 NetInvestment = source.NetInvestment
             };
         }
-        public static NarrativeDisplay? MapNarrativeSummary(Narrative source)
+        public static NarrativeDisplay MapNarrativeSummary(Narrative source)
         {
             if (source is null) return null;
 
@@ -91,7 +91,7 @@
             };
         }
 
-        public static PriceLevelDisplay? MapPriceLevelSummary(PriceLevel source)
+        public static PriceLevelDisplay MapPriceLevelSummary(PriceLevel source)
         {
             if (source is null) return null;
 
@@ -107,7 +107,7 @@
             };
         }
 
-        public static MutationDisplay? MapMutationSummary(Mutation source)
+        public static MutationDisplay MapMutationSummary(Mutation source)
         {
             if (source is null) return null;
 
@@ -123,7 +123,7 @@
             };
         }
 
-        public static AccountDisplay? MapAccountSummary(Account source)
+        public static AccountDisplay MapAccountSummary(Account source)
         {
             if (source is null) return null;
 
@@ -138,7 +138,7 @@
             };
         }
 
-        public static TransactionDisplay? MapTransactionSummary(Transaction source)
+        public static TransactionDisplay MapTransactionSummary(Transaction source)
         {
             if (source is null) return null;
 
@@ -156,7 +156,7 @@
         // ---- Full but safe display mapping ----
         // Only use these when you explicitly need the child collection and it is not cyclic.
 
-        public static CoinDisplay? MapToDisplay(Coin source)
+        public static CoinDisplay MapToDisplay(Coin source)
         {
             if (source is null) return null;
 
@@ -176,7 +176,7 @@
             return coin;
         }
 
-        public static AssetDisplay? MapToDisplay(Asset source)
+        public static AssetDisplay MapToDisplay(Asset source)
         {
             if (source is null) return null;
 
@@ -192,7 +192,7 @@
             return asset;
         }
 
-        public static AssetTotalsDisplay? MapToDisplay(AssetTotals source)
+        public static AssetTotalsDisplay MapToDisplay(AssetTotals source)
         {
             if (source is null) return null;
 
@@ -204,7 +204,7 @@
             return result;
         }
 
-        public static NarrativeDisplay? MapToDisplay(Narrative source)
+        public static NarrativeDisplay MapToDisplay(Narrative source)
         {
             if (source is null) return null;
 
@@ -218,7 +218,7 @@
             return narrative;
         }
 
-        public static PriceLevelDisplay? MapToDisplay(PriceLevel source)
+        public static PriceLevelDisplay MapToDisplay(PriceLevel source)
         {
             if (source is null) return null;
 
@@ -227,7 +227,7 @@
             return level;
         }
 
-        public static MutationDisplay? MapToDisplay(Mutation source)
+        public static MutationDisplay MapToDisplay(Mutation source)
         {
             if (source is null) return null;
 
@@ -237,7 +237,7 @@
             return mutation;
         }
 
-        public static AccountDisplay? MapToDisplay(Account source)
+        public static AccountDisplay MapToDisplay(Account source)
         {
             if (source is null) return null;
 
@@ -251,7 +251,7 @@
             return account;
         }
 
-        public static TransactionDisplay? MapToDisplay(Transaction source)
+        public static TransactionDisplay MapToDisplay(Transaction source)
         {
             if (source is null) return null;
 
@@ -399,7 +399,7 @@
             };
         }
 
-        public static Narrative? MapToDomain(NarrativeDisplay source)
+        public static Narrative MapToDomain(NarrativeDisplay source)
         {
             if (source is null) return null;
 
@@ -420,7 +420,7 @@
             };
         }
 
-        public static PriceLevel? MapToDomain(PriceLevelDisplay source)
+        public static PriceLevel MapToDomain(PriceLevelDisplay source)
         {
             if (source is null) return null;
 

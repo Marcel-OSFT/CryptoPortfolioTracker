@@ -1,192 +1,43 @@
 ﻿using CryptoPortfolioTracker.Models.Legacy;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
 using System.Text.Json;
 
 namespace CryptoPortfolioTracker.Services
 {
     public interface IMigrationService
     {
+        #region Public Methods
+
         Task AddPriceLevelsEmaToDatabase(PortfolioContext context);
+
         Task ApplyDatabaseMigrations(PortfolioContext context);
+
         Task CheckAvailableStablecoins(PortfolioContext context);
+
         Task MigrateGraphIfNeeded(string signature);
+
         Task RenameNarrative(PortfolioContext context, string oldName, string newName);
+
         Task RepairCoinIsAssetStatus(PortfolioContext context);
+
+        #endregion Public Methods
     }
 
     public class MigrationService(IExchangeRateService exchangeRateService) : IMigrationService
     {
+        #region Private Fields
+
         private readonly IExchangeRateService _exchangeRateService = exchangeRateService;
+
+        #endregion Private Fields
+
+        #region Private Properties
 
         private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(MigrationService).Name.PadRight(22));
 
-        public async Task MigrateGraphIfNeeded(string signature)
-        {
-            //*** check/read only Version to see if migration is needed.
-            var fileName = System.IO.Path.Combine(AppConstants.PortfoliosPath, signature, "graph.json");
+        #endregion Private Properties
 
-            if (!File.Exists(fileName)) { return; }
-            
-            try
-            {
-                var json = await File.ReadAllTextAsync(fileName);
-                using var doc = JsonDocument.Parse(json);
-
-                if (doc.RootElement.TryGetProperty("Version", out var version))
-                {
-                    switch (version.GetInt32())
-                    {
-                        case < 2:
-                            await MigrateGraphV1ToV3(fileName, signature);
-                            break;
-
-                        case 2:
-                            // Already up to date
-                            await MigrateGraphV2ToV3(fileName, signature);
-                            break;
-
-                        case 3:
-                            // Already up to date
-                            break;
-                    }
-                }
-                else //*** Version field not found at all
-                {
-                    await MigrateGraphV1ToV3(fileName, signature);
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Error(ex, "Failed to migrate Graph data to version 2");
-            }
-        }
-
-
-        private async Task MigrateGraphV1ToV3(string fileName, string signature)
-        {
-            var graphV1 = new GraphV1();
-
-            await LoadGraphDataFromJson(fileName, async stream =>
-            {
-                graphV1 = await System.Text.Json.JsonSerializer.DeserializeAsync<GraphV1>(stream);
-                Logger.Information("Graph data de-serialized successfully ({0} data points)", graphV1.DataPointsPortfolio.Count);
-            });
-
-
-            if (graphV1 != null)
-            {
-                var graphV2 = await MigrateGraphDataV1ToV3(graphV1, signature);
-                SaveGraphDataToJson(graphV2, fileName);
-                Logger.Information("Graph data successfully migrated to version)");
-            }
-        }
-
-        private static async Task MigrateGraphV2ToV3(string fileName, string signature)
-        {
-            var graphV2 = new GraphV2();
-
-            await LoadGraphDataFromJson(fileName, async stream =>
-            {
-                graphV2 = await System.Text.Json.JsonSerializer.DeserializeAsync<GraphV2>(stream);
-                Logger.Information("Graph data de-serialized successfully ({0} data points)", graphV2.DataPointsPortfolio.Count);
-            });
-
-
-            if (graphV2 != null)
-            {
-                var graphV3 = await MigrateGraphDataV2ToV3(graphV2, signature);
-                SaveGraphDataToJson(graphV3, fileName);
-                Logger.Information("Graph data successfully migrated to version)");
-            }
-        }
-
-
-
-        private static async Task LoadGraphDataFromJson(string fileName, Func<FileStream, Task> processStream)
-        {
-            if (File.Exists(fileName))
-            {
-                try
-                {
-                    using FileStream openStream = File.OpenRead(fileName);
-                    await processStream(openStream);
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error(ex, "Failed to de-serialize data from {0}", fileName);
-                }
-            }
-        }
-
-        private static async Task SaveGraphDataToJson(Graph graph, string fileName)
-        {
-            try
-            {
-                //*** make a copy of the original file to V1 file
-                if (File.Exists(fileName))
-                {
-                    File.Copy(fileName, fileName.Replace("graph", "graphV1"), true);
-                }
-
-                //*** Serialize new graph class (with new DataPoint definition)
-                await using FileStream createStream = File.Create(fileName);
-                await System.Text.Json.JsonSerializer.SerializeAsync(createStream, graph);
-
-            }
-            catch (Exception ex)
-            {
-                Logger.Error(ex, "Failed to serialize Graph data");
-            }
-        }
-
-        
-        public async Task<Graph> MigrateGraphDataV1ToV3(GraphV1 source, string signature)
-        {
-            ArgumentNullException.ThrowIfNull(source);
-
-
-            DateOnly startDate = source.DataPointsPortfolio.MinBy(x => x.Date)?.Date ?? DateOnly.MinValue;
-            await _exchangeRateService.LoadDailyExchangeRates(startDate.ToDateTime(TimeOnly.MinValue));
-
-
-            var target = new Graph
-            {
-                Version = 2,
-                GraphStatus = source.GraphStatus,
-                IsModificationRequested = source.IsModificationRequested,
-                ModifyFromDate = source.ModifyFromDate,
-                Signature = signature,
-                DataPointsPortfolio = source.DataPointsPortfolio?
-                    .Select(x => new DataPoint
-                    {
-                        Date = x.Date,
-                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
-                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
-                    })
-                    .ToList() ?? [],
-
-                DataPointsInFlow = source.DataPointsInFlow?
-                    .Select(x => new DataPoint
-                    {
-                        Date = x.Date,
-                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
-                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
-                    })
-                    .ToList() ?? [],
-
-                DataPointsOutFlow = source.DataPointsOutFlow?
-                    .Select(x => new DataPoint
-                    {
-                        Date = x.Date,
-                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
-                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
-                    })
-                    .ToList() ?? []
-            };
-
-            return target;
-        }
+        #region Public Methods
 
         public static async Task<Graph> MigrateGraphDataV2ToV3(GraphV2 source, string signature)
         {
@@ -230,6 +81,40 @@ namespace CryptoPortfolioTracker.Services
             return target;
         }
 
+        public async Task AddPriceLevelsEmaToDatabase(PortfolioContext context)
+        {
+            if (context == null) return;
+            context.ChangeTracker.Clear();
+
+            try
+            {
+                var coinsWithoutEma = await context.Coins
+                    .Where(coin => !coin.PriceLevels.Any(pl => pl.Type == PriceLevelType.Ema))
+                    .ToListAsync();
+
+                if (coinsWithoutEma.Count == 0) return;
+
+                foreach (var coin in coinsWithoutEma)
+                {
+                    var priceLevel = new PriceLevel
+                    {
+                        Coin = coin,
+                        Type = PriceLevelType.Ema,
+                        Value = 0,
+                        Note = string.Empty,
+                        Status = PriceLevelStatus.NotWithinRange
+                    };
+                    coin.PriceLevels.Add(priceLevel);
+                    context.Coins.Update(coin);
+                }
+                await context.SaveChangesAsync();
+            }
+            finally
+            {
+                context.ChangeTracker.Clear();
+            }
+        }
+
         public async Task ApplyDatabaseMigrations(PortfolioContext context)
         {
             var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
@@ -252,34 +137,6 @@ namespace CryptoPortfolioTracker.Services
                 Logger?.Information("Database already up to date. No new migrations applied.");
             }
         }
-
-        public async Task RepairCoinIsAssetStatus(PortfolioContext context)
-        {
-            if (context == null) return;
-            context.ChangeTracker.Clear();
-
-            try
-            {
-                var coins = await context.Coins.ToListAsync();
-
-                foreach (var coin in coins)
-                {
-                    var isAsset = await context.Assets.AnyAsync(a => a.Coin.ApiId == coin.ApiId);
-                    if (coin.IsAsset != isAsset)
-                    {
-                        coin.IsAsset = isAsset;
-                        context.Update(coin);
-                    }
-                }
-                await context.SaveChangesAsync();
-            }
-            finally
-            {
-                context.ChangeTracker.Clear();
-            }
-
-        }
-
 
         public async Task CheckAvailableStablecoins(PortfolioContext context)
         {
@@ -337,9 +194,94 @@ namespace CryptoPortfolioTracker.Services
             await context.SaveChangesAsync();
         }
 
+        public async Task<Graph> MigrateGraphDataV1ToV3(GraphV1 source, string signature)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+
+            DateOnly startDate = source.DataPointsPortfolio.MinBy(x => x.Date)?.Date ?? DateOnly.MinValue;
+            await _exchangeRateService.LoadDailyExchangeRates(startDate.ToDateTime(TimeOnly.MinValue));
+
+            var target = new Graph
+            {
+                Version = 2,
+                GraphStatus = source.GraphStatus,
+                IsModificationRequested = source.IsModificationRequested,
+                ModifyFromDate = source.ModifyFromDate,
+                Signature = signature,
+                DataPointsPortfolio = source.DataPointsPortfolio?
+                    .Select(x => new DataPoint
+                    {
+                        Date = x.Date,
+                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
+                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
+                    })
+                    .ToList() ?? [],
+
+                DataPointsInFlow = source.DataPointsInFlow?
+                    .Select(x => new DataPoint
+                    {
+                        Date = x.Date,
+                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
+                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
+                    })
+                    .ToList() ?? [],
+
+                DataPointsOutFlow = source.DataPointsOutFlow?
+                    .Select(x => new DataPoint
+                    {
+                        Date = x.Date,
+                        ValueUsd = Math.Round(x.Value, 2, MidpointRounding.AwayFromZero),
+                        ValueEur = Math.Round(x.Value / (_exchangeRateService.TryGetDailyRate(x.Date, out var rate) ? rate : 1), 2, MidpointRounding.AwayFromZero)
+                    })
+                    .ToList() ?? []
+            };
+
+            return target;
+        }
+
+        public async Task MigrateGraphIfNeeded(string signature)
+        {
+            //*** check/read only Version to see if migration is needed.
+            var fileName = System.IO.Path.Combine(AppConstants.PortfoliosPath, signature, "graph.json");
+
+            if (!File.Exists(fileName)) { return; }
+
+            try
+            {
+                var json = await File.ReadAllTextAsync(fileName);
+                using var doc = JsonDocument.Parse(json);
+
+                if (doc.RootElement.TryGetProperty("Version", out var version))
+                {
+                    switch (version.GetInt32())
+                    {
+                        case < 2:
+                            await MigrateGraphV1ToV3(fileName, signature);
+                            break;
+
+                        case 2:
+                            // Already up to date
+                            await MigrateGraphV2ToV3(fileName, signature);
+                            break;
+
+                        case 3:
+                            // Already up to date
+                            break;
+                    }
+                }
+                else //*** Version field not found at all
+                {
+                    await MigrateGraphV1ToV3(fileName, signature);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to migrate Graph data to version 2");
+            }
+        }
+
         public async Task RenameNarrative(PortfolioContext context, string oldName, string newName)
         {
-            
             if (context == null) return;
 
             var narrative = await context.Narratives.FirstOrDefaultAsync(n => n.Name == oldName);
@@ -350,31 +292,23 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        public async Task AddPriceLevelsEmaToDatabase(PortfolioContext context)
+        public async Task RepairCoinIsAssetStatus(PortfolioContext context)
         {
             if (context == null) return;
             context.ChangeTracker.Clear();
 
             try
             {
-                var coinsWithoutEma = await context.Coins
-                    .Where(coin => !coin.PriceLevels.Any(pl => pl.Type == PriceLevelType.Ema))
-                    .ToListAsync();
+                var coins = await context.Coins.ToListAsync();
 
-                if (coinsWithoutEma.Count == 0) return;
-
-                foreach (var coin in coinsWithoutEma)
+                foreach (var coin in coins)
                 {
-                    var priceLevel = new PriceLevel
+                    var isAsset = await context.Assets.AnyAsync(a => a.Coin.ApiId == coin.ApiId);
+                    if (coin.IsAsset != isAsset)
                     {
-                        Coin = coin,
-                        Type = PriceLevelType.Ema,
-                        Value = 0,
-                        Note = string.Empty,
-                        Status = PriceLevelStatus.NotWithinRange
-                    };
-                    coin.PriceLevels.Add(priceLevel);
-                    context.Coins.Update(coin);
+                        coin.IsAsset = isAsset;
+                        context.Update(coin);
+                    }
                 }
                 await context.SaveChangesAsync();
             }
@@ -384,6 +318,82 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
+        #endregion Public Methods
 
+        #region Private Methods
+
+        private static async Task LoadGraphDataFromJson(string fileName, Func<FileStream, Task> processStream)
+        {
+            if (File.Exists(fileName))
+            {
+                try
+                {
+                    using FileStream openStream = File.OpenRead(fileName);
+                    await processStream(openStream);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Failed to de-serialize data from {0}", fileName);
+                }
+            }
+        }
+
+        private static async Task MigrateGraphV2ToV3(string fileName, string signature)
+        {
+            var graphV2 = new GraphV2();
+
+            await LoadGraphDataFromJson(fileName, async stream =>
+            {
+                graphV2 = await System.Text.Json.JsonSerializer.DeserializeAsync<GraphV2>(stream);
+                Logger.Information("Graph data de-serialized successfully ({0} data points)", graphV2?.DataPointsPortfolio.Count);
+            });
+
+            if (graphV2 != null)
+            {
+                var graphV3 = await MigrateGraphDataV2ToV3(graphV2, signature);
+                await SaveGraphDataToJson(graphV3, fileName);
+                Logger.Information("Graph data successfully migrated to version 3");
+            }
+        }
+
+        private static async Task SaveGraphDataToJson(Graph graph, string fileName)
+        {
+            try
+            {
+                //*** make a copy of the original file to V1 file
+                if (File.Exists(fileName))
+                {
+                    File.Copy(fileName, fileName.Replace("graph", "graphV1"), true);
+                }
+
+                //*** Serialize new graph class (with new DataPoint definition)
+                await using FileStream createStream = File.Create(fileName);
+                await System.Text.Json.JsonSerializer.SerializeAsync(createStream, graph);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to serialize Graph data");
+            }
+        }
+
+        private async Task MigrateGraphV1ToV3(string fileName, string signature)
+        {
+            var graphV1 = new GraphV1();
+
+            await LoadGraphDataFromJson(fileName, async stream =>
+            {
+                graphV1 = await System.Text.Json.JsonSerializer.DeserializeAsync<GraphV1>(stream);
+                Logger.Information("Graph data de-serialized successfully ({0} data points)", graphV1?.DataPointsPortfolio.Count);
+            });
+
+            if (graphV1 != null)
+            {
+                var graphV2 = await MigrateGraphDataV1ToV3(graphV1, signature);
+                await SaveGraphDataToJson(graphV2, fileName);
+                Logger.Information("Graph data successfully migrated to version 3");
+            }
+        }
+
+        #endregion Private Methods
     }
 }

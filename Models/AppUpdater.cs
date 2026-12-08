@@ -123,21 +123,14 @@ public class AppUpdater
 
     public void ExecuteSetupFile()
     {
-        try
+        var startInfo = new ProcessStartInfo
         {
-            Process process = new();
-            process.StartInfo.FileName = downloadsFolderPath + fileName;
-            process.StartInfo.Arguments = "/SP- /silent /noicons /forcecloseapplications /restartapplications";
-            process.StartInfo.WorkingDirectory = AppConstants.AppPath;
-            process.Start();
-        }
-        catch (Exception)
-        {
-            // Handle exceptions
-        }
-        //After starting setup.exe, exit your application as soon as possible.Note that to avoid problems with updating your.exe, Setup has an auto retry feature.
-        //Optionally you could also use the skipifsilent and skipifnotsilent flags and make your application aware of a '/updated' parameter to for example show a nice message box to inform the user that the update has completed.
-        Environment.Exit(0);
+            FileName = Path.Combine(downloadsFolderPath, fileName),
+            Arguments = "/SP- /silent /noicons /forcecloseapplications /restartapplications",
+            WorkingDirectory = AppConstants.AppPath
+        };
+
+        _ = Process.Start(startInfo) ?? throw new InvalidOperationException("The update installer could not be started.");
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Auto)]

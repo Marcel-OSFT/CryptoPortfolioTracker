@@ -8,7 +8,7 @@ public partial class AssetTotalsDisplay : BaseModel
     }
 
     [ObservableProperty] public partial double AverageCostPrice { get; set; }
-    [ObservableProperty] public partial Coin Coin { get; set; } = new();
+    [ObservableProperty] public partial CoinDisplay Coin { get; set; } = new();
     [ObservableProperty] public partial double CostBase { get; set; }
     [ObservableProperty] public partial bool IsHidden { get; set; } = false;
     [ObservableProperty] public partial double MarketValue { get; set; }
