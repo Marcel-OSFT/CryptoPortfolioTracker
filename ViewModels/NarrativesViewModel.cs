@@ -1,78 +1,68 @@
-﻿
-using System;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Dialogs;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.Views;
-using Microsoft.UI.Xaml.Controls;
-using Serilog;
-using Serilog.Core;
-using WinUI3Localizer;
-using System.ComponentModel;
-using CommunityToolkit.Mvvm.Messaging;
-using Windows.UI.ViewManagement;
-using System.Collections.ObjectModel;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using LanguageExt;
+using System.Collections.ObjectModel;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public interface INarrativeOrderViewModel
 {
-    event EventHandler? NarrativeOrderChanged;
-}
+    #region Public Events
 
+    event EventHandler? NarrativeOrderChanged;
+
+    #endregion Public Events
+}
 
 public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<UpdatePricesMessage>, INarrativeOrderViewModel
 {
-    public static NarrativesViewModel Current { get; private set; }
+    #region Private Fields
+
     private readonly IAppState _appState;
     private readonly IAssetService _assetService;
     private readonly INarrativeService _narrativeService;
+    private Func<AssetTotalsDisplay, object> currentSortFunc = x => x.MarketValue;
+    private Func<NarrativeDisplay, object> currentSortFuncNarr = x => x.TotalValue;
+    private SortingOrder currentSortingOrder = SortingOrder.Descending;
+    private SortingOrder currentSortingOrderNarr = SortingOrder.Descending;
+
+    #endregion Private Fields
+
+    #region Public Events
+
+    public event EventHandler? NarrativeOrderChanged;
+
+    #endregion Public Events
+
+    #region Public Properties
+
+    public static NarrativesViewModel? Current { get; private set; }
     public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
 
     [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
-    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
-    private SortingOrder currentSortingOrder;
-    private Func<AssetTotalsDisplay, object> currentSortFunc;
-    private SortingOrder currentSortingOrderNarr;
-    private Func<NarrativeDisplay, object> currentSortFuncNarr;
-    [ObservableProperty] public partial string SortGroup { get; set; }
-    [ObservableProperty] public partial NarrativeDisplay SelectedNarrative { get; set; } = null;
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
-    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
-    partial void OnIsPrivacyModeChanged(bool value)
-    {
-        GlyphPrivacy = value ? "\uED1A" : "\uE890";
-        AppSettings.AreValuesMasked = value;
-        MaskRelatedUiRefresh();
-    }
+    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ShowNarrativeDialogToAddCommand))]
+    public partial bool IsExtendedView { get; set; } = false;
 
     [ObservableProperty] public partial bool IsHidingZeroBalances { get; set; }
-
-    partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
-    {
-        _assetService.IsHidingZeroBalances = newValue;
-    }
-
-    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
-    [ObservableProperty] public partial ObservableCollection<NarrativeDisplay> ListNarratives { get; set; } = new ObservableCollection<NarrativeDisplay>();
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
     [ObservableProperty] public partial ObservableCollection<AssetTotalsDisplay>? ListAssetTotals { get; set; } = new ObservableCollection<AssetTotalsDisplay>();
-    [ObservableProperty] public partial int? SelectedNarrativeId { get; private set; }
+    [ObservableProperty] public partial ObservableCollection<NarrativeDisplay>? ListNarratives { get; set; } = new ObservableCollection<NarrativeDisplay>();
+    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
     [ObservableProperty] public partial string? SelectedAssetApiId { get; set; }
+    [ObservableProperty] public partial NarrativeDisplay? SelectedNarrative { get; set; } = null;
+    [ObservableProperty] public partial int? SelectedNarrativeId { get; private set; }
+    [ObservableProperty] public partial string SortGroup { get; set; } = "Narratives";
+    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
-    public event EventHandler? NarrativeOrderChanged;
-    private void RaiseNarrativeOrderChanged()
-    {
-        NarrativeOrderChanged?.Invoke(this, EventArgs.Empty);
-    }
+    #endregion Public Properties
 
-    public NarrativesViewModel(INarrativeService NarrativeService, IAssetService assetService, IAppState appState ,Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
+    #region Public Constructors
+
+    public NarrativesViewModel(INarrativeService NarrativeService, IAssetService assetService, IAppState appState, Settings appSettings, IDialogService dialogService, IMessenger messenger) : base(appSettings, dialogService, messenger)
     {
         Logger = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(NarrativesViewModel).Name.PadRight(22));
         Current = this;
@@ -86,179 +76,19 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
         };
 
         messenger.Register<UpdatePricesMessage>(this);
-        SortGroup = "Narratives";
-        currentSortFunc = x => x.MarketValue;
-        currentSortingOrder = SortingOrder.Descending;
-        currentSortFuncNarr = x => x.TotalValue;
-        currentSortingOrderNarr = SortingOrder.Descending;
         IsHidingZeroBalances = AppSettings.IsHidingZeroBalances;
         _assetService.IsHidingZeroBalances = IsHidingZeroBalances;
-        IsPrivacyMode =AppSettings.AreValuesMasked;
+        IsPrivacyMode = AppSettings.AreValuesMasked;
     }
 
-    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ShowNarrativeDialogToAddCommand))]
-    public partial bool IsExtendedView { get; set; } = false;
+    #endregion Public Constructors
 
-    [ObservableProperty] public partial bool IsAssetsExtendedView { get; set; } = false;
-
-    public void Receive(UpdatePricesMessage message)
-    {
-        _ = RefreshNarrativesList();
-        _ = RefreshAssetTotalsList();
-    }
-
-
-    /// <summary>
-    /// Initialize async task is called from the View_Loaded event of the associated View
-    /// this to prevent to have it called from the ViewModels constructor
-    /// </summary>
-    /// <returns></returns>
-    public async Task ViewLoading()
-    {
-        ExplainerText = loc.GetLocalizedString("Narratives_Explainer");
-        ViewTitle = loc.GetLocalizedString("Narratives_Title");
-
-        IsPrivacyMode =AppSettings.AreValuesMasked;
-        await PopulateNarrativesList();
-    }
-
-    public void Terminate()
-    {
-        _narrativeService.ClearNarrativesList();
-        ListNarratives.Clear();
-        SelectedNarrative = null;
-        IsExtendedView = false;
-    }
-
-    private void MaskRelatedUiRefresh()
-    {
-        var tempListNarratives = ListNarratives;
-        ListNarratives = null;
-        ListNarratives = tempListNarratives;
-
-        var tempListAssetTotals = ListAssetTotals;
-        ListAssetTotals = null;
-        ListAssetTotals = tempListAssetTotals;
-    }
+    #region Public Methods
 
     [RelayCommand]
-    public void ToggleSearch(bool? isChecked)
+    public static void AssetItemClicked(AssetTotalsDisplay clickedAsset)
     {
-        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    [RelayCommand]
-    public void SortOnNameNarr(SortingOrder sortingOrder)
-    {
-        SortNarratives(sortingOrder, x => x.Name);
-    }
-
-    [RelayCommand]
-    public void SortOnMarketValueNarr(SortingOrder sortingOrder)
-    {
-        SortNarratives(sortingOrder, x => x.TotalValue);
-    }
-
-    [RelayCommand]
-    public void SortOnCostBaseNarr(SortingOrder sortingOrder)
-    {
-        SortNarratives(sortingOrder, x => x.CostBase);
-    }
-
-    [RelayCommand]
-    public void SortOnPnLNarr(SortingOrder sortingOrder)
-    {
-        SortNarratives(sortingOrder, x => x.ProfitLoss);
-    }
-
-    [RelayCommand]
-    public void SortOnPnLPercNarr(SortingOrder sortingOrder)
-    {
-        SortNarratives(sortingOrder, x => x.ProfitLossPerc);
-    }
-
-
-    [RelayCommand]
-    public void SortOnName(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.Coin.Name);
-    }
-
-    [RelayCommand]
-    public void SortOn24Hour(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.Coin.Change24Hr);
-    }
-
-    [RelayCommand]
-    public void SortOn1Month(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.Coin.Change1Month);
-    }
-
-    [RelayCommand]
-    public void SortOnMarketValue(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.MarketValue);
-    }
-
-    [RelayCommand]
-    public void SortOnCostBase(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.CostBase);
-    }
-
-    [RelayCommand]
-    public void SortOnPnL(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.ProfitLoss);
-    }
-
-    [RelayCommand]
-    public void SortOnPnLPerc(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.ProfitLossPerc);
-    }
-    [RelayCommand]
-    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
-    {
-        SortAssetTotals(sortingOrder, x => x.NetProfitLossPerc);
-
-    }
-
-    private void SortAssetTotals(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
-    {
-        if (ListAssetTotals is null || ListAssetTotals.Count == 0) return;
-
-        currentSortFunc = sortFunc;
-        currentSortingOrder = sortingOrder;
-
-        if (currentSortingOrder == SortingOrder.Ascending)
-        {
-            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
-        }
-        else
-        {
-            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
-        }
-
-    }
-    private void SortNarratives(SortingOrder sortingOrder, Func<NarrativeDisplay, object> sortFunc)
-    {
-        if (ListNarratives is null || ListNarratives.Count == 0) return;
-
-        currentSortFuncNarr = sortFunc;
-        currentSortingOrderNarr = sortingOrder;
-
-        if (currentSortingOrderNarr == SortingOrder.Ascending)
-        {
-            ListNarratives = [with(ListNarratives.OrderBy(currentSortFuncNarr))];
-        }
-        else
-        {
-            ListNarratives = [with(ListNarratives.OrderByDescending(currentSortFuncNarr))];
-        }
-
+        //In the NarrativesView we ignore this command. The AssetsListViewControl is used in the AssetsView as well.
     }
 
     [RelayCommand]
@@ -266,88 +96,6 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
     {
         //*** disabled in NarrativesView
     }
-
-
-    [RelayCommand(CanExecute = nameof(CanShowNarrativeDialogToAdd))]
-    public async Task ShowNarrativeDialogToAdd()
-    {
-        var loc = Localizer.Get();
-        try
-        {
-            Logger.Information("Showing NarrativeDialog for Adding");
-
-            var newNarrative = await _dialogService.ShowAsync<NarrativeDialog, Narrative>(new NarrativeDialogParameters(DialogAction.Add, null));
-
-            if (newNarrative != null)
-            {
-                Logger.Information("Adding Narrative ({0})", newNarrative.Name);
-                await (await _narrativeService.CreateNarrative(newNarrative))
-                    .Match(Succ: async succ => await AddToListNarratives(newNarrative),
-                        Fail: async err =>
-                        {
-                            await _dialogService.ShowMessageAsync(
-                                loc.GetLocalizedString("Messages_NarrativeAddFailed_Title"),
-                                err.Message,
-                                loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Adding Narrative failed");
-                        });
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Showing Narrative Dialog failed");
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_NarrativeDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-    }
-    private bool CanShowNarrativeDialogToAdd()
-    {
-        return !IsExtendedView;
-    }
-
-    [RelayCommand (CanExecute = nameof(CanEditNarrative))]
-    public async Task ShowNarrativeDialogToEdit(NarrativeDisplay narrative)
-    {
-        var loc = Localizer.Get();
-        try
-        {
-            Logger.Information("Showing Narrative Dialog for Editing");
-
-            var domainNarrative = ModelMapper.MapToDomain(narrative);
-            var newNarrative = await _dialogService.ShowAsync<NarrativeDialog, Narrative>(new NarrativeDialogParameters(DialogAction.Edit, domainNarrative));
-
-            if (newNarrative != null)
-            {
-                Logger.Information("Editing Narrative ({0})", narrative.Name);
-
-                await (await _narrativeService.EditNarrative(newNarrative, domainNarrative))
-                    .Match(Succ: async succ => await UpdateListNarratives(domainNarrative),
-                        Fail: async err =>
-                        {
-                            await _dialogService.ShowMessageAsync(
-                                loc.GetLocalizedString("Messages_NarrativeUpdateFailed_Title"),
-                                err.Message,
-                                loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Updating Narrative failed");
-                        });
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to show Narrative Dialog");
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_NarrativeDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-    }
-    private static bool CanEditNarrative(NarrativeDisplay narrative)
-    {
-        return !(narrative.Name == "- Not Assigned -" || narrative.Name.Equals("stablecoin", StringComparison.CurrentCultureIgnoreCase));
-    }
-
 
     [RelayCommand(CanExecute = nameof(CanDeleteNarrative))]
     public async Task DeleteNarrative(NarrativeDisplay Narrative)
@@ -357,7 +105,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
         //*** but nevertheless lets check it...
         try
         {
-            Logger.Information("Deletion request for Narrative ({0})", Narrative.Name);
+            Logger?.Information("Deletion request for Narrative ({0})", Narrative.Name);
             var IsDeleteAllowed = (await _narrativeService.NarrativeHasNoCoins(Narrative.Id))
             .Match(Succ: succ => succ, Fail: err => { return false; });
 
@@ -377,7 +125,7 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
             }
             else
             {
-                Logger.Information("Deleting Narrative not allowed");
+                Logger?.Information("Deleting Narrative not allowed");
 
                 await _dialogService.ShowMessageAsync(
                     loc.GetLocalizedString("Messages_NarrativeDeleteNotAllowd_Title"),
@@ -387,19 +135,19 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to delete Narrative");
+            Logger?.Error(ex, "Failed to delete Narrative");
             await _dialogService.ShowMessageAsync(
                 loc.GetLocalizedString("Messages_NarrativeDeleteFailed_Title"),
                             ex.Message,
                             loc.GetLocalizedString("Common_CloseButton"));
         }
     }
-    private bool CanDeleteNarrative(NarrativeDisplay narrative)
-    {
-        if (narrative == null || narrative.Name == "- Not Assigned -") return false;
 
-        var item = ListNarratives.FirstOrDefault(x => x.Id == narrative.Id);
-        return item != null && !item.IsHoldingCoins;
+    [RelayCommand]
+    public async Task HideZeroBalances(bool param)
+    {
+        IsHidingZeroBalances = param;
+        await ShowAssets(SelectedNarrative);
     }
 
     [RelayCommand]
@@ -421,24 +169,15 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
             else //if Assets are shown -> close Assets List and resize Narratives Listview to full-size
             {
                 IsExtendedView = false;
-                ListAssetTotals.Clear();
+                ListAssetTotals?.Clear();
             }
         }
-        
     }
 
-    [RelayCommand]
-    public async Task HideZeroBalances(bool param)
+    public void Receive(UpdatePricesMessage message)
     {
-        IsHidingZeroBalances = param;
-        await ShowAssets(SelectedNarrative);
-
-    }
-
-    [RelayCommand]
-    public static void AssetItemClicked(AssetTotalsDisplay clickedAsset)
-    {
-        //In the NarrativesView we ignore this command. The AssetsListViewControl is used in the AssetsView as well.
+        _ = RefreshNarrativesList();
+        _ = RefreshAssetTotalsList();
     }
 
     public async Task ShowAssets(NarrativeDisplay clickedNarrative)
@@ -456,12 +195,237 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
         IsExtendedView = true;
     }
 
-    [RelayCommand]
-    private void TogglePrivacyMode()
+    [RelayCommand(CanExecute = nameof(CanShowNarrativeDialogToAdd))]
+    public async Task ShowNarrativeDialogToAdd()
     {
-        IsPrivacyMode = !IsPrivacyMode;
+        var loc = Localizer.Get();
+        try
+        {
+            Logger?.Information("Showing NarrativeDialog for Adding");
+
+            var newNarrative = await _dialogService.ShowAsync<NarrativeDialog, Narrative>(new NarrativeDialogParameters(DialogAction.Add, null));
+
+            if (newNarrative != null)
+            {
+                Logger?.Information("Adding Narrative ({0})", newNarrative.Name);
+                await (await _narrativeService.CreateNarrative(newNarrative))
+                    .Match(Succ: async succ => await AddToListNarratives(newNarrative),
+                        Fail: async err =>
+                        {
+                            await _dialogService.ShowMessageAsync(
+                                loc.GetLocalizedString("Messages_NarrativeAddFailed_Title"),
+                                err.Message,
+                                loc.GetLocalizedString("Common_CloseButton"));
+                            Logger?.Error(err, "Adding Narrative failed");
+                        });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger?.Error(ex, "Showing Narrative Dialog failed");
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_NarrativeDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
+        }
     }
 
+    [RelayCommand(CanExecute = nameof(CanEditNarrative))]
+    public async Task ShowNarrativeDialogToEdit(NarrativeDisplay narrative)
+    {
+        var loc = Localizer.Get();
+        try
+        {
+            Logger?.Information("Showing Narrative Dialog for Editing");
+
+            var domainNarrative = ModelMapper.MapToDomain(narrative);
+            var newNarrative = await _dialogService.ShowAsync<NarrativeDialog, Narrative>(new NarrativeDialogParameters(DialogAction.Edit, domainNarrative));
+
+            if (newNarrative != null)
+            {
+                Logger?.Information("Editing Narrative ({0})", narrative.Name);
+
+                await (await _narrativeService.EditNarrative(newNarrative, domainNarrative))
+                    .Match(Succ: async succ => await UpdateListNarratives(domainNarrative),
+                        Fail: async err =>
+                        {
+                            await _dialogService.ShowMessageAsync(
+                                loc.GetLocalizedString("Messages_NarrativeUpdateFailed_Title"),
+                                err.Message,
+                                loc.GetLocalizedString("Common_CloseButton"));
+                            Logger?.Error(err, "Updating Narrative failed");
+                        });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger?.Error(ex, "Failed to show Narrative Dialog");
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_NarrativeDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
+        }
+    }
+
+    [RelayCommand]
+    public void SortOn1Month(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.Coin.Change1Month);
+    }
+
+    [RelayCommand]
+    public void SortOn24Hour(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.Coin.Change24Hr);
+    }
+
+    [RelayCommand]
+    public void SortOnCostBase(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.CostBase);
+    }
+
+    [RelayCommand]
+    public void SortOnCostBaseNarr(SortingOrder sortingOrder)
+    {
+        SortNarratives(sortingOrder, x => x.CostBase);
+    }
+
+    [RelayCommand]
+    public void SortOnMarketValue(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.MarketValue);
+    }
+
+    [RelayCommand]
+    public void SortOnMarketValueNarr(SortingOrder sortingOrder)
+    {
+        SortNarratives(sortingOrder, x => x.TotalValue);
+    }
+
+    [RelayCommand]
+    public void SortOnName(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.Coin.Name);
+    }
+
+    [RelayCommand]
+    public void SortOnNameNarr(SortingOrder sortingOrder)
+    {
+        SortNarratives(sortingOrder, x => x.Name);
+    }
+
+    [RelayCommand]
+    public void SortOnNetPnLPerc(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.NetProfitLossPerc);
+    }
+
+    [RelayCommand]
+    public void SortOnPnL(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.ProfitLoss);
+    }
+
+    [RelayCommand]
+    public void SortOnPnLNarr(SortingOrder sortingOrder)
+    {
+        SortNarratives(sortingOrder, x => x.ProfitLoss);
+    }
+
+    [RelayCommand]
+    public void SortOnPnLPerc(SortingOrder sortingOrder)
+    {
+        SortAssetTotals(sortingOrder, x => x.ProfitLossPerc);
+    }
+
+    [RelayCommand]
+    public void SortOnPnLPercNarr(SortingOrder sortingOrder)
+    {
+        SortNarratives(sortingOrder, x => x.ProfitLossPerc);
+    }
+
+    public void Terminate()
+    {
+        _narrativeService.ClearNarrativesList();
+        ListNarratives?.Clear();
+        SelectedNarrative = null;
+        IsExtendedView = false;
+    }
+
+    [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Initialize async task is called from the View_Loaded event of the associated View
+    /// this to prevent to have it called from the ViewModels constructor
+    /// </summary>
+    /// <returns></returns>
+    public async Task ViewLoading()
+    {
+        ExplainerText = loc.GetLocalizedString("Narratives_Explainer");
+        ViewTitle = loc.GetLocalizedString("Narratives_Title");
+
+        IsPrivacyMode = AppSettings.AreValuesMasked;
+        await PopulateNarrativesList();
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private static bool CanEditNarrative(NarrativeDisplay narrative)
+    {
+        return !(narrative.Name == "- Not Assigned -" || narrative.Name.Equals("stablecoin", StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private async Task AddToListNarratives(Narrative narrative)
+    {
+        var result = await _narrativeService.AddToListNarratives(narrative);
+        if (result)
+        {
+            ListNarratives?.Add(ModelMapper.MapToDisplay(narrative));
+        }
+    }
+
+    private bool CanDeleteNarrative(NarrativeDisplay narrative)
+    {
+        if (narrative == null || narrative.Name == "- Not Assigned -") return false;
+
+        var item = ListNarratives?.FirstOrDefault(x => x.Id == narrative.Id);
+        return item != null && !item.IsHoldingCoins;
+    }
+
+    private bool CanShowNarrativeDialogToAdd()
+    {
+        return !IsExtendedView;
+    }
+
+    private void MaskRelatedUiRefresh()
+    {
+        var tempListNarratives = ListNarratives;
+        ListNarratives = null;
+        ListNarratives = tempListNarratives;
+
+        var tempListAssetTotals = ListAssetTotals;
+        ListAssetTotals = null;
+        ListAssetTotals = tempListAssetTotals;
+    }
+
+    partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
+    {
+        _assetService.IsHidingZeroBalances = newValue;
+    }
+
+    partial void OnIsPrivacyModeChanged(bool value)
+    {
+        GlyphPrivacy = value ? "\uED1A" : "\uE890";
+        AppSettings.AreValuesMasked = value;
+        MaskRelatedUiRefresh();
+    }
 
     private async Task PopulateNarrativesList()
     {
@@ -474,53 +438,18 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
             : list.OrderByDescending(currentSortFuncNarr).ToList();
 
         ListNarratives = [with(sorted)];
-
     }
 
-    private async Task AddToListNarratives(Narrative narrative)
+    private void RaiseNarrativeOrderChanged()
     {
-        var result = await _narrativeService.AddToListNarratives(narrative);
-        if (result)
-        {
-            ListNarratives.Add(ModelMapper.MapToDisplay(narrative));
-        }
-    }
-
-    private async Task UpdateListNarratives(Narrative narrative)
-    {
-        var selectedNarrative = SelectedNarrativeId;
-        var UpdatedNarratives = (await _narrativeService.UpdateListNarratives(narrative))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList();
-
-        await ReplaceOrAddUpdatedItems(ListNarratives, UpdatedNarratives, x => x.Id);
-        
-        if (selectedNarrative.HasValue)
-        {
-            var selectedItem = ListNarratives.FirstOrDefault(x => x.Id == selectedNarrative.Value);
-            SelectedNarrativeId = selectedItem?.Id;
-        }
-
-    }
-
-    private async Task RemoveFromListNarratives(int narrativeId)
-    {
-        var result = await _narrativeService.RemoveFromListNarratives(narrativeId);
-        if (result)
-        {
-            var narrativeToRemove = ListNarratives.FirstOrDefault(x => x.Id == narrativeId);
-            if (narrativeToRemove != null)
-            {
-                ListNarratives.Remove(narrativeToRemove);
-            }
-        }
+        NarrativeOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task RefreshAssetTotalsList()
     {
         if (ListAssetTotals == null || ListAssetTotals.Count == 0) { return; }
 
-        var selectedNarrative = ListNarratives.FirstOrDefault(x => x.Id == SelectedNarrativeId.Value);
+        var selectedNarrative = ListNarratives?.FirstOrDefault(x => x.Id == SelectedNarrativeId.Value);
 
         var refreshedList = (await _assetService.PopulateAssetTotalsByNarrativeList(ModelMapper.MapToDomain(selectedNarrative)))
             .Select(ModelMapper.MapToDisplay)
@@ -566,6 +495,74 @@ public sealed partial class NarrativesViewModel : BaseViewModel, IRecipient<Upda
         }
     }
 
+    private async Task RemoveFromListNarratives(int narrativeId)
+    {
+        var result = await _narrativeService.RemoveFromListNarratives(narrativeId);
+        if (result)
+        {
+            var narrativeToRemove = ListNarratives?.FirstOrDefault(x => x.Id == narrativeId);
+            if (narrativeToRemove != null)
+            {
+                ListNarratives?.Remove(narrativeToRemove);
+            }
+        }
+    }
 
+    private void SortAssetTotals(SortingOrder sortingOrder, Func<AssetTotalsDisplay, object> sortFunc)
+    {
+        if (ListAssetTotals is null || ListAssetTotals.Count == 0) return;
+
+        currentSortFunc = sortFunc;
+        currentSortingOrder = sortingOrder;
+
+        if (currentSortingOrder == SortingOrder.Ascending)
+        {
+            ListAssetTotals = [with(ListAssetTotals.OrderBy(currentSortFunc))];
+        }
+        else
+        {
+            ListAssetTotals = [with(ListAssetTotals.OrderByDescending(currentSortFunc))];
+        }
+    }
+
+    private void SortNarratives(SortingOrder sortingOrder, Func<NarrativeDisplay, object> sortFunc)
+    {
+        if (ListNarratives is null || ListNarratives.Count == 0) return;
+
+        currentSortFuncNarr = sortFunc;
+        currentSortingOrderNarr = sortingOrder;
+
+        if (currentSortingOrderNarr == SortingOrder.Ascending)
+        {
+            ListNarratives = [with(ListNarratives.OrderBy(currentSortFuncNarr))];
+        }
+        else
+        {
+            ListNarratives = [with(ListNarratives.OrderByDescending(currentSortFuncNarr))];
+        }
+    }
+
+    [RelayCommand]
+    private void TogglePrivacyMode()
+    {
+        IsPrivacyMode = !IsPrivacyMode;
+    }
+
+    private async Task UpdateListNarratives(Narrative narrative)
+    {
+        var selectedNarrative = SelectedNarrativeId;
+        var UpdatedNarratives = (await _narrativeService.UpdateListNarratives(narrative))
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
+
+        await ReplaceOrAddUpdatedItems(ListNarratives, UpdatedNarratives, x => x.Id);
+
+        if (selectedNarrative.HasValue)
+        {
+            var selectedItem = ListNarratives?.FirstOrDefault(x => x.Id == selectedNarrative.Value);
+            SelectedNarrativeId = selectedItem?.Id;
+        }
+    }
+
+    #endregion Private Methods
 }
-

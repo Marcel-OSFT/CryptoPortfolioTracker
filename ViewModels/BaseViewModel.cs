@@ -1,16 +1,6 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Messaging;
-using CommunityToolkit.WinUI;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using LanguageExt;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Data;
-using Serilog;
-using System;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Threading.Tasks;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
@@ -18,17 +8,16 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
 {
     protected readonly IDialogService _dialogService;
     protected readonly Settings _appSettings;
-    private static protected ILogger Logger { get; set; }
+    protected static ILogger? Logger { get; set; }
     protected readonly ILocalizer loc = Localizer.Get();
     [ObservableProperty] public partial double? FontLevel1 { get; set; }
     [ObservableProperty] public partial double? FontLevel2 { get; set; }
     [ObservableProperty] public partial double? FontLevel3 { get; set; }
     [ObservableProperty] public partial bool IsScrollBarsExpanded { get; set; }
 
-
     public BaseViewModel(Settings appSettings, IDialogService dialogService, IMessenger messenger)
     {
-        _dialogService = dialogService; 
+        _dialogService = dialogService;
         _appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
         IsScrollBarsExpanded = _appSettings.IsScrollBarsExpanded;
         messenger.Register<FontSizeChangedMessage>(this);
@@ -69,7 +58,6 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
         }
     }
 
-
     protected static async Task ReplaceOrAddUpdatedItems<T>(ObservableCollection<T> collection, IEnumerable<T> updatedItems, Func<T, int> keySelector)
     {
         var updatedList = updatedItems.ToList();
@@ -92,10 +80,5 @@ public partial class BaseViewModel : ObservableObject, IRecipient<FontSizeChange
             }
         }
         await Task.Delay(5);
-
     }
-
-    
-
-
 }

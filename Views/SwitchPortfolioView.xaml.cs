@@ -42,6 +42,8 @@ namespace CryptoPortfolioTracker.Views
         {
             if (sender is not ListView listView) return;
 
+            await _viewModel.InitializeAsync();
+
             SetListViewItemHeight();
             InProgress.IsActive = false;
 

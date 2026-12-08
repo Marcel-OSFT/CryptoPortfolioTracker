@@ -1,60 +1,48 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Dialogs;
-using CryptoPortfolioTracker.Helpers;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.Views;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using Microsoft.UI.Xaml.Controls;
-using Serilog;
-using WinUI3Localizer;
+using System.Collections.ObjectModel;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class CoinLibraryViewModel : BaseViewModel
 {
+    #region Private Fields
+
+    private const string standardStablecoinsApiId = "usd-coin, euro-coin, societe-generale-forge-eurcv, tether";
+    private readonly IAppState _appState;
     private readonly ILibraryService _libraryService;
     private readonly INarrativeService _narrativeService;
-    private readonly IAppState _appState;
-
-    public static CoinLibraryViewModel Current { get; private set; }
-
-    public Settings AppSettings => _appSettings;
-    public List<Narrative> Narratives { get; private set;  } = [];
-
-    public List<string> SearchListGecko { get; private set; } = [];
-    public List<CoinList> CoinListGecko { get; private set; } = [];
-    [ObservableProperty] public partial ObservableCollection<CoinDisplay> CoinsList { get; set; } = new();
-
-    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
-
-    [ObservableProperty] public partial int? SelectedCoinId { get; set; }
-    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
-
     private Func<CoinDisplay, object> currentSortFunc = x => x.Rank;
     private SortingOrder currentSortingOrder = SortingOrder.Ascending;
+
+    #endregion Private Fields
+
+    #region Public Properties
+
+    public static CoinLibraryViewModel? Current { get; private set; }
+
+    public Settings AppSettings => _appSettings;
+    public List<CoinList> CoinListGecko { get; private set; } = [];
+    [ObservableProperty] public partial long CoinsCount { get; set; }
+    [ObservableProperty] public partial ObservableCollection<CoinDisplay> CoinsList { get; set; } = new();
+    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowAddCoinDialogCommand))]
     public partial bool IsAllCoinDataRetrieved { get; set; }
+
+    public List<Narrative> Narratives { get; private set; } = [];
+
+    public string PortfolioName => _appState.CurrentPortfolio?.Name ?? string.Empty;
+    [ObservableProperty] public partial Visibility SearchBoxVisibility { get; set; } = Visibility.Collapsed;
+    public List<string> SearchListGecko { get; private set; } = [];
+    [ObservableProperty] public partial int? SelectedCoinId { get; set; }
     [ObservableProperty] public partial string SortGroup { get; set; } = "Library";
-
-    [ObservableProperty] public partial long CoinsCount { get; set; }
-
-    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
-
     [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
-    private const string standardStablecoinsApiId = "usd-coin, euro-coin, societe-generale-forge-eurcv, tether";
+    #endregion Public Properties
 
+    #region Public Constructors
 
     public CoinLibraryViewModel(
         ILibraryService libraryService,
@@ -77,199 +65,38 @@ public partial class CoinLibraryViewModel : BaseViewModel
             // reload data if needed
         };
 
-        //CurrentPortfolio = _libraryService.GetPortfolio();
-        SortGroup = "Library";
         IsAllCoinDataRetrieved = false;
     }
 
-    
+    #endregion Public Constructors
 
-    public async Task ViewLoading()
+    #region Public Methods
+
+    [RelayCommand(CanExecute = nameof(CanDeleteCoin))]
+    public async Task DeleteCoin(CoinDisplay coin)
     {
-        ExplainerText = loc.GetLocalizedString("Library_Explainer");
-        ViewTitle = loc.GetLocalizedString("Library_Title");
-        await PopulateNarratives();
-        await PopulateCoinsList();
-
-        await RetrieveCoinSearchList();
-
-    }
-
-    private async Task PopulateNarratives()
-    {
-        var narrativesResult = await _narrativeService.GetNarratives();
-        narrativesResult.IfSucc(list =>
-        {
-            Narratives = [.. list];
-        });
-    }
-
-    public void Terminate()
-    {
-        SearchListGecko = MkOsft.NullList(SearchListGecko);
-        CoinListGecko = MkOsft.NullList(CoinListGecko);
-        Narratives = MkOsft.NullList(Narratives);
-        CoinsList.Clear();
-        _libraryService.ClearCoinsList();
-    }
-
-    public async Task RetrieveCoinSearchList()
-    {
-        Logger.Information("Retrieved Coin List from CoinGecko");
-
-        var result = await _libraryService.GetCoinListFromGecko();
-
-        result.IfSucc(list =>
-        {
-            CoinListGecko = list;
-            IsAllCoinDataRetrieved = CoinListGecko.Count > 0;
-            SearchListGecko = BuildSearchList(list);
-        });
-    }
-
-    private static List<string> BuildSearchList(List<CoinList> list)
-    {
-        var searchList = new List<string>();
-        foreach (var coin in list)
-        {
-            searchList.Add($"{coin.Name}, {coin.Symbol.ToUpper()}, {coin.Id}");
-        }
-
-        return searchList;
-    }
-
-
-    [RelayCommand]
-    public void ToggleSearch(bool? isChecked)
-    {
-        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    [RelayCommand]
-    private void SortOnName(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Name);
-    }
-
-    [RelayCommand]
-    private void SortOnNarrative(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Narrative.Name);
-    }
-
-    [RelayCommand]
-    public void SortOn24HrChange(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Change24Hr);
-    }
-
-    [RelayCommand]
-    public void SortOn52WeekChange(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Change52Week);
-    }
-
-    [RelayCommand]
-    public void SortOn30DayChange(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Change1Month);
-    }
-
-    [RelayCommand]
-    public void SortOnAth(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Ath);
-    }
-
-    [RelayCommand]
-    public void SortOnMarketCap(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.MarketCap);
-    }
-
-    [RelayCommand]
-    public void SortOnRank(SortingOrder sortingOrder)
-    {
-        SortList(sortingOrder, x => x.Rank);
-    }
-
-    private void SortList(SortingOrder sortingOrder, Func<CoinDisplay, object> sortFunc)
-    {
-        if (CoinsList is null || !CoinsList.Any()) return;
-
-        currentSortFunc = sortFunc;
-        currentSortingOrder = sortingOrder;
-
-        if (currentSortingOrder == SortingOrder.Ascending)
-        {
-            CoinsList = [with(CoinsList.OrderBy(currentSortFunc))];
-        }
-        else
-        {
-            CoinsList = [with(CoinsList.OrderByDescending(currentSortFunc))];
-        }
-    }
-
-
-    [RelayCommand(CanExecute = nameof(CanShowAddCoinDialog))]
-    public async Task ShowAddCoinDialog()
-    {
-        Logger.Information("Showing Coin Dialog");
+        Logger.Information("Deleting coin {0}", coin.Name);
 
         var loc = Localizer.Get();
+        var domainCoin = ModelMapper.MapToDomain(coin);
+        var removeResult = await _libraryService.RemoveCoin(domainCoin);
 
-        try
-        {
-            var coin = await _dialogService.ShowAsync<AddCoinDialog, Coin>( new AddCoinDialogParameters(DialogAction.Add, SearchListGecko, Narratives));
-
-            if (coin == null)
+        await removeResult.Match(
+            Succ: _ => RemoveFromCoinsList(domainCoin),
+            Fail: async err =>
             {
-                return;
-            }
+                await _dialogService.ShowMessageAsync(
+                    loc.GetLocalizedString("Messages_CoinDeleteFailed_Title"),
+                    err.Message,
+                    loc.GetLocalizedString("Common_CloseButton"));
 
-            var coinName = coin.Name;
-            Logger.Information("Adding Coin to Library - {0}", coinName);
-
-            var createResult = await _libraryService.CreateCoin(coin);
-
-            await createResult.Match(
-                Succ: async _ => await AddToCoinsList(coin),
-                Fail: async err =>
-                {
-                    await _dialogService.ShowMessageAsync(
-                        loc.GetLocalizedString("Messages_CoinAddFailed_Title"),
-                        err.Message,
-                        loc.GetLocalizedString("Common_CloseButton"));
-
-                    Logger.Error(err, "Adding Coin to Library Failed");
-                });
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to show Coin Dialog");
-
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_CoinDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-    }
-
-    private bool CanShowAddCoinDialog()
-    {
-        return IsAllCoinDataRetrieved;
+                Logger.Error(err, "Deleting coin failed");
+            });
     }
 
     [RelayCommand(CanExecute = nameof(CanMergePreListingCoin))]
     public async Task MergePreListingCoin(CoinDisplay preListingCoin)
     {
-        //var narrativesResult = await _narrativeService.GetNarratives();
-        //narrativesResult.IfSucc(list =>
-        //{
-        //    Narratives.Clear();
-        //    Narratives.AddRange(list);
-        //});
-
         Logger.Information("Showing Coin Dialog");
 
         var loc = Localizer.Get();
@@ -312,21 +139,30 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
     }
 
-    private static bool CanMergePreListingCoin(CoinDisplay coin)
+    public async Task RetrieveCoinSearchList()
     {
-        return coin.Name.Contains("_pre-listing");
+        Logger.Information("Retrieved Coin List from CoinGecko");
+
+        var result = await _libraryService.GetCoinListFromGecko();
+
+        result.IfSucc(list =>
+        {
+            CoinListGecko = list;
+            IsAllCoinDataRetrieved = CoinListGecko.Count > 0;
+            SearchListGecko = BuildSearchList(list);
+        });
     }
 
-    [RelayCommand]
-    public async Task ShowAddPreListingCoinDialog()
+    [RelayCommand(CanExecute = nameof(CanShowAddCoinDialog))]
+    public async Task ShowAddCoinDialog()
     {
-        Logger.Information("Showing Pre-Listing Coin Dialog");
+        Logger.Information("Showing Coin Dialog");
 
         var loc = Localizer.Get();
 
         try
         {
-            var coin = await _dialogService.ShowAsync<AddPrereleaseCoinDialog, Coin?>();
+            var coin = await _dialogService.ShowAsync<AddCoinDialog, Coin>(new AddCoinDialogParameters(DialogAction.Add, SearchListGecko, Narratives));
 
             if (coin == null)
             {
@@ -334,12 +170,12 @@ public partial class CoinLibraryViewModel : BaseViewModel
             }
 
             var coinName = coin.Name;
-            Logger.Information("Adding Pre-Listing Coin to Library - {0}", coinName);
+            Logger.Information("Adding Coin to Library - {0}", coinName);
 
             var createResult = await _libraryService.CreateCoin(coin);
 
             await createResult.Match(
-                Succ: _ => AddToCoinsList(coin),
+                Succ: async _ => await AddToCoinsList(coin),
                 Fail: async err =>
                 {
                     await _dialogService.ShowMessageAsync(
@@ -347,12 +183,12 @@ public partial class CoinLibraryViewModel : BaseViewModel
                         err.Message,
                         loc.GetLocalizedString("Common_CloseButton"));
 
-                    Logger.Error(err, "Adding Pre-Listing Coin to Library Failed");
+                    Logger.Error(err, "Adding Coin to Library Failed");
                 });
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to show Pre-Listing Coin Dialog");
+            Logger.Error(ex, "Failed to show Coin Dialog");
 
             await _dialogService.ShowMessageAsync(
                 loc.GetLocalizedString("Messages_CoinDialogFailed_Title"),
@@ -404,6 +240,50 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
     }
 
+    [RelayCommand]
+    public async Task ShowAddPreListingCoinDialog()
+    {
+        Logger.Information("Showing Pre-Listing Coin Dialog");
+
+        var loc = Localizer.Get();
+
+        try
+        {
+            var coin = await _dialogService.ShowAsync<AddPrereleaseCoinDialog, Coin?>();
+
+            if (coin == null)
+            {
+                return;
+            }
+
+            var coinName = coin.Name;
+            Logger.Information("Adding Pre-Listing Coin to Library - {0}", coinName);
+
+            var createResult = await _libraryService.CreateCoin(coin);
+
+            await createResult.Match(
+                Succ: _ => AddToCoinsList(coin),
+                Fail: async err =>
+                {
+                    await _dialogService.ShowMessageAsync(
+                        loc.GetLocalizedString("Messages_CoinAddFailed_Title"),
+                        err.Message,
+                        loc.GetLocalizedString("Common_CloseButton"));
+
+                    Logger.Error(err, "Adding Pre-Listing Coin to Library Failed");
+                });
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to show Pre-Listing Coin Dialog");
+
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_CoinDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanShowAssignNarrative))]
     public async Task ShowAssignNarrativeDialog(CoinDisplay coin)
     {
@@ -413,12 +293,6 @@ public partial class CoinLibraryViewModel : BaseViewModel
         try
         {
             var domainCoin = ModelMapper.MapToDomain(coin);
-            //var narrativesResult = await _narrativeService.GetNarratives();
-            //narrativesResult.IfSucc(list =>
-            //{
-            //    Narratives.Clear();
-            //    Narratives.AddRange(list);
-            //});
 
             var selectedNarrative = await _dialogService.ShowAsync<AssignNarrativeDialog, Narrative>(new AssignNarrativeDialogParameters(domainCoin, Narratives));
 
@@ -454,33 +328,106 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
     }
 
-    private bool CanShowAssignNarrative(CoinDisplay coin)
+    [RelayCommand]
+    public async Task ShowDescription(CoinDisplay coin)
     {
-        //*** prevent Stablecoins to get another narrative assigned
-        var item = CoinsList.FirstOrDefault(x => x.Id == coin.Id);
-        return item != null && !coin.Narrative.Name.Contains("Stablecoin", StringComparison.OrdinalIgnoreCase);
+        Logger.Information("Showing Description Dialog for {0}", coin.Name);
+
+        if (coin != null)
+        {
+            await _dialogService.ShowAsync<DescriptionDialog, bool>(new DescriptionDialogParameters(ModelMapper.MapToDomain(coin)));
+        }
     }
 
-    [RelayCommand(CanExecute = nameof(CanDeleteCoin))]
-    public async Task DeleteCoin(CoinDisplay coin)
+    [RelayCommand]
+    public void SortOn24HrChange(SortingOrder sortingOrder)
     {
-        Logger.Information("Deleting coin {0}", coin.Name);
+        SortList(sortingOrder, x => x.Change24Hr);
+    }
 
-        var loc = Localizer.Get();
-        var domainCoin = ModelMapper.MapToDomain(coin);
-        var removeResult = await _libraryService.RemoveCoin(domainCoin);
+    [RelayCommand]
+    public void SortOn30DayChange(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Change1Month);
+    }
 
-        await removeResult.Match(
-            Succ: _ => RemoveFromCoinsList(domainCoin),
-            Fail: async err =>
-            {
-                await _dialogService.ShowMessageAsync(
-                    loc.GetLocalizedString("Messages_CoinDeleteFailed_Title"),
-                    err.Message,
-                    loc.GetLocalizedString("Common_CloseButton"));
+    [RelayCommand]
+    public void SortOn52WeekChange(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Change52Week);
+    }
 
-                Logger.Error(err, "Deleting coin failed");
-            });
+    [RelayCommand]
+    public void SortOnAth(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Ath);
+    }
+
+    [RelayCommand]
+    public void SortOnMarketCap(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.MarketCap);
+    }
+
+    [RelayCommand]
+    public void SortOnRank(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Rank);
+    }
+
+    public void Terminate()
+    {
+        SearchListGecko = MkOsft.NullList(SearchListGecko);
+        CoinListGecko = MkOsft.NullList(CoinListGecko);
+        Narratives = MkOsft.NullList(Narratives);
+        CoinsList.Clear();
+        _libraryService.ClearCoinsList();
+    }
+
+    [RelayCommand]
+    public void ToggleSearch(bool? isChecked)
+    {
+        SearchBoxVisibility = isChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public async Task ViewLoading()
+    {
+        ExplainerText = loc.GetLocalizedString("Library_Explainer");
+        ViewTitle = loc.GetLocalizedString("Library_Title");
+        await PopulateNarratives();
+        await PopulateCoinsList();
+
+        await RetrieveCoinSearchList();
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private static List<string> BuildSearchList(List<CoinList> list)
+    {
+        var searchList = new List<string>();
+        foreach (var coin in list)
+        {
+            searchList.Add($"{coin.Name}, {coin.Symbol.ToUpper()}, {coin.Id}");
+        }
+
+        return searchList;
+    }
+
+    private static bool CanMergePreListingCoin(CoinDisplay coin)
+    {
+        return coin.Name.Contains("_pre-listing");
+    }
+
+    private async Task AddToCoinsList(Coin coin)
+    {
+        var result = await _libraryService.AddToCoinsList(coin);
+        if (result)
+        {
+            CoinsList.Add(ModelMapper.MapToDisplay(coin));
+            CoinsCount = CoinsList.Count;
+        }
     }
 
     private bool CanDeleteCoin(CoinDisplay coin)
@@ -494,16 +441,18 @@ public partial class CoinLibraryViewModel : BaseViewModel
         return !item.IsAsset && !isStandard;
     }
 
-    [RelayCommand]
-    public async Task ShowDescription(CoinDisplay coin)
+    private bool CanShowAddCoinDialog()
     {
-        Logger.Information("Showing Description Dialog for {0}", coin.Name);
-
-        if (coin != null)
-        {
-            await _dialogService.ShowAsync<DescriptionDialog, bool>(new DescriptionDialogParameters(ModelMapper.MapToDomain(coin)));
-        }
+        return IsAllCoinDataRetrieved;
     }
+
+    private bool CanShowAssignNarrative(CoinDisplay coin)
+    {
+        //*** prevent Stablecoins to get another narrative assigned
+        var item = CoinsList.FirstOrDefault(x => x.Id == coin.Id);
+        return item != null && !coin.Narrative.Name.Contains("Stablecoin", StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task PopulateCoinsList()
     {
         var list = (await _libraryService.PopulateCoinsList())
@@ -518,31 +467,13 @@ public partial class CoinLibraryViewModel : BaseViewModel
         CoinsCount = CoinsList.Count;
     }
 
-    private async Task UpdateListCoins(int coinId)
+    private async Task PopulateNarratives()
     {
-        var selectedCoinId = SelectedCoinId; // store the selected asset API ID before updating the list
-        var updated = (await _libraryService.UpdateCoinsList(coinId))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList();
-
-        await ReplaceOrAddUpdatedItems(CoinsList, updated, x => x.Id);
-        CoinsCount = CoinsList.Count;
-        
-        if (selectedCoinId.HasValue)
+        var narrativesResult = await _narrativeService.GetNarratives();
+        narrativesResult.IfSucc(list =>
         {
-            var selectedItem = CoinsList.FirstOrDefault(x => x.Id == selectedCoinId);
-            SelectedCoinId = selectedItem?.Id;
-        }
-    }
-
-    private async Task AddToCoinsList(Coin coin)
-    {
-        var result = await _libraryService.AddToCoinsList(coin);
-        if (result)
-        {
-            CoinsList.Add(ModelMapper.MapToDisplay(coin));
-            CoinsCount = CoinsList.Count;
-        }
+            Narratives = [.. list];
+        });
     }
 
     private async Task RemoveFromCoinsList(Coin coin)
@@ -559,6 +490,51 @@ public partial class CoinLibraryViewModel : BaseViewModel
         }
     }
 
+    private void SortList(SortingOrder sortingOrder, Func<CoinDisplay, object> sortFunc)
+    {
+        if (CoinsList is null || !CoinsList.Any()) return;
 
+        currentSortFunc = sortFunc;
+        currentSortingOrder = sortingOrder;
 
+        if (currentSortingOrder == SortingOrder.Ascending)
+        {
+            CoinsList = [with(CoinsList.OrderBy(currentSortFunc))];
+        }
+        else
+        {
+            CoinsList = [with(CoinsList.OrderByDescending(currentSortFunc))];
+        }
+    }
+
+    [RelayCommand]
+    private void SortOnName(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Name);
+    }
+
+    [RelayCommand]
+    private void SortOnNarrative(SortingOrder sortingOrder)
+    {
+        SortList(sortingOrder, x => x.Narrative.Name);
+    }
+
+    private async Task UpdateListCoins(int coinId)
+    {
+        var selectedCoinId = SelectedCoinId; // store the selected asset API ID before updating the list
+        var updated = (await _libraryService.UpdateCoinsList(coinId))
+            .Select(ModelMapper.MapToDisplay)
+            .ToList();
+
+        await ReplaceOrAddUpdatedItems(CoinsList, updated, x => x.Id);
+        CoinsCount = CoinsList.Count;
+
+        if (selectedCoinId.HasValue)
+        {
+            var selectedItem = CoinsList.FirstOrDefault(x => x.Id == selectedCoinId);
+            SelectedCoinId = selectedItem?.Id;
+        }
+    }
+
+    #endregion Private Methods
 }

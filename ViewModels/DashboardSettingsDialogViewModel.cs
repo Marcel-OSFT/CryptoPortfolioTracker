@@ -15,9 +15,10 @@
         [ObservableProperty] public partial int RsiPeriod { get; set; }
         [ObservableProperty] public partial int MaPeriod { get; set; }
         [ObservableProperty] public partial int MaTypeIndex { get; set; }
-        partial void OnIsScrollBarsExpandedChanged(bool value) => _appSettings.IsScrollBarsExpanded = value;
-        partial void OnCloseToPercChanged(int value) => _appSettings.CloseToPerc = value;
 
+        partial void OnIsScrollBarsExpandedChanged(bool value) => _appSettings.IsScrollBarsExpanded = value;
+
+        partial void OnCloseToPercChanged(int value) => _appSettings.CloseToPerc = value;
 
         public DashboardSettingsDialogViewModel(Settings appSettings)
         {
@@ -25,7 +26,6 @@
             IsCardExpanded = true;
             IsCardEnabled = true;
             InitializeFields();
-        
         }
 
         private void InitializeFields()
@@ -44,7 +44,5 @@
                 _ => 0,
             };
         }
-
-
     }
 }

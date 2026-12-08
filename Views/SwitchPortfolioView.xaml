@@ -10,6 +10,7 @@
     xmlns:l="using:WinUI3Localizer"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+    
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -64,10 +65,13 @@
                 <Grid Name="SwitchPortfolioContent">
                     <ListView x:Name="PortfoliosLV" BorderThickness="0" VerticalAlignment="Stretch"
                     BorderBrush="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"
-                    DoubleTapped="PortfoliosListView_DoubleTapped" IsDoubleTapEnabled="True" IsTapEnabled="False"
+                    IsDoubleTapEnabled="True" IsTapEnabled="False"
                     Width="650"  HorizontalAlignment="Left"
                     ItemsSource="{Binding ListPortfolios}"
-                    IsItemClickEnabled="False" SelectionMode="Single" Loaded="ListView_Loaded" SizeChanged="ListView_SizeChanged"
+                    IsItemClickEnabled="False" SelectionMode="Single" 
+                    Loaded="ListView_Loaded" 
+                    SizeChanged="ListView_SizeChanged"
+                    DoubleTapped="PortfoliosListView_DoubleTapped" 
                     ItemContainerStyle="{StaticResource CustomListViewItemsStyle}" ScrollViewer.VerticalScrollBarVisibility="Visible"
                     CanReorderItems="false" AllowDrop="false" Margin="10,0,0,10"  >
 

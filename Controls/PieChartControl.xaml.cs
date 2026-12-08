@@ -51,9 +51,9 @@ public partial class PieChartControl : UserControl, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private void Control_Loaded(object sender, RoutedEventArgs e)
+    private async void Control_Loaded(object sender, RoutedEventArgs e)
     {
-        _viewModel.PieControlLoaded(this);
+        await _viewModel.PieControlLoaded(this);
     }
 
     private void Pie_SizeChanged(object sender, SizeChangedEventArgs e)

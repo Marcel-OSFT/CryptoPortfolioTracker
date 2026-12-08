@@ -1,44 +1,27 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Helpers;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using LiveChartsCore;
+﻿using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.Drawing;
-using LiveChartsCore.Kernel.Sketches;
-using LiveChartsCore.Measure;
 using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Drawing;
 using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.SKCharts;
-using LiveChartsCore.SkiaSharpView.WinUI;
-using Microsoft.UI.Xaml;
 using SkiaSharp;
-using System;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Threading.Tasks;
-using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class DashboardViewModel : BaseViewModel
 {
-    private ObservableCollection<DateTimePoint> valuesPortfolio = [];
+    #region Private Fields
+
     private ObservableCollection<DateTimePoint> valuesInFlow = [];
     private ObservableCollection<DateTimePoint> valuesOutFlow = [];
+    private ObservableCollection<DateTimePoint> valuesPortfolio = [];
 
-    [ObservableProperty] public partial ObservableCollection<ISeries> SeriesGraph { get; set; } = new();
-    public Axis[] XAxesGraph { get; set; } = [];
-    public Axis[] YAxesGraph { get; set; } = [];
+    #endregion Private Fields
 
-    [ObservableProperty] public partial int ProgressValueGraph { get; set; }
-    [ObservableProperty] public partial bool IsUpdatingGraph { get; set; }
+    #region Public Properties
 
     [ObservableProperty] public partial bool IsLoadingFromJsonGraph { get; set; }
+    [ObservableProperty] public partial bool IsUpdatingGraph { get; set; }
 
     public SolidColorPaint LegendTextPaintGraph { get; set; } = new()
     {
@@ -47,12 +30,34 @@ public partial class DashboardViewModel : BaseViewModel
     };
 
     [ObservableProperty] public partial double LegendTextSizeGraph { get; set; } = 12;
+    [ObservableProperty] public partial int ProgressValueGraph { get; set; }
+    [ObservableProperty] public partial ObservableCollection<ISeries> SeriesGraph { get; set; } = new();
+    public Axis[] XAxesGraph { get; set; } = [];
+    public Axis[] YAxesGraph { get; set; } = [];
 
-    partial void OnIsUpdatingGraphChanged(bool value)
+    #endregion Public Properties
+
+    #region Public Methods
+
+    public void ChangeLabelSizeGraph(SizeChangedEventArgs e)
     {
-        if (!IsUpdatingGraph) // && !_isInitializing)
+        LegendTextSizeGraph = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 11), 14), 1);
+
+        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 140, 4), 8));
+        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 10), 14), 1);
+
+        foreach (var series in SeriesGraph)
         {
-            SetValuesGraph();
+            series.MiniatureShapeSize = miniatureSize;
+        }
+
+        if (YAxesGraph?.FirstOrDefault() is Axis yAxis)
+        {
+            yAxis.TextSize = FontSizeAxis;
+        }
+        if (XAxesGraph?.FirstOrDefault() is Axis xAxis)
+        {
+            xAxis.TextSize = FontSizeAxis;
         }
     }
 
@@ -62,8 +67,8 @@ public partial class DashboardViewModel : BaseViewModel
         SetXAxesGraph();
     }
 
-    /// <summary>   
-    /// This method is called by the GraphControl_Loaded event.  
+    /// <summary>
+    /// This method is called by the GraphControl_Loaded event.
     /// </summary>
     public async Task GraphControlLoaded()
     {
@@ -75,7 +80,7 @@ public partial class DashboardViewModel : BaseViewModel
             if (string.IsNullOrEmpty(currentGraphSignature) || currentGraphSignature != _graphService.GetSignature())
             {
                 await WaitForJsonToLoad();
-            
+
                 if (_graphService.HasDataPoints())
                 {
                     SetSeriesGraph();
@@ -88,9 +93,8 @@ public partial class DashboardViewModel : BaseViewModel
                 };
 
                 YAxesGraph[0].Name = loc.GetLocalizedString("GraphicView_PortfolioSeriesTitle");
-                Logger.Information("Graph data populated");
+                Logger?.Information("Graph data populated");
                 currentGraphSignature = _graphService.GetSignature();
-                
             }
         }
         catch (Exception)
@@ -99,24 +103,43 @@ public partial class DashboardViewModel : BaseViewModel
         }
     }
 
-    private async Task WaitForJsonToLoad()
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private static SolidColorPaint CreateSolidColorPaint(SKColor color)
     {
-        while (_graphService.IsLoadingFromJson)
+        return new SolidColorPaint
         {
-            IsLoadingFromJsonGraph = true;
-            await Task.Delay(100);
-        }
-        IsLoadingFromJsonGraph = false;
+            Color = color,
+            SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
+        };
     }
 
-
-    private void UpdateSeriesValues()
+    private void GetValuesGraph()
     {
-        GetValuesGraph();
+        valuesPortfolio = [with(_graphService.GetPortfolioValues())];
+        valuesInFlow = [with(_graphService.GetInFlowValues())];
+        valuesOutFlow = [with(_graphService.GetOutFlowValues())];
+    }
 
-        SeriesGraph[0].Values = valuesPortfolio;
-        SeriesGraph[1].Values = valuesInFlow;
-        SeriesGraph[2].Values = valuesOutFlow;
+    partial void OnIsUpdatingGraphChanged(bool value)
+    {
+        if (!IsUpdatingGraph) // && !_isInitializing)
+        {
+            SetValuesGraph();
+        }
+    }
+
+    private void ReloadGraph()
+    {
+        if (YAxesGraph is null) return;
+
+        foreach (var axis in YAxesGraph)
+        {
+            axis.Labeler = labelerYAxis;
+        }
+        OnPropertyChanged("YAxisGraph");
     }
 
     private void SetSeriesGraph()
@@ -154,15 +177,6 @@ public partial class DashboardViewModel : BaseViewModel
                 Name = loc.GetLocalizedString("GraphicView_OutFlowSeriesTitle"), //"Outflow",
             }
         ];
-        
-    }
-
-    private void GetValuesGraph()
-    {
-        valuesPortfolio = [with(_graphService.GetPortfolioValues())];
-        valuesInFlow = [with(_graphService.GetInFlowValues())];
-        valuesOutFlow = [with(_graphService.GetOutFlowValues())];
-        
     }
 
     private void SetValuesGraph()
@@ -192,17 +206,14 @@ public partial class DashboardViewModel : BaseViewModel
                 LabelsPaint = new SolidColorPaint
                 {
                     Color = SKColors.DarkGoldenrod,
-                    FontFamily = "Times New Roman",
-                    SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
+                    SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
                 },
                 TextSize=12,
                 Padding = new LiveChartsCore.Drawing.Padding(10,10),
-                
             }
         ];
     }
 
-  
     private void SetYAxesGraph()
     {
         YAxesGraph =
@@ -221,49 +232,24 @@ public partial class DashboardViewModel : BaseViewModel
         ];
     }
 
-    private static SolidColorPaint CreateSolidColorPaint(SKColor color)
+    private void UpdateSeriesValues()
     {
-        return new SolidColorPaint
-        {
-            Color = color,
-            FontFamily = "Times New Roman",
-            SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
-        };
+        GetValuesGraph();
+
+        SeriesGraph[0].Values = valuesPortfolio;
+        SeriesGraph[1].Values = valuesInFlow;
+        SeriesGraph[2].Values = valuesOutFlow;
     }
 
-    public void ChangeLabelSizeGraph(SizeChangedEventArgs e)
+    private async Task WaitForJsonToLoad()
     {
-        LegendTextSizeGraph = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 11), 14),1);
-
-        var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 140, 4), 8));
-        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 50, 10), 14),1);
-
-        foreach (var series in SeriesGraph)
+        while (_graphService.IsLoadingFromJson)
         {
-            series.MiniatureShapeSize = miniatureSize;
+            IsLoadingFromJsonGraph = true;
+            await Task.Delay(100);
         }
-
-        if (YAxesGraph?.FirstOrDefault() is Axis yAxis)
-        {
-            yAxis.TextSize = FontSizeAxis;
-        }
-        if (XAxesGraph?.FirstOrDefault() is Axis xAxis)
-        {
-            xAxis.TextSize = FontSizeAxis;
-        }
-
+        IsLoadingFromJsonGraph = false;
     }
 
-    private void ReloadGraph()
-    {
-        if (YAxesGraph is null) return;
-
-        foreach (var axis in YAxesGraph)
-        {
-            axis.Labeler = labelerYAxis;
-        }
-        OnPropertyChanged("YAxisGraph");
-
-    }
-
+    #endregion Private Methods
 }

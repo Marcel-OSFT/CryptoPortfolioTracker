@@ -1,50 +1,43 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Infrastructure;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Views;
-using LiveChartsCore;
+﻿using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.Drawing;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using Microsoft.UI.Xaml;
 using SkiaSharp;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Threading.Tasks;
-using WinUI3Localizer;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 public partial class DashboardViewModel : BaseViewModel
 {
-    [ObservableProperty] double totalValue;
-    [ObservableProperty] double dayPerc;
-    [ObservableProperty] double weekPerc;
-    [ObservableProperty] double monthPerc;
-    [ObservableProperty] double yearPerc;
-    [ObservableProperty] double yearToDatePerc;
-    [ObservableProperty] double costBase;
-    [ObservableProperty] double costBasePerc;
-    [ObservableProperty] double netCapitalFlow;
+    [ObservableProperty] public partial double TotalValue { get; set; }
 
+    [ObservableProperty] public partial double DayPerc { get; set; }
 
-    [ObservableProperty] public ObservableCollection<ISeries> seriesCapFlow = new();
-    [ObservableProperty] Axis[] xAxesCapitalFlow = Array.Empty<Axis>();
-    [ObservableProperty] public double legendTextSizeCapitalFlow = 12;
-    [ObservableProperty] public double fontSizeValueGains = 12;
+    [ObservableProperty] public partial double WeekPerc { get; set; }
 
+    [ObservableProperty] public partial double MonthPerc { get; set; }
 
+    [ObservableProperty] public partial double YearPerc { get; set; }
+
+    [ObservableProperty] public partial double YearToDatePerc { get; set; }
+
+    [ObservableProperty] public partial double CostBase { get; set; }
+
+    [ObservableProperty] public partial double CostBasePerc { get; set; }
+
+    [ObservableProperty] public partial double NetCapitalFlow { get; set; }
+
+    [ObservableProperty] public partial ObservableCollection<ISeries> SeriesCapFlow { get; set; } = new();
+
+    [ObservableProperty] public partial Axis[] XAxesCapitalFlow { get; set; } = Array.Empty<Axis>();
+
+    [ObservableProperty] public partial double LegendTextSizeCapitalFlow { get; set; } = 12;
+
+    [ObservableProperty] public partial double FontSizeValueGains { get; set; } = 12;
 
     [ObservableProperty]
-    Axis[] yAxesCapitalFlow = new Axis[]
+    public partial Axis[] YAxesCapitalFlow { get; set; } = new Axis[]
         {
             new Axis
             {
@@ -55,22 +48,17 @@ public partial class DashboardViewModel : BaseViewModel
                 NamePaint = new SolidColorPaint
                 {
                     Color = SKColors.White,
-                    FontFamily = "Times New Roman",
-                    SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
+                    SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
                 },
                 LabelsPaint = new SolidColorPaint
                 {
                     Color = SKColors.DarkGoldenrod,
-                    FontFamily = "Times New Roman",
-                    SKFontStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic)
+                    SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
                 },
-                
-                SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
 
-                //Labeler = labelerYAxis,
+                SeparatorsPaint = new SolidColorPaint(SKColors.Gray.WithAlpha(128)) { StrokeThickness = 1 }
             }
         };
-
 
     public SolidColorPaint LegendTextPaintCapitalFlow { get; set; } =
         new SolidColorPaint
@@ -87,16 +75,14 @@ public partial class DashboardViewModel : BaseViewModel
         }
     }
 
-
-    /// <summary>   
-    /// This method is called by the ValueGainsControl_Loaded event.  
+    /// <summary>
+    /// This method is called by the ValueGainsControl_Loaded event.
     /// </summary>
     public async Task ValueGainsControlLoaded()
     {
         GetValueGains();
         await GetYearlyCapitalFlowData();
     }
-
 
     private async Task ForceUiUpdateAsync()
     {
@@ -122,14 +108,12 @@ public partial class DashboardViewModel : BaseViewModel
 
             var dataPoints = _graphService.GetPortfolioValues();
 
-            var currentDate = new DateTimePoint(DateTime.UtcNow,0);
-            var previousDay = new DateTimePoint(currentDate.DateTime.AddDays(-1), 0);
+            var currentDate = new DateTimePoint(DateTime.UtcNow, 0);
             var previousWeek = new DateTimePoint(currentDate.DateTime.AddDays(-7), 0);
             var previousMonth = new DateTimePoint(currentDate.DateTime.AddDays(-30), 0);
             var previousYear = new DateTimePoint(currentDate.DateTime.AddYears(-1), 0);
-            var yearToDate = new DateTimePoint(new DateTime(currentDate.DateTime.Year, 1, 1), 0);
+            var yearToDate = new DateTimePoint(new DateTime(currentDate.DateTime.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc), 0);
 
-            //var dayDataPoint = dataPoints.FirstOrDefault(dp => dp.DateTime.Date == previousDay.DateTime.Date);
             var dayDataPoint = dataPoints.LastOrDefault(); //take last available dataPoint
             var weekDataPoint = dataPoints.FirstOrDefault(dp => dp.DateTime.Date == previousWeek.DateTime.Date);
             var monthDataPoint = dataPoints.FirstOrDefault(dp => dp.DateTime.Date == previousMonth.DateTime.Date);
@@ -144,18 +128,15 @@ public partial class DashboardViewModel : BaseViewModel
 
             CostBasePerc = 100 * (TotalValue - CostBase) / CostBase;
             NetCapitalFlow = _capitalFlowService.GetNetFlowForCurrency();
-
-            
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "An error occurred while calculating value gains.");
+            Logger?.Error(ex, "An error occurred while calculating value gains.");
         }
     }
 
     public async Task GetYearlyCapitalFlowData()
     {
-        
         ObservableCollection<YearlyFlow> deposits = new ObservableCollection<YearlyFlow>(_capitalFlowService.GetYearlyInFlowForCurrency());
 
         ObservableCollection<YearlyFlow> withdrawals = new ObservableCollection<YearlyFlow>(_capitalFlowService.GetYearlyOutFlowForCurrency());
@@ -183,11 +164,7 @@ public partial class DashboardViewModel : BaseViewModel
             LabelsPaint = new SolidColorPaint
             {
                 Color = SKColors.DarkGoldenrod,
-                FontFamily = "Times New Roman",
-                SKFontStyle = new SKFontStyle(
-                    SKFontStyleWeight.Normal,
-                    SKFontStyleWidth.Normal,
-                    SKFontStyleSlant.Italic)
+                SKTypeface = SKTypeface.FromFamilyName("Times New Roman", SKFontStyle.Italic)
             },
             TextSize = 12,
             Padding = new LiveChartsCore.Drawing.Padding(0, 0),
@@ -227,11 +204,11 @@ public partial class DashboardViewModel : BaseViewModel
 
     public void ChangeLabelSizeCapitalFlow(SizeChangedEventArgs e)
     {
-        LegendTextSizeCapitalFlow = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14),1);
-        FontSizeValueGains = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 18.3, 12), 14),1);
+        LegendTextSizeCapitalFlow = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14), 1);
+        FontSizeValueGains = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 18.3, 12), 14), 1);
 
         var miniatureSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 40, 4), 8));
-        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14),1);
+        var FontSizeAxis = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 19.75, 10), 14), 1);
 
         foreach (var series in SeriesCapFlow)
         {
@@ -246,10 +223,7 @@ public partial class DashboardViewModel : BaseViewModel
         {
             xAxis.TextSize = FontSizeAxis;
         }
-       
-
     }
-
 
     private void ReloadValueGains()
     {
@@ -260,13 +234,8 @@ public partial class DashboardViewModel : BaseViewModel
         if (YAxesCapitalFlow is null) return;
         foreach (var axis in YAxesCapitalFlow)
         {
-            //axis.Labeler = labelerYAxis;
-            axis.Labeler = labelerYAxis;    
+            axis.Labeler = labelerYAxis;
         }
         OnPropertyChanged("YAxisCapitalFlow");
-        
     }
-    
-    
-
 }

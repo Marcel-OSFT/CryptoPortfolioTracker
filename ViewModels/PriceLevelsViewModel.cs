@@ -58,7 +58,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
     [RelayCommand(CanExecute = nameof(CanResetPriceLevels))]
     public async Task ResetPriceLevels(CoinDisplay coin)
     {
-        Logger.Information("Deleting price levels for coin {0}", coin.Name);
+        Logger?.Information("Deleting price levels for coin {0}", coin.Name);
         var loc = Localizer.Get();
         var domainCoin = ModelMapper.MapToDomain(coin);
         await (await _priceLevelService.ResetPriceLevels(domainCoin))
@@ -73,7 +73,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
                                 loc.GetLocalizedString("Messages_ResetLevelsFailed_Title"),
                                 err.Message,
                                 loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Resetting levels failed");
+                            Logger?.Error(err, "Resetting levels failed");
                         });
     }
 
@@ -81,7 +81,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
     public async Task ShowAddLevelsDialog(CoinDisplay coin)
     {
         var loc = Localizer.Get();
-        Logger.Information("Showing Price Levels Dialog");
+        Logger?.Information("Showing Price Levels Dialog");
         try
         {
             var domainCoin = ModelMapper.MapToDomain(coin);
@@ -89,7 +89,7 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
 
             if (newPriceLevels != null)
             {
-                Logger.Information("Adding Price Levels for {0}", coin.Name);
+                Logger?.Information("Adding Price Levels for {0}", coin.Name);
                 await (await _priceLevelService.UpdatePriceLevels(domainCoin, newPriceLevels))
                     .Match(
                         async updatedCoin =>
@@ -102,13 +102,13 @@ public partial class PriceLevelsViewModel : BaseViewModel, IRecipient<UpdatePric
                                 loc.GetLocalizedString("Messages_PriceLevelsAddFailed_Title"),
                                 err.Message,
                                 loc.GetLocalizedString("Common_CloseButton"));
-                            Logger.Error(err, "Adding/Updating Price Levels failed");
+                            Logger?.Error(err, "Adding/Updating Price Levels failed");
                         });
             }
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Showing Price Levels Dialog failed");
+            Logger?.Error(ex, "Showing Price Levels Dialog failed");
 
             await _dialogService.ShowMessageAsync(
                 loc.GetLocalizedString("Messages_PriceLevelsDialogFailed_Title"),
