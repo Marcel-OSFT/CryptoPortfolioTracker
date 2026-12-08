@@ -2,174 +2,214 @@
     x:Class="CryptoPortfolioTracker.Views.AssetsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:models="using:CryptoPortfolioTracker.Models"
-    xmlns:helpers="using:CryptoPortfolioTracker.Helpers"
-    xmlns:enums="using:CryptoPortfolioTracker.Enums"
-    xmlns:l="using:WinUI3Localizer"
-    xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"
+    xmlns:controls="using:CryptoPortfolioTracker.Controls"
     xmlns:converters="using:CryptoPortfolioTracker.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-    xmlns:controls="using:CryptoPortfolioTracker.Controls"
+    xmlns:enums="using:CryptoPortfolioTracker.Enums"
+    xmlns:helpers="using:CryptoPortfolioTracker.Helpers"
+    xmlns:l="using:WinUI3Localizer"
     xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:CryptoPortfolioTracker.Models"
+    xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewmodels:AssetsViewModel}"
     Loaded="View_Loaded"
     Unloaded="View_Unloaded"
     mc:Ignorable="d">
 
     <Page.Resources>
-        <Style x:Key="HorizontalSwipe" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
-            <Setter Property="Height" Value="60"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="BorderThickness" Value="0"/>
+        <Style
+            x:Key="HorizontalSwipe"
+            BasedOn="{StaticResource DefaultListViewItemStyle}"
+            TargetType="ListViewItem">
+            <Setter Property="Height" Value="60" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="BorderThickness" Value="0" />
         </Style>
     </Page.Resources>
 
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <Grid x:Name="HeaderGrid" CornerRadius="8,8,0,0" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" Margin="0,0,5,10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" >
+        <Grid
+            x:Name="HeaderGrid"
+            Margin="0,0,5,10"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+            CornerRadius="8,8,0,0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="120"/>
-                <RowDefinition Height="1*"/>
+                <RowDefinition Height="120" />
+                <RowDefinition Height="1*" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <!--<ColumnDefinition Width="*"/>-->
+                <ColumnDefinition Width="*" />
+                <!--<ColumnDefinition Width="*" />-->
             </Grid.ColumnDefinitions>
-            
-            <controls:PortfolioHeaderControl IsTabStop="False"
+
+            <controls:PortfolioHeaderControl
                 x:Name="PortfolioHeader"
                 Grid.Row="0"
                 Grid.RowSpan="2"
-                PortfolioName="{Binding PortfolioName}"
-                ViewTitle="{Binding ViewTitle}"
-                ItemCountText="{x:Bind converters:Functions.AddPrefixAndSuffixToString(_viewModel.VisibleAssetsCount,' \(','\)'), Mode=OneWay}"
                 ExplainerText="{Binding ExplainerText}"
+                IsTabStop="False"
+                ItemCountText="{x:Bind converters:Functions.AddPrefixAndSuffixToString(_viewModel.VisibleAssetsCount,' \(','\)'), Mode=OneWay}"
+                PortfolioName="{Binding PortfolioName}"
                 PrivacyCommand="{Binding TogglePrivacyModeCommand}"
                 PrivacyGlyph="{Binding GlyphPrivacy}"
+                ProfitLossPercentage="{x:Bind converters:Functions.FormatPercentToString(_viewModel.TotalPnlPerc,'{0:N2} %'), Mode=OneWay}"
                 SettingsCommand="{Binding ShowSettingsDialogCommand}"
                 ShowPortfolioTotals="True"
                 TotalPortfolioValue="{x:Bind converters:Functions.FormatCurrencyToString(_viewModel.TotalPortfolioValue,'{0:N0}'), Mode=OneWay}"
-                ProfitLossPercentage="{x:Bind converters:Functions.FormatPercentToString(_viewModel.TotalPnlPerc,'{0:N2} %'), Mode=OneWay}"/>
-            
-            
-            <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="1" VerticalAlignment="Stretch">
+                ViewTitle="{Binding ViewTitle}" />
+
+            <Border
+                Grid.Row="1"
+                Grid.Column="0"
+                Grid.ColumnSpan="1"
+                VerticalAlignment="Stretch">
                 <Grid x:Name="AssetsContent">
                     <Grid.RowDefinitions>
-                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.35*','1*'), Mode=OneWay}"/>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'8','0'), Mode=OneWay}"/>
-                        <RowDefinition x:Name="AssetDetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.65*','0'), Mode=OneWay}"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.35*','1*'), Mode=OneWay}" />
+                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'8','0'), Mode=OneWay}" />
+                        <RowDefinition x:Name="AssetDetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsAssetsExtendedView,'0.65*','0'), Mode=OneWay}" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.RowSpan="3"
-                           VerticalAlignment="Center"
-                           Margin="20,0,0,0"
-                           l:Uids.Uid="Assets_BlankInstall"
-                           Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsBlankInstall), Mode=OneWay}"/>
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.RowSpan="3"
+                        Margin="20,0,0,0"
+                        VerticalAlignment="Center"
+                        l:Uids.Uid="Assets_BlankInstall"
+                        Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsBlankInstall), Mode=OneWay}" />
 
-                    <controls:AssetsListViewControl x:Name="MyAssetsListViewControl"
-                                    x:FieldModifier="public"
-                                    Grid.Row="0"
-                                    IsShowingNetInvestment="true"
-                                    IsAssetsExtendedView="{Binding IsAssetsExtendedView}"/>
+                    <controls:AssetsListViewControl
+                        x:Name="MyAssetsListViewControl"
+                        Grid.Row="0"
+                        x:FieldModifier="public"
+                        IsAssetsExtendedView="{Binding IsAssetsExtendedView}"
+                        IsShowingNetInvestment="true" />
 
-                    <controls:ResizeHandle Grid.Row="1" Margin="10,0,0,0"
-                       Background="Transparent"
-                       Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}"
-                       PointerPressed="Splitter_PointerPressed"
-                       PointerMoved="Splitter_PointerMoved"
-                       PointerReleased="Splitter_PointerReleased"
-                       PointerCanceled="Splitter_PointerCanceled"
-                       PointerCaptureLost="Splitter_PointerCaptureLost">
+                    <controls:ResizeHandle
+                        Grid.Row="1"
+                        Margin="10,0,0,0"
+                        Background="Transparent"
+                        PointerCanceled="Splitter_PointerCanceled"
+                        PointerCaptureLost="Splitter_PointerCaptureLost"
+                        PointerMoved="Splitter_PointerMoved"
+                        PointerPressed="Splitter_PointerPressed"
+                        PointerReleased="Splitter_PointerReleased"
+                        Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}">
                         <Grid>
-                            <Border 
-                                Height="4" Width="40"
-                                CornerRadius="2"
-                                Background="#4DC99725"/>
+                            <Border
+                                Width="40"
+                                Height="4"
+                                Background="#4DC99725"
+                                CornerRadius="2" />
                         </Grid>
                     </controls:ResizeHandle>
 
-                    <Border Grid.Row="2" CornerRadius="8" Margin="2,2,0,0" Padding="0">
+                    <Border
+                        Grid.Row="2"
+                        Margin="2,2,0,0"
+                        Padding="0"
+                        CornerRadius="8">
 
-                        <TabView SelectedIndex="{Binding SelectedAssetDetailTabIndex, Mode=TwoWay}" IsAddTabButtonVisible="False" TabWidthMode="SizeToContent" 
-                                 CanDragTabs="False" CanDrag="False" VerticalAlignment="Stretch" Background="#1AC99725" >
+                        <TabView
+                            VerticalAlignment="Stretch"
+                            Background="#1AC99725"
+                            CanDrag="False"
+                            CanDragTabs="False"
+                            IsAddTabButtonVisible="False"
+                            SelectedIndex="{Binding SelectedAssetDetailTabIndex, Mode=TwoWay}"
+                            TabWidthMode="SizeToContent">
                             <TabView.TabStripHeader>
-                                <TextBlock Text="{Binding SelectedAsset.Coin.Name, Mode=OneWay}" VerticalAlignment="Center" Margin="8,6" Style="{ThemeResource BaseTextBlockStyle}" />
+                                <TextBlock
+                                    Margin="8,6"
+                                    VerticalAlignment="Center"
+                                    Style="{ThemeResource BaseTextBlockStyle}"
+                                    Text="{Binding SelectedAsset.Coin.Name, Mode=OneWay}" />
                             </TabView.TabStripHeader>
 
                             <TabViewItem IsClosable="False">
                                 <TabViewItem.Header>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontFamily="Segoe MDL2 Assets"
-                                              Glyph="&#xE9D2;"
-                                              FontSize="16"/>
-                                        <TextBlock l:Uids.Uid="Assets_Chart"/>
+                                        <FontIcon
+                                            FontFamily="Segoe MDL2 Assets"
+                                            FontSize="16"
+                                            Glyph="&#xE9D2;" />
+                                        <TextBlock l:Uids.Uid="Assets_Chart" />
                                     </StackPanel>
                                 </TabViewItem.Header>
                                 <Grid>
-                                    <controls:AssetChartControl x:Name="SelectedAssetChart" VerticalAlignment="Stretch" 
-                                                                DataPoints="{Binding ChartData, Mode=TwoWay}" 
-                                                                InComingTransactionsDataPoints="{Binding InComingTransactionsDataPoints, Mode=OneWay}"
-                                                                OutGoingTransactionsDataPoints="{Binding OutGoingTransactionsDataPoints, Mode=OneWay}"
-                                                                Currency="{Binding Currency, Mode=OneWay}" />
+                                    <controls:AssetChartControl
+                                        x:Name="SelectedAssetChart"
+                                        VerticalAlignment="Stretch"
+                                        Currency="{Binding Currency, Mode=OneWay}"
+                                        DataPoints="{Binding ChartData, Mode=TwoWay}"
+                                        InComingTransactionsDataPoints="{Binding InComingTransactionsDataPoints, Mode=OneWay}"
+                                        OutGoingTransactionsDataPoints="{Binding OutGoingTransactionsDataPoints, Mode=OneWay}" />
                                 </Grid>
                             </TabViewItem>
 
                             <TabViewItem IsClosable="False">
                                 <TabViewItem.Header>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontFamily="Segoe MDL2 Assets"
-                                              Glyph="&#xEA37;"
-                                              FontSize="16"/>
-                                        <TextBlock l:Uids.Uid="Assets_Transactions"/>
+                                        <FontIcon
+                                            FontFamily="Segoe MDL2 Assets"
+                                            FontSize="16"
+                                            Glyph="&#xEA37;" />
+                                        <TextBlock l:Uids.Uid="Assets_Transactions" />
                                     </StackPanel>
                                 </TabViewItem.Header>
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
-                                    <controls:AssetAccountsGridViewControl x:Name="MyAssetAccountsGridViewControl" x:FieldModifier="public" Grid.Row="0"/>                                    
-                                    <controls:AssetTransactionsListViewControl x:Name="MyAssetTransactionsListViewControl" x:FieldModifier="public" Grid.Row="1"
-                                                                               ItemsSource="{Binding ListAssetTransactions, Mode=OneWay}"
-                                                                               IsHidingTransferDirection="false"/>
+                                    <controls:AssetAccountsGridViewControl
+                                        x:Name="MyAssetAccountsGridViewControl"
+                                        Grid.Row="0"
+                                        x:FieldModifier="public" />
+                                    <controls:AssetTransactionsListViewControl
+                                        x:Name="MyAssetTransactionsListViewControl"
+                                        Grid.Row="1"
+                                        x:FieldModifier="public"
+                                        IsHidingTransferDirection="false"
+                                        ItemsSource="{Binding ListAssetTransactions, Mode=OneWay}" />
                                 </Grid>
                             </TabViewItem>
 
                             <TabViewItem IsClosable="False">
                                 <TabViewItem.Header>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontFamily="Segoe MDL2 Assets"
-                                              Glyph="&#xEA37;"
-                                              FontSize="16"/>
-                                        <TextBlock l:Uids.Uid="Assets_TransactionsAll"/>
+                                        <FontIcon
+                                            FontFamily="Segoe MDL2 Assets"
+                                            FontSize="16"
+                                            Glyph="&#xEA37;" />
+                                        <TextBlock l:Uids.Uid="Assets_TransactionsAll" />
                                     </StackPanel>
                                 </TabViewItem.Header>
                                 <Grid Margin="0,20,0,0">
-                                    
-
-                                    <controls:AssetTransactionsListViewControl x:Name="MyTransactionsListViewControl" x:FieldModifier="public"
-                                                                               ItemsSource="{Binding ListTransactions, Mode=OneWay}"
-                                                                               IsHidingTransferDirection="true"/>
+                                    <controls:AssetTransactionsListViewControl
+                                        x:Name="MyTransactionsListViewControl"
+                                        x:FieldModifier="public"
+                                        IsHidingTransferDirection="true"
+                                        ItemsSource="{Binding ListTransactions, Mode=OneWay}" />
                                 </Grid>
                             </TabViewItem>
-
-
-
-
-
                         </TabView>
                     </Border>
-                    <Button x:Name="AddTransactionButton" 
-                        l:Uids.Uid="Assets_TransactionButton"
-                        HorizontalAlignment="Stretch"
-                        Margin="10,10,0,0"
+                    <Button
+                        x:Name="AddTransactionButton"
                         Grid.Row="3"
-                        Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}"
-                        Command="{Binding ShowTransactionDialogToAddCommand}"/>
+                        Margin="10,10,0,0"
+                        HorizontalAlignment="Stretch"
+                        l:Uids.Uid="Assets_TransactionButton"
+                        Command="{Binding ShowTransactionDialogToAddCommand}"
+                        Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsAssetsExtendedView), Mode=OneWay}" />
                 </Grid>
             </Border>
         </Grid>

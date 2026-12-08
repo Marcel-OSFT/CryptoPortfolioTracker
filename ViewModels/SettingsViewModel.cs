@@ -24,6 +24,8 @@ public partial class SettingsViewModel : BaseViewModel
     [ObservableProperty] public partial bool AreValuesMasked { get; set; }
     [ObservableProperty] public partial bool IsPasswordSet { get; set; }
     [ObservableProperty] public partial bool IsDuressPasswordSet { get; set; }
+    [ObservableProperty] public partial bool IsCardExpanded { get; set; } = false;
+    [ObservableProperty] public partial bool IsCardEnabled { get; set; } = true;
 
     partial void OnAreValuesMaskedChanged(bool value) => AppSettings.AreValuesMasked = value;
 

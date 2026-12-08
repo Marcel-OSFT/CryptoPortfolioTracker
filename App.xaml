@@ -1,45 +1,45 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Application
     x:Class="CryptoPortfolioTracker.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:CryptoPortfolioTracker">
     <Application.Resources>
-         <ResourceDictionary>
+        <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-                <!-- Other merged dictionaries here -->
-                <ResourceDictionary Source="Resources/Styles.xaml"/>
-                <ResourceDictionary Source="Resources/MK_Styles.xaml"/>
+                <!--  Other merged dictionaries here  -->
+                <ResourceDictionary Source="Resources/Styles.xaml" />
+                <ResourceDictionary Source="Resources/MK_Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Color x:Key="SystemAccentColor">#EEBC3F</Color> 
+            <Color x:Key="SystemAccentColor">#EEBC3F</Color>
 
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#EEBC3F" />
-            <!-- Primary button -->
+            <!--  Primary button  -->
             <SolidColorBrush x:Key="AccentButtonBackground" Color="#EEBC3F" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#C99725" />
-             <!-- Progress Ring -->
+            <!--  Progress Ring  -->
             <SolidColorBrush x:Key="ProgressRingForegroundThemeBrush" Color="#EEBC3F" />
-             <!-- NavigationViewSelection Indicator -->
+            <!--  NavigationViewSelection Indicator  -->
             <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#EEBC3F" />
-            <!-- ListView selection indicator -->
-            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush"  Color="#EEBC3F" />
-            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush"  Color="#EEBC3F" />
+            <!--  ListView selection indicator  -->
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#EEBC3F" />
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="#EEBC3F" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="#EEBC3F" />
-            <!-- GridView selection indicator -->
-            <SolidColorBrush x:Key="GridViewItemSelectedBorderBrush"  Color="#EEBC3F" />
-            <SolidColorBrush x:Key="GridViewItemSelectedPointerOverBorderBrush"  Color="#EEBC3F" />
+            <!--  GridView selection indicator  -->
+            <SolidColorBrush x:Key="GridViewItemSelectedBorderBrush" Color="#EEBC3F" />
+            <SolidColorBrush x:Key="GridViewItemSelectedPointerOverBorderBrush" Color="#EEBC3F" />
             <SolidColorBrush x:Key="GridViewItemSelectedPressedBorderBrush" Color="#EEBC3F" />
 
-            <!-- CheckBox checked state -->
+            <!--  CheckBox checked state  -->
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#EEBC3F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#C99725" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#EEBC3F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#C99725" />
-            <!-- RadioButton checked state -->
+            <!--  RadioButton checked state  -->
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedFill" Color="#EEBC3F" />
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedFillPressed" Color="#C99725" />
@@ -47,7 +47,7 @@
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStrokePressed" Color="#C99725" />
 
-            <!-- Toggle button -->
+            <!--  Toggle button  -->
             <SolidColorBrush x:Key="ToggleButtonBackground" Color="#EEBC3F" />
             <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#D9A82F" />
             <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#C99725" />
@@ -61,7 +61,7 @@
 
 
 
-            <!-- Other app resources here -->
+            <!--  Other app resources here  -->
         </ResourceDictionary>
     </Application.Resources>
 </Application>

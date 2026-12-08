@@ -134,6 +134,11 @@ public partial class AssetService : ObservableObject, IAssetService
             .Where(x => coinIds.Contains(x.Coin.Id))];
     }
 
+    /// <summary>
+    /// Gets the asset totals by coin from context.
+    /// </summary>
+    /// <param name="coin">The coin.</param>
+    /// <returns></returns>
     public async Task<Result<AssetTotals>> GetAssetTotalsByCoinFromContext(Coin coin)
     {
         var context = Context;
@@ -143,10 +148,10 @@ public partial class AssetService : ObservableObject, IAssetService
         {
             var groupedAssets = await context.Assets
                 .Where(c => c.Coin.Id == coin.Id)
-               .Include(x => x.Coin)
-               .ThenInclude(y => y.PriceLevels)
-               .GroupBy(asset => asset.Coin)
-               .ToListAsync();
+                .Include(x => x.Coin)
+                .ThenInclude(y => y.PriceLevels)
+                .GroupBy(asset => asset.Coin)
+                .ToListAsync();
 
             assetTotal = groupedAssets.Select(assetGroup => new AssetTotals
             {
@@ -239,6 +244,10 @@ public partial class AssetService : ObservableObject, IAssetService
         return ListAssetTotals;
     }
 
+    /// <summary>
+    /// Populates the asset totals list.
+    /// </summary>
+    /// <returns></returns>
     public async Task<ObservableCollection<AssetTotals>> PopulateAssetTotalsList()
     {
         var getResult = await GetAssetTotalsFromContext();
@@ -250,6 +259,11 @@ public partial class AssetService : ObservableObject, IAssetService
         return ListAssetTotals;
     }
 
+    /// <summary>
+    /// Updates the list of asset totals after the specified transaction has been processed.
+    /// </summary>
+    /// <param name="transaction">The transaction used to determine which asset totals need to be removed or updated.</param>
+    /// <returns>A task that represents the asynchronous update operation.</returns>
     public async Task UpdateListAssetTotals(Transaction transaction)
     {
         if (transaction is null) { return; }

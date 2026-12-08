@@ -1,16 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Helpers;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.ViewModels;
 using Microsoft.UI;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Windows.UI;
 
 namespace CryptoPortfolioTracker.Views
@@ -20,19 +11,19 @@ namespace CryptoPortfolioTracker.Views
         public Color color;
         public bool onlyPrimary;
         public Portfolio portfolioToAnimate;
-        public ShowAnimationMessage(Color _color, bool _onlyPrimary = false, Portfolio _portfolioToAnimate = null)
+        public ShowAnimationMessage(Color _color, bool _onlyPrimary = false, Portfolio? _portfolioToAnimate = null)
         {
             color = _color;
             onlyPrimary = _onlyPrimary;
             portfolioToAnimate = _portfolioToAnimate;
         }
-        
+
     }
 
     public partial class AdminView : Page
     {
         public AdminViewModel _viewModel { get; }
-        
+
         public AdminView(AdminViewModel adminViewModel, IMessenger messenger)
         {
             InitializeComponent();
@@ -54,15 +45,16 @@ namespace CryptoPortfolioTracker.Views
             });
         }
 
-        private void Page_Loading(FrameworkElement sender, object args)
+        private async void Page_Loading(FrameworkElement sender, object args)
         {
-            _viewModel.AdminViewLoading();
+            if (sender is not AdminView) return;
+            await _viewModel.AdminViewLoading();
         }
 
         private void AnimateSelection(Color color, ListView primaryListView, ListView? secondaryListView = null)
         {
             var primaryItem = (ListViewItem)primaryListView.ContainerFromItem(primaryListView.SelectedItem);
-            var secondaryItem = (ListViewItem)secondaryListView?.ContainerFromItem(secondaryListView.SelectedItem);
+            var secondaryItem = (ListViewItem)secondaryListView.ContainerFromItem(secondaryListView.SelectedItem);
 
             if (primaryItem != null)
             {
@@ -77,7 +69,7 @@ namespace CryptoPortfolioTracker.Views
                 {
                     var secondaryBorder = MkOsft.GetElementFromUiElement<Border>(secondaryItem, "BackupItem");
                     var secondaryStoryboard = CreateColorAnimation(color, Colors.Transparent, 2, secondaryBorder);
-                    
+
                     secondaryStoryboard.Completed += (s, e) =>
                     {
                         secondaryBorder.Background = new SolidColorBrush(Colors.Transparent);
@@ -114,14 +106,9 @@ namespace CryptoPortfolioTracker.Views
             _viewModel.DeletePortfolioCommand.NotifyCanExecuteChanged();
         }
 
-        private void BackupListView_Loading(FrameworkElement sender, object args)
-        {
-            
-        }
-
         private void PortfolioListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ListView listView) return;
+            if (sender is not ListView) return;
             BackupListView.SelectedIndex = BackupListView.Items.Any() ? 0 : -1;
         }
 
@@ -135,17 +122,17 @@ namespace CryptoPortfolioTracker.Views
         {
             AppBarButton appBarBtn = MkOsft.GetElementFromUiElement<AppBarButton>(MainGrid, "DeleteFlyoutAbb");
 
-            var flyout = appBarBtn.Flyout;
-            flyout.Hide();
+            var flyout = appBarBtn?.Flyout;
+            flyout?.Hide();
         }
         private void CloseFlyoutRestore(object sender, RoutedEventArgs e)
         {
             AppBarButton appBarBtn = MkOsft.GetElementFromUiElement<AppBarButton>(MainGrid, "RestoreFlyoutAbb");
 
-            var flyout = appBarBtn.Flyout;
-            flyout.Hide();
+            var flyout = appBarBtn?.Flyout;
+            flyout?.Hide();
         }
-        
+
 
     }
 }

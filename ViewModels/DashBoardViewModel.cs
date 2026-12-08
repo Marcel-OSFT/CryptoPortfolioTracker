@@ -107,7 +107,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         if (message is null) return;
         _ = ForceUiUpdateAsync();
     }
-
+    
     public void Receive(DashboardSettingsChangedMessage message)
     {
         if (message == null) return;
@@ -176,6 +176,9 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         }
     }
 
+    /// <summary>
+    /// Shows the settings dialog.
+    /// </summary>
     [RelayCommand]
     public async Task ShowSettingsDialog()
     {
