@@ -86,9 +86,8 @@ public partial class AccountService : ObservableObject, IAccountService
         {
             account = await context.Accounts
                 .AsNoTracking()
-                .Where(c => c.Id == accountId)
                 .Include(x => x.Assets)
-                .SingleAsync();
+                .SingleAsync(c => c.Id == accountId);   
         }
         catch (Exception ex)
         {
@@ -169,8 +168,7 @@ public partial class AccountService : ObservableObject, IAccountService
         try
         {
             var account = await context.Accounts
-                .Where(x => x.Id == accountToEdit.Id)
-                .SingleAsync();
+                .SingleAsync(x => x.Id == accountToEdit.Id);
 
             account.Name = newAccount.Name;
             account.About = newAccount.About;
@@ -295,7 +293,7 @@ public partial class AccountService : ObservableObject, IAccountService
         if (accountId <= 0) { return false; }
         try
         {
-            var account = await context.Accounts.Where(x => x.Id == accountId).SingleAsync();
+            var account = await context.Accounts.SingleAsync(x => x.Id == accountId);
             context.Accounts.Remove(account);
             _result = await context.SaveChangesAsync() > 0;
         }

@@ -194,10 +194,9 @@ public partial class TransactionService : ObservableObject, ITransactionService
         try
         {
             var transaction = await context.Transactions
-                .Where(x => x.Id == transactionToDelete.Id)
                 .Include(m => m.Mutations)
                 .ThenInclude(m => m.Asset)
-                .SingleAsync();
+                .SingleAsync(x => x.Id == transactionToDelete.Id);
 
             foreach (var mutation in transaction.Mutations.OrderBy(x => x.Type))
             {
@@ -254,14 +253,13 @@ public partial class TransactionService : ObservableObject, ITransactionService
         try
         {
             var transactionToEdit = await context.Transactions
-                .Where(x => x.Id == transactionOld.Id)
                 .Include(x => x.Mutations)
                     .ThenInclude(x => x.Asset)
                     .ThenInclude(a => a.Coin)
                 .Include(x => x.Mutations)
                     .ThenInclude(x => x.Asset)
                     .ThenInclude(a => a.Account)
-                .SingleAsync();
+                .SingleAsync(x => x.Id == transactionOld.Id);
 
             var mutationsNew = transactionNew.Mutations.OrderBy(x => x.Type).ToList();
 
@@ -325,8 +323,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             account = await context.Accounts
                 .AsNoTracking()
-                .Where(x => EF.Functions.Collate(x.Name, "NOCASE") == name)
-                .SingleAsync();
+                .SingleAsync(x => EF.Functions.Collate(x.Name, "NOCASE") == name);
         }
         catch (Exception ex)
         {
@@ -399,10 +396,9 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             asset = await context.Assets
                 .AsNoTracking()
-                .Where(x => x.Coin == coin && x.Account == account)
                 .Include(x => x.Coin)
                 .Include(y => y.Account)
-                .SingleOrDefaultAsync();
+                .SingleOrDefaultAsync(x => x.Coin == coin && x.Account == account);
         }
         catch (Exception ex)
         {
@@ -420,10 +416,9 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             coin = await context.Coins
                 .AsNoTracking()
-                .Where(x => EF.Functions.Collate(x.Symbol, "NOCASE") == coinSymbol && EF.Functions.Collate(x.Name, "NOCASE") == coinName)
                 .Include(x => x.Narrative)
                 .Include(x => x.PriceLevels)
-                .SingleAsync();
+                .SingleAsync(x => EF.Functions.Collate(x.Symbol, "NOCASE") == coinSymbol && EF.Functions.Collate(x.Name, "NOCASE") == coinName);
         }
         catch (Exception ex)
         {
@@ -440,8 +435,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Assets
                 .AsNoTracking()
@@ -466,8 +460,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Coins
                 .AsNoTracking()
@@ -493,8 +486,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Coins
                 .AsNoTracking()
@@ -587,7 +579,6 @@ public partial class TransactionService : ObservableObject, ITransactionService
                     EF.Functions.Collate(x.Coin.Symbol, "NOCASE") == _symbol[0]
                     && EF.Functions.Collate(x.Coin.Name, "NOCASE") == _symbol[1]
                     && EF.Functions.Collate(x.Account.Name, "NOCASE") == accountName)
-                .Include(x => x.Coin)
                 .Select(i => new double[] { i.Coin.Price, i.AverageCostPrice })
                 .SingleAsync();
         }
@@ -656,8 +647,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Assets
                 .AsNoTracking()
@@ -682,8 +672,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Coins
                 .AsNoTracking()
@@ -709,8 +698,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _result = await context.Coins
                 .AsNoTracking()
@@ -817,8 +805,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         {
             var _scNarrative = await context.Narratives
                 .AsNoTracking()
-                .Where(x => x.Name == "Stablecoin")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(x => x.Name == "Stablecoin");
 
             _query = await context.Coins
                 .AsNoTracking()
@@ -972,11 +959,10 @@ public partial class TransactionService : ObservableObject, ITransactionService
         }
 
         return context.Assets
-            .Where(x => EF.Functions.Collate(x.Coin.Symbol, "NOCASE") == mutation.Asset.Coin.Symbol
-                && EF.Functions.Collate(x.Account.Name, "NOCASE") == mutation.Asset.Account.Name)
             .Include(x => x.Coin)
             .Include(x => x.Account)
-            .SingleOrDefault();
+            .SingleOrDefault(x => EF.Functions.Collate(x.Coin.Symbol, "NOCASE") == mutation.Asset.Coin.Symbol
+                && EF.Functions.Collate(x.Account.Name, "NOCASE") == mutation.Asset.Account.Name);
     }
 
     private static Mutation GetZeroFeeMutation(List<Mutation> mutationsToEdit)
@@ -1187,9 +1173,8 @@ public partial class TransactionService : ObservableObject, ITransactionService
     {
         //*** proccess only transaction info, no mutations
         var transactionToEdit = await context.Transactions
-            .Where(x => x.Id == _transactionToEdit.Id)
             .Include(x => x.Mutations)
-            .SingleAsync();
+            .SingleAsync(x => x.Id == _transactionToEdit.Id);
 
         transactionToEdit.Note = transactionNew.Note;
         transactionToEdit.TimeStamp = transactionNew.TimeStamp;
@@ -1458,11 +1443,12 @@ public partial class TransactionService : ObservableObject, ITransactionService
                     var assetCoin = await context.Assets
                         .Where(x => x.Coin.Id == asset.Coin.Id && x.Mutations.Count > 0)
                         .ToListAsync();
+
                     if (assetCoin is null || assetCoin.Count == 0)
                     {
                         var coin = await context.Coins
-                            .Where(x => x.Id == asset.Coin.Id)
-                            .SingleAsync();
+                            .SingleAsync(x => x.Id == asset.Coin.Id);
+
                         coin.IsAsset = false;
                         context.Coins.Update(coin);
                     }
@@ -1488,8 +1474,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         try
         {
             var asset = await Context.Assets
-                .Where(x => x.Id == mutationToDelete.Asset.Id)
-                .SingleAsync();
+                .SingleAsync(x => x.Id == mutationToDelete.Asset.Id);
 
             ReverseDeletedMutation(asset, mutationToDelete);
 
@@ -1513,8 +1498,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
         try
         {
             var asset = await Context.Assets
-                .Where(x => x.Id == mutationToEdit.Asset.Id)
-                .SingleAsync();
+                .SingleAsync(x => x.Id == mutationToEdit.Asset.Id);
 
             return RecalculateEditedAsset(asset, mutationNew, mutationToEdit);
         }
@@ -1565,8 +1549,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
             else //*** if nothing has changed then assure that 'assetNew' is set to its actual value instead of returning null
             {
                 assetNew = await context.Assets
-                    .Where(x => x.Id == mutationToEdit.Asset.Id)
-                    .SingleAsync();
+                    .SingleAsync(x => x.Id == mutationToEdit.Asset.Id);
             }
         }
         catch (Exception ex)

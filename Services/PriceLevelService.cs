@@ -181,7 +181,7 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         try
         {
             var context = Context;
-            var scNarrative = await context.Narratives.Where(x => x.Name == "Stablecoin").FirstOrDefaultAsync();
+            var scNarrative = await context.Narratives.FirstOrDefaultAsync(x => x.Name == "Stablecoin");
             //*** Get all assets with MarketValue > 0 and not Stablecoins, ordered by Rank
             //*** exclude also the pre-listing coins from the heatmap, as they are not tradable yet
             var assets = (await _assetService.PopulateAssetTotalsList()).Where(x => x.MarketValue > 0 && x.Coin.Narrative != scNarrative && !x.Coin.Name.EndsWith("pre-listing")).OrderBy(x => x.Coin.Rank).ToList();
@@ -297,7 +297,9 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         {
             //ensure that the Coin is tracked before updating the Coin.
             // Using 'Find' will result in adding it to the tracked entities.
-            coinToReset = await context.Coins.Where(x => x.ApiId == coin.ApiId).Include(x => x.PriceLevels).FirstAsync();
+            coinToReset = await context.Coins
+                .Include(x => x.PriceLevels)
+                .SingleAsync(x => x.ApiId == coin.ApiId);
 
             foreach (var level in coinToReset.PriceLevels)
             {
@@ -387,12 +389,11 @@ public partial class PriceLevelService : ObservableObject, IPriceLevelService
         try
         {
             coinToUpdate = await context.Coins
-                .Where(x => x.ApiId == coin.ApiId)
                 .Include(x => x.PriceLevels)
                 .Include(x => x.Narrative)
                 .Include(x => x.Assets)
                 .ThenInclude(x => x.Account)
-                .FirstAsync();
+                .SingleAsync(x => x.ApiId == coin.ApiId);
 
             //ensure that the Coin is tracked before updating the Coin.
             // Using 'Find' will result in adding it to the tracked entities.
