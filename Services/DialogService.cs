@@ -1,19 +1,18 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace CryptoPortfolioTracker.Services
+﻿namespace CryptoPortfolioTracker.Services
 {
     public interface IDialog<TResult>
     {
         TResult? Result { get; }
     }
+
     public interface IDialogService
     {
         XamlRoot? XamlRoot { get; set; }
 
         Task<TResult?> ShowAsync<TDialog, TResult>(params object[] parameters) where TDialog : ContentDialog, IDialog<TResult>;
+
         Task<ContentDialogResult> ShowMessageAsync(string title, string message, string primaryButtonText = "OK", string closeButtonText = "");
     }
-
 
     public class DialogService : IDialogService
     {
@@ -39,10 +38,6 @@ namespace CryptoPortfolioTracker.Services
 
             try
             {
-                //var dialog = _serviceProvider.GetRequiredService<TDialog>();
-                // Create dialog:
-                // - Resolve registered dependencies through DI.
-                // - Pass runtime parameters to the constructor.
                 var dialog = ActivatorUtilities.CreateInstance<TDialog>(_serviceProvider, parameters);
 
                 dialog.RequestedTheme = _settings.AppTheme;
@@ -82,7 +77,6 @@ namespace CryptoPortfolioTracker.Services
                     PrimaryButtonText = primaryButtonText,
                     RequestedTheme = _settings.AppTheme,
                     XamlRoot = XamlRoot,
-
                 };
 
                 return await dialog.ShowAsync();
@@ -93,7 +87,4 @@ namespace CryptoPortfolioTracker.Services
             }
         }
     }
-
-
-
 }

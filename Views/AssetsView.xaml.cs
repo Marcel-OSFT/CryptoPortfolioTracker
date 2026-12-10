@@ -1,15 +1,11 @@
-using CryptoPortfolioTracker.ViewModels;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using System;
-using System.Diagnostics;
 
 namespace CryptoPortfolioTracker.Views;
 
 public partial class AssetsView : Page, IDisposable
 {
-    public AssetsViewModel _viewModel;
-    public static AssetsView Current { get; private set; }
+    public AssetsViewModel? _viewModel;
+    public static AssetsView? Current { get; private set; }
 
     public AssetsView(AssetsViewModel viewModel)// ** DI of viewModel into View
     {
@@ -19,7 +15,7 @@ public partial class AssetsView : Page, IDisposable
         DataContext = _viewModel;
     }
 
-    
+
     private async void View_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         MyAssetsListViewControl.AssetsListView.DataContext = _viewModel;
@@ -37,7 +33,7 @@ public partial class AssetsView : Page, IDisposable
 
     private void View_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
-        _viewModel.Terminate();
+        _viewModel?.Terminate();
         MyAssetsListViewControl.AssetsListView.DataContext = null;
     }
 

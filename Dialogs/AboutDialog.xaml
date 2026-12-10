@@ -33,7 +33,7 @@
             </Grid.RowDefinitions>
                 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" Grid.Row="0" Margin="100,0,0,0">
-            <Image Source="{x:Bind ImageCPT, Mode=OneWay}" Width="70" Height="70" VerticalAlignment="Center" Margin="0,0,30,0" />
+            <Image Source="{x:Bind AboutViewModel.ImageCPT, Mode=OneWay}" Width="70" Height="70" VerticalAlignment="Center" Margin="0,0,30,0" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock  Text="Crypto Portfolio Tracker" 
                             Foreground="Goldenrod" 
@@ -45,7 +45,7 @@
                                 Foreground="Gray" 
                                 HorizontalTextAlignment="Center" 
                                 FontSize="14" Margin="0,0,5,0"/>
-                    <TextBlock Text="{x:Bind Version, Mode=OneWay}" 
+                    <TextBlock Text="{x:Bind AboutViewModel.Version, Mode=OneWay}" 
                                 Foreground="Gray" 
                                 HorizontalTextAlignment="Center" 
                                 FontSize="14"/>
@@ -77,16 +77,16 @@
                 </Paragraph>
             </RichTextBlock>
             <StackPanel Orientation="Horizontal" Margin="40,0,0,0">
-                <Image Source="{x:Bind BtcImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
-                <TextBlock Text="{x:Bind BtcAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod"/>
+                <Image Source="{x:Bind AboutViewModel.BtcImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
+                <TextBlock Text="{x:Bind AboutViewModel.BtcAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="40,5,0,0">
-                <Image Source="{x:Bind EthImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
-                <TextBlock Text="{x:Bind EthAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod" />
+                <Image Source="{x:Bind AboutViewModel.EthImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
+                <TextBlock Text="{x:Bind AboutViewModel.EthAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod" />
             </StackPanel>
              <StackPanel Orientation="Horizontal" Margin="40,5,0,0">
-                <Image Source="{x:Bind UsdcImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
-                <TextBlock Text="{x:Bind UsdcBscAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod" />
+                <Image Source="{x:Bind AboutViewModel.UsdcImage, Mode=OneWay}" Width="20"  Height="20" Margin="0,0,10,0"/>
+                <TextBlock Text="{x:Bind AboutViewModel.UsdcBscAddress, Mode=OneWay}" FontSize="14" SelectionHighlightColor="Green" IsTextSelectionEnabled="True" Foreground="Goldenrod" />
             </StackPanel>
 
             <RichTextBlock Name="Support1" Margin="15,10,15,10" IsTextSelectionEnabled="False"  >

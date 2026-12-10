@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using LanguageExt;
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
@@ -38,7 +39,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
 
     public Settings AppSettings => base._appSettings;
 
-    [ObservableProperty] public partial string ExplainerText { get; set; }
+    [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
 
@@ -72,7 +73,7 @@ public sealed partial class AccountsViewModel : BaseViewModel, IRecipient<Update
     // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
     [ObservableProperty] public partial string SortGroup { get; set; }
 
-    [ObservableProperty] public partial string ViewTitle { get; set; }
+    [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
     #endregion Public Properties
 

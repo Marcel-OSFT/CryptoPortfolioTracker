@@ -1,18 +1,18 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class AssetAccount : BaseModel
 {
     public AssetAccount()
     {
-        name = string.Empty;
-        symbol = string.Empty;
+        Name = string.Empty;
+        Symbol = string.Empty;
     }
 
-    [ObservableProperty] private string name;
-    [ObservableProperty] private double qty;
-    [ObservableProperty] private string symbol;
-    [ObservableProperty] private int assetId;
-    
+    [ObservableProperty] public partial string Name { get; set; }
+
+    [ObservableProperty] public partial double Qty { get; set; }
+
+    [ObservableProperty] public partial string Symbol { get; set; }
+
+    [ObservableProperty] public partial int AssetId { get; set; }
 }

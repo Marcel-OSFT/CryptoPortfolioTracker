@@ -2,87 +2,115 @@
     x:Class="CryptoPortfolioTracker.Views.NarrativesView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:models="using:CryptoPortfolioTracker.Models"
-    xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"
+    xmlns:controls="using:CryptoPortfolioTracker.Controls"
     xmlns:converters="using:CryptoPortfolioTracker.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="using:CryptoPortfolioTracker.Helpers"
     xmlns:l="using:WinUI3Localizer"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-    xmlns:controls="using:CryptoPortfolioTracker.Controls"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:CryptoPortfolioTracker.Models"
+    xmlns:viewmodels="using:CryptoPortfolioTracker.ViewModels"
     Loaded="View_Loaded"
     Unloaded="View_Unloaded"
-     mc:Ignorable="d">
-    
+    mc:Ignorable="d">
+
     <Page.Resources>
-        <Style x:Key="HorizontalSwipe" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
-            <Setter Property="Height" Value="60"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="BorderThickness" Value="0"/>
+        <Style
+            x:Key="HorizontalSwipe"
+            BasedOn="{StaticResource DefaultListViewItemStyle}"
+            TargetType="ListViewItem">
+            <Setter Property="Height" Value="60" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="BorderThickness" Value="0" />
         </Style>
     </Page.Resources>
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" >
-        <Grid x:Name="HeaderGrid" CornerRadius="8,8,0,0" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" Margin="0,0,5,10" VerticalAlignment="Stretch" >
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid
+            x:Name="HeaderGrid"
+            Margin="0,0,5,10"
+            VerticalAlignment="Stretch"
+            Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+            CornerRadius="8,8,0,0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="120"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="120" />
+                <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <controls:PortfolioHeaderControl
                 x:Name="AccountsHeader"
                 Grid.Row="0"
                 Grid.RowSpan="2"
+                ExplainerText="{Binding ExplainerText}"
+                PortfolioName="{Binding PortfolioName}"
                 PrivacyCommand="{Binding TogglePrivacyModeCommand}"
                 PrivacyGlyph="{Binding GlyphPrivacy}"
-                PortfolioName="{Binding PortfolioName}"
-                ViewTitle="{Binding ViewTitle}"
-                ExplainerText="{Binding ExplainerText}"
-                ShowPortfolioTotals="False"/>
+                ShowPortfolioTotals="False"
+                ViewTitle="{Binding ViewTitle}" />
 
-            <Border Grid.Row="1" VerticalAlignment="Stretch" Margin="10,0,0,0">
-                <Grid Name="NarrativesContent" >
+            <Border
+                Grid.Row="1"
+                Margin="10,0,0,0"
+                VerticalAlignment="Stretch">
+                <Grid Name="NarrativesContent">
                     <Grid.RowDefinitions>
-                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.35*','1*'), Mode=OneWay}"/>
-                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'8','0'), Mode=OneWay}"/>
-                        <RowDefinition x:Name="DetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.65*','0'), Mode=OneWay}"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition x:Name="AssetListRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.35*','1*'), Mode=OneWay}" />
+                        <RowDefinition Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'8','0'), Mode=OneWay}" />
+                        <RowDefinition x:Name="DetailsRow" Height="{x:Bind converters:Functions.BoolToRowDef(_viewModel.IsExtendedView,'0.65*','0'), Mode=OneWay}" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <controls:NarrativesListViewControl x:Name="MyNarrativesListViewControl" x:FieldModifier="public" Grid.Row="0" />
+                    <controls:NarrativesListViewControl
+                        x:Name="MyNarrativesListViewControl"
+                        Grid.Row="0"
+                        x:FieldModifier="public" />
 
-                    <controls:ResizeHandle Grid.Row="1" Margin="10,0,0,0"
-                       Background="Transparent"
-                       Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsExtendedView), Mode=OneWay}"
-                       PointerPressed="Splitter_PointerPressed"
-                       PointerMoved="Splitter_PointerMoved"
-                       PointerReleased="Splitter_PointerReleased"
-                       PointerCanceled="Splitter_PointerCanceled"
-                       PointerCaptureLost="Splitter_PointerCaptureLost">
+                    <controls:ResizeHandle
+                        Grid.Row="1"
+                        Margin="10,0,0,0"
+                        Background="Transparent"
+                        PointerCanceled="Splitter_PointerCanceled"
+                        PointerCaptureLost="Splitter_PointerCaptureLost"
+                        PointerMoved="Splitter_PointerMoved"
+                        PointerPressed="Splitter_PointerPressed"
+                        PointerReleased="Splitter_PointerReleased"
+                        Visibility="{x:Bind converters:Functions.TrueToVisible(_viewModel.IsExtendedView), Mode=OneWay}">
                         <Grid>
-                            <Border 
-                                Height="4" Width="40"
-                                CornerRadius="2"
-                                Background="#4DC99725"/>
+                            <Border
+                                Width="40"
+                                Height="4"
+                                Background="#4DC99725"
+                                CornerRadius="2" />
                         </Grid>
                     </controls:ResizeHandle>
 
-                    <Border Grid.Row="2" BorderBrush="#33C99725" BorderThickness="0,1,0,0" CornerRadius="4" >
+                    <Border
+                        Grid.Row="2"
+                        BorderBrush="#33C99725"
+                        BorderThickness="0,1,0,0"
+                        CornerRadius="4">
                         <Grid>
-                            
-                            <TextBlock Text="{Binding SelectedNarrative.Name, Mode=OneWay}" FontWeight="SemiBold" Margin="8,5,0,-25"/>
-                            <controls:AssetsListViewControl x:Name="MyAssetsListViewControl" x:FieldModifier="public" Margin="0,-8,0,0" 
-                                                    IsShowingNetInvestment="False" IsAssetsExtendedView="False"/>
+
+                            <TextBlock
+                                Margin="8,5,0,-25"
+                                FontWeight="SemiBold"
+                                Text="{Binding SelectedNarrative.Name, Mode=OneWay}" />
+                            <controls:AssetsListViewControl
+                                x:Name="MyAssetsListViewControl"
+                                Margin="0,-8,0,0"
+                                x:FieldModifier="public"
+                                IsAssetsExtendedView="False"
+                                IsShowingNetInvestment="False" />
                         </Grid>
                     </Border>
-                    <Button l:Uids.Uid="Narratives_AddNarrative" 
-                            Grid.Row="3" 
-                            VerticalAlignment="Bottom" 
-                            HorizontalAlignment="Stretch" 
-                            Command="{Binding ShowNarrativeDialogToAddCommand}" 
-                            Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsExtendedView), Mode=OneWay}"
-                            Name="AddNarrativeButton" 
-                            Margin="10,10,0,0"
-                            />
+                    <Button
+                        Name="AddNarrativeButton"
+                        Grid.Row="3"
+                        Margin="10,10,0,0"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Bottom"
+                        l:Uids.Uid="Narratives_AddNarrative"
+                        Command="{Binding ShowNarrativeDialogToAddCommand}"
+                        Visibility="{x:Bind converters:Functions.FalseToVisible(_viewModel.IsExtendedView), Mode=OneWay}" />
                 </Grid>
             </Border>
         </Grid>

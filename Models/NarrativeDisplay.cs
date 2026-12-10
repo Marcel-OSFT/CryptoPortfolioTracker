@@ -1,31 +1,26 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class NarrativeDisplay : BaseModel
 {
-    public NarrativeDisplay(string name = "")
+    public NarrativeDisplay()
     {
-
     }
 
-    [ObservableProperty] private int id;
+    [ObservableProperty] public partial int Id { get; set; }
 
-    [ObservableProperty] private string name;
-    [ObservableProperty] private string about;
+    [ObservableProperty] public partial string Name { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool isHoldingCoins;
-    [ObservableProperty] private double totalValue;
-    [ObservableProperty] private double costBase;
-    [ObservableProperty] private double profitLoss;
-    [ObservableProperty] private double profitLossPerc;
+    [ObservableProperty] public partial string About { get; set; } = string.Empty;
 
-    [ObservableProperty] private ICollection<CoinDisplay> coins;
+    [ObservableProperty] public partial bool IsHoldingCoins { get; set; } = false;
 
+    [ObservableProperty] public partial double TotalValue { get; set; }
 
+    [ObservableProperty] public partial double CostBase { get; set; }
 
+    [ObservableProperty] public partial double ProfitLoss { get; set; }
+
+    [ObservableProperty] public partial double ProfitLossPerc { get; set; }
+
+    [ObservableProperty] public partial ICollection<CoinDisplay> Coins { get; set; } = [];
 }

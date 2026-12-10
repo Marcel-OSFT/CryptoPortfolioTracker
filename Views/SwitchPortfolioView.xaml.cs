@@ -1,107 +1,24 @@
-using CommunityToolkit.Mvvm.DependencyInjection;
-using CryptoPortfolioTracker.Helpers;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.ViewModels;
-using LanguageExt.Common;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.UI;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 using Windows.UI;
-using static WinUI3Localizer.LanguageDictionary;
 
 namespace CryptoPortfolioTracker.Views
 {
     public partial class SwitchPortfolioView : Page
     {
-        public SwitchPortfolioViewModel _viewModel { get; }
-        public static SwitchPortfolioView Current;
-        private Portfolio? selectedPortfolio;
-        private Portfolio? deselectedPortfolio;
-        private bool animationBusy = false;
-        private const double MinPortfolioItemHeight = 30;
         private const double MaxPortfolioItemHeight = 80;
+        private const double MinPortfolioItemHeight = 30;
+        private bool animationBusy = false;
+        private Portfolio? deselectedPortfolio;
+        private Portfolio? selectedPortfolio;
+
+        public SwitchPortfolioViewModel _viewModel { get; }
+
         public SwitchPortfolioView(SwitchPortfolioViewModel viewModel)
         {
-            Current = this;
             _viewModel = viewModel;
             InitializeComponent();
             DataContext = _viewModel;
-        }
-
-        private async void ListView_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is not ListView listView) return;
-
-            SetListViewItemHeight();
-            InProgress.IsActive = false;
-
-            listView.ItemsSource = _viewModel.ListPortfolios;
-
-            var selectedIndex = listView.Items
-                .Cast<Portfolio>()
-                .ToList()
-                .FindIndex(p => p.Name == _viewModel.SelectedPortfolio.Name);
-
-            if (selectedIndex == -1) return;
-
-            listView.SelectedIndex = selectedIndex;
-            selectedPortfolio = listView.SelectedItem as Portfolio;
-
-            var color = _viewModel.IsInitialPortfolioLoaded ? Colors.Green : Colors.Red;
-            await AnimatePortfolio(color, listView, selectedPortfolio);
-
-        }
-
-        private async void PortfoliosListView_DoubleTapped(object sender, Microsoft.UI.Xaml.Input.DoubleTappedRoutedEventArgs e)
-        {
-            if (sender is not ListView listView) return;
-
-            var tappedPortfolio = listView.SelectedItem as Portfolio;
-            if (tappedPortfolio == selectedPortfolio)
-            {
-                return;
-            }
-
-            try
-            {
-                InProgress.IsActive = true;
-
-                deselectedPortfolio = selectedPortfolio;
-                selectedPortfolio = tappedPortfolio;
-
-                await AnimatePortfolio(Colors.Transparent, listView, deselectedPortfolio);
-
-                var switchResult = await _viewModel.SwitchPortfolioAsync(selectedPortfolio);
-
-                await switchResult.Match(
-                    Succ: async _ =>
-                    {
-                        await AnimatePortfolio(Colors.Green, listView, selectedPortfolio, true);
-                    },
-                    Fail: async _ =>
-                    {
-                        await AnimatePortfolio(Colors.Red, listView, selectedPortfolio);
-
-                        // Revert back to the previous selected portfolio
-                        selectedPortfolio = deselectedPortfolio;
-                        deselectedPortfolio = tappedPortfolio;
-                        await AnimatePortfolio(Colors.Green, listView, selectedPortfolio, true);
-                    });
-            }
-            finally
-            {
-                InProgress.IsActive = false;
-            }
         }
 
         private async Task AnimatePortfolio(Color color, ListView listView, Portfolio? portfolio, bool animateTitle = false)
@@ -169,9 +86,8 @@ namespace CryptoPortfolioTracker.Views
                     Storyboard.SetTarget(moveYAnimation, title.RenderTransform);
                     Storyboard.SetTargetProperty(moveYAnimation, "Y");
                     storyboard.Children.Add(moveYAnimation);
-
                 }
-                
+
                 storyboard.Completed += Storyboard_Completed;
 
                 animationBusy = true;
@@ -184,9 +100,76 @@ namespace CryptoPortfolioTracker.Views
             }
         }
 
-        private void Storyboard_Completed(object? sender, object e)
+        private async void ListView_Loaded(object sender, RoutedEventArgs e)
         {
-            animationBusy = false;
+            if (sender is not ListView listView) return;
+
+            await _viewModel.InitializeAsync();
+
+            SetListViewItemHeight();
+            InProgress.IsActive = false;
+
+            listView.ItemsSource = _viewModel.ListPortfolios;
+
+            var selectedIndex = listView.Items
+                .Cast<Portfolio>()
+                .ToList()
+                .FindIndex(p => p.Name == _viewModel.SelectedPortfolio.Name);
+
+            if (selectedIndex == -1) return;
+
+            listView.SelectedIndex = selectedIndex;
+            selectedPortfolio = listView.SelectedItem as Portfolio;
+
+            var color = _viewModel.IsInitialPortfolioLoaded ? Colors.Green : Colors.Red;
+            await AnimatePortfolio(color, listView, selectedPortfolio);
+        }
+
+        private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            SetListViewItemHeight();
+        }
+
+        private async void PortfoliosListView_DoubleTapped(object sender, Microsoft.UI.Xaml.Input.DoubleTappedRoutedEventArgs e)
+        {
+            if (sender is not ListView listView) return;
+
+            var tappedPortfolio = listView.SelectedItem as Portfolio;
+            if (tappedPortfolio == selectedPortfolio)
+            {
+                return;
+            }
+
+            try
+            {
+                InProgress.IsActive = true;
+
+                deselectedPortfolio = selectedPortfolio;
+                selectedPortfolio = tappedPortfolio;
+
+                await AnimatePortfolio(Colors.Transparent, listView, deselectedPortfolio);
+
+                var switchResult = await _viewModel.SwitchPortfolioAsync(selectedPortfolio);
+
+                await switchResult.Match(
+                    Succ: async _ =>
+                    {
+                        await AnimatePortfolio(Colors.Green, listView, selectedPortfolio, true);
+                    },
+                    Fail: async _ =>
+                    {
+                        await AnimatePortfolio(Colors.Red, listView, selectedPortfolio);
+
+                        // Revert back to the previous selected portfolio
+                        selectedPortfolio = deselectedPortfolio;
+                        deselectedPortfolio = tappedPortfolio;
+                        await AnimatePortfolio(Colors.Green, listView, selectedPortfolio, true);
+                    });
+            }
+            finally
+            {
+                InProgress.IsActive = false;
+            }
         }
 
         private void SetListViewItemHeight()
@@ -212,11 +195,9 @@ namespace CryptoPortfolioTracker.Views
             }
         }
 
-        private void ListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void Storyboard_Completed(object? sender, object e)
         {
-            SetListViewItemHeight();
+            animationBusy = false;
         }
-
-        
     }
 }

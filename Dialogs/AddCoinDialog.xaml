@@ -39,14 +39,13 @@
                 <controls:AutoSuggestBoxWithValidation
                     x:Name="ASBox"
                     l:Uids.Uid="CoinDialog_SearchBox"
-                    ItemsSource="{x:Bind CoinList}"
-                    MyText="{x:Bind CoinName, Mode=TwoWay}"
+                    ItemsSource="{x:Bind AddCoinViewModel.CoinList}"
+                    MyText="{x:Bind AddCoinViewModel.CoinName, Mode=TwoWay}"
                     SuggestionChosen="AutoSuggestBox_SuggestionChosen"
                     KeyDown="AutoSuggestBox_KeyDown"
                     AnimateBorder="True"
                     HorizontalAlignment="Stretch"
                     TabIndex="0" />
-
             </StackPanel>
         </Border>
 
@@ -84,7 +83,7 @@
                     </Border>
 
                     <!-- Coin information -->
-                    
+
                     <RichTextBlock
                         Grid.Column="1"
                         x:Name="CoinInfoText"
@@ -156,7 +155,6 @@
                             TextAlignment="Right"
                             FontSize="{StaticResource DetailFontSize}"
                             Margin="0,0,0,10" />
-
                     </RichTextBlock>
                 </Grid>
 
@@ -167,7 +165,7 @@
                     Background="Transparent"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
-                    Visibility="{x:Bind BePatientVisibility, Mode=OneWay}">
+                    Visibility="{x:Bind AddCoinViewModel.BePatientVisibility, Mode=OneWay}">
 
                     <StackPanel
                         HorizontalAlignment="Center"
@@ -191,7 +189,6 @@
                             HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
-
             </Grid>
         </Border>
 
@@ -208,14 +205,11 @@
             <ComboBox
                 x:Name="cbNarratives"
                 l:Uids.Uid="CoinDialog_Narrative"
-                ItemsSource="{x:Bind Narratives}"
+                ItemsSource="{x:Bind AddCoinViewModel.Narratives}"
                 DisplayMemberPath="Name"
-                SelectedItem="{x:Bind InitialNarrative, Mode=OneWay}"
+                SelectedItem="{x:Bind AddCoinViewModel.InitialNarrative, Mode=OneWay}"
                 HorizontalAlignment="Stretch"
                 Header="Narrative" />
-
         </Border>
-
     </StackPanel>
 </local:BaseDialog>
-    

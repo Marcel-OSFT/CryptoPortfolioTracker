@@ -34,9 +34,9 @@
                     x:Name="cbNarratives"
                     MinWidth="200"
                     HorizontalAlignment="Stretch"
-                    ItemsSource="{x:Bind Narratives}"
+                    ItemsSource="{x:Bind AssignNarrativeViewModel.Narratives}"
                     DisplayMemberPath="Name"
-                    SelectedItem="{x:Bind SelectedNarrative, Mode=TwoWay}" />
+                    SelectedItem="{x:Bind AssignNarrativeViewModel.SelectedNarrative, Mode=TwoWay}" />
             </StackPanel>
         </Border>
 
@@ -61,11 +61,10 @@
 
                     <TextBlock
                         x:Name="DescriptionText"
-                        Text="{x:Bind About, Mode=OneWay}"
+                        Text="{x:Bind AssignNarrativeViewModel.About, Mode=OneWay}"
                         TextWrapping="Wrap" />
                 </ScrollViewer>
             </StackPanel>
         </Border>
-
     </StackPanel>
 </local:BaseDialog>

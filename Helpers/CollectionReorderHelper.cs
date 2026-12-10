@@ -1,9 +1,10 @@
 ﻿using System.Collections.ObjectModel;
-using System.Linq;
+
+namespace CryptoPortfolioTracker.Helpers;
 
 public static class CollectionReorderHelper
 {
-    public async static Task ApplyOrderedSequence<T>(ObservableCollection<T> collection, IEnumerable<T> newOrderedSequence,  Func<T, object> keySelector, bool isExtendedView)
+    public static async Task ApplyOrderedSequence<T>(ObservableCollection<T> collection, IEnumerable<T> newOrderedSequence, Func<T, object> keySelector, bool isExtendedView)
     {
         if (collection == null)
             throw new ArgumentNullException(nameof(collection));
@@ -24,7 +25,6 @@ public static class CollectionReorderHelper
 
         // 3. Reorder by Move only when the item changed index
         var orderedIds = target.Select(keySelector).ToList();
-        var currentIds = collection.Select(keySelector).ToList();
 
         for (int i = 0; i < orderedIds.Count; i++)
         {
@@ -34,15 +34,12 @@ public static class CollectionReorderHelper
 
             if (currentIndex != i)
             {
-                //collection.Move(currentIndex, i); // move gives a full repaint of the list, so we will do a remove and insert instead to avoid that
-
                 collection.RemoveAt(currentIndex);
                 if (!isExtendedView)
                 {
                     await Task.Delay(200);
                 }
                 collection.Insert(i < currentIndex ? i : i - 1, item);
-
             }
         }
     }

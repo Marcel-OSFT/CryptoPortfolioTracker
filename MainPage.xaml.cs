@@ -163,7 +163,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
                     if (installRequest == ContentDialogResult.Primary)
                     {
                         Logger.Information("Closing Application and Installing Update");
-                        appUpdater.ExecuteSetupFile();
+                        await App.InstallUpdateAsync(appUpdater);
                     }
                 }
                 else
@@ -395,7 +395,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
                     case "Exit":
                         {
                             Logger.Information("Application Exit");
-                            Environment.Exit(0);
+                            await App.ShutdownAsync();
                             break;
                         }
                     case "Help":

@@ -1,31 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Extensions;
+﻿using CryptoPortfolioTracker.Extensions;
 using Microsoft.UI.Dispatching;
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 
 namespace CryptoPortfolioTracker.Models;
 
 public partial class Validator : BaseModel, INotifyPropertyChanged
 {
+    private Task? validationTask;
     private readonly CancellationTokenSource tokenSource2 = new();
     private readonly DispatcherQueue dispatcherQueue;
-    public Validator(int numberOfItemsToValidate, bool directStart)
+    public Validator(int numberOfItemsToValidate)
     {
         dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         EntryCollection = new ObservableCollection<bool>();
-        RegisterValidationItems(numberOfItemsToValidate, directStart);
+        RegisterValidationItems(numberOfItemsToValidate);
         IsAllEntriesValid = false;
     }
-    [ObservableProperty] private ObservableCollection<bool> entryCollection;
+    [ObservableProperty] public partial ObservableCollection<bool> EntryCollection { get; set; }
+
     private List<int>? entriesToValidate;
 
     public void RegisterEntriesToValidate(int[] index)
@@ -62,14 +56,29 @@ public partial class Validator : BaseModel, INotifyPropertyChanged
 
     public void Start()
     {
-        ValidateEntriesAsync();
+        validationTask ??= ValidateEntriesAsync();
     }
-    public void Stop()
+
+    public async Task StopAsync()
     {
-        tokenSource2.Cancel();
+        await tokenSource2.CancelAsync();
+
+        if (validationTask is not null)
+        {
+            try
+            {
+                await validationTask;
+            }
+            catch (OperationCanceledException) when (tokenSource2.IsCancellationRequested)
+            {
+                // Task was canceled, no action needed
+            }
+        }
+
         tokenSource2.Dispose();
     }
-    private void RegisterValidationItems(int numberOfPropertiesToValidate, bool directStart)
+
+    private void RegisterValidationItems(int numberOfPropertiesToValidate)
     {
         //** Bind 'IsValid..' properties with Validator.IsValidEntry[x] in your XAML
         //88 example:   IsEntryMatched="{Binding Validator.IsValidEntry[0], Mode=TwoWay}"
@@ -78,52 +87,26 @@ public partial class Validator : BaseModel, INotifyPropertyChanged
         {
             EntryCollection.Add(false);
         }
-        if (directStart)
-        {
-            ValidateEntriesAsync();
-        }
     }
-    private Task ValidateEntriesAsync()
+    private async Task ValidateEntriesAsync()
     {
         var ct = tokenSource2.Token;
-        var task = Task.Run(async () =>
+        while (!ct.IsCancellationRequested)
         {
-            
-            // Were we already canceled?
-            // ct.ThrowIfCancellationRequested();
+            var invalidEntries = 0;
 
-            // var moreToDo = true;
-            while (!ct.IsCancellationRequested)
+            if (entriesToValidate is not null)
             {
-                var invalidEntries = 0;
-               
-                if (entriesToValidate is not null)
+                foreach (var entry in entriesToValidate)
                 {
-                    foreach (var entry in entriesToValidate)
-                    {
-                        invalidEntries = EntryCollection.ElementAt(entry) == false 
-                            ? invalidEntries + 1 
-                            : invalidEntries;
-                    }
+                    invalidEntries = !EntryCollection[entry] ? invalidEntries + 1 : invalidEntries;
                 }
-                IsAllEntriesValid = invalidEntries == 0;
-
-                await Task.Delay(500);
-                // Poll on this property if you have to do
-                // other cleanup before throwing.
-                //if (ct.IsCancellationRequested)
-                //{
-                //    // Clean up here, then...
-                //    // ct.ThrowIfCancellationRequested();
-                //    //moreToDo = false;
-                //    Debug.WriteLine("Validator: Task was canceled - 1a");
-                //}
             }
-            //Debug.WriteLine("Validator: Task was canceled - 1b");
-           
-            
-        }, tokenSource2.Token); // Pass same token to Task.Run.
-        return task;
+            IsAllEntriesValid = invalidEntries == 0;
+
+            await Task.Delay(500, tokenSource2.Token);
+                
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

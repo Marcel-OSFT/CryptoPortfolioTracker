@@ -1,8 +1,4 @@
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.ViewModels;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using System;
 
 namespace CryptoPortfolioTracker.Views;
 
@@ -10,32 +6,19 @@ public partial class NarrativesView : Page, IDisposable
 {
     public readonly NarrativesViewModel _viewModel;
 
+    private bool isResizingAssets;
+
+    private double resizeStartListHeight;
+
+    private double resizeStartY;
+
+    private double resizeTotalHeight;
+
     public NarrativesView(NarrativesViewModel viewModel)
     {
         _viewModel = viewModel;
         InitializeComponent();
         DataContext = _viewModel;
-    }
-   
-    private void InitAssetsListView()
-    {
-        // When assets are shown for an account, the general assets listview is used.
-        MyNarrativesListViewControl.NarrativesListView.SelectedIndex = 0;
-        MyAssetsListViewControl.AssetsListView.IsItemClickEnabled = false;
-    }
-
-    private async void View_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-        MyAssetsListViewControl.AssetsListView.DataContext = _viewModel;
-        await _viewModel.ViewLoading();
-        InitAssetsListView();
-    }
-    
-
-    private void View_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
-    {
-        _viewModel.Terminate();
-        MyAssetsListViewControl.AssetsListView.DataContext = null;
     }
 
     public void Dispose()
@@ -52,29 +35,21 @@ public partial class NarrativesView : Page, IDisposable
         }
     }
 
-    private bool isResizingAssets;
-    private double resizeStartY;
-    private double resizeStartListHeight;
-    private double resizeTotalHeight;
-
-    private void Splitter_PointerPressed(object sender, PointerRoutedEventArgs e)
+    private void InitAssetsListView()
     {
-        resizeTotalHeight = AssetListRow.ActualHeight + DetailsRow.ActualHeight;
-        if (resizeTotalHeight <= 0)
-        {
-            return;
-        }
+        // When assets are shown for an account, the general assets listview is used.
+        MyNarrativesListViewControl.NarrativesListView.SelectedIndex = 0;
+        MyAssetsListViewControl.AssetsListView.IsItemClickEnabled = false;
+    }
 
-        resizeStartY = e.GetCurrentPoint(NarrativesContent).Position.Y;
-        resizeStartListHeight = AssetListRow.ActualHeight;
-        isResizingAssets = true;
+    private void Splitter_PointerCanceled(object sender, PointerRoutedEventArgs e)
+    {
+        StopResizingAssets(sender, e);
+    }
 
-        if (sender is UIElement element)
-        {
-            element.CapturePointer(e.Pointer);
-        }
-
-        e.Handled = true;
+    private void Splitter_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        isResizingAssets = false;
     }
 
     private void Splitter_PointerMoved(object sender, PointerRoutedEventArgs e)
@@ -96,19 +71,29 @@ public partial class NarrativesView : Page, IDisposable
         e.Handled = true;
     }
 
+    private void Splitter_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        resizeTotalHeight = AssetListRow.ActualHeight + DetailsRow.ActualHeight;
+        if (resizeTotalHeight <= 0)
+        {
+            return;
+        }
+
+        resizeStartY = e.GetCurrentPoint(NarrativesContent).Position.Y;
+        resizeStartListHeight = AssetListRow.ActualHeight;
+        isResizingAssets = true;
+
+        if (sender is UIElement element)
+        {
+            element.CapturePointer(e.Pointer);
+        }
+
+        e.Handled = true;
+    }
+
     private void Splitter_PointerReleased(object sender, PointerRoutedEventArgs e)
     {
         StopResizingAssets(sender, e);
-    }
-
-    private void Splitter_PointerCanceled(object sender, PointerRoutedEventArgs e)
-    {
-        StopResizingAssets(sender, e);
-    }
-
-    private void Splitter_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
-    {
-        isResizingAssets = false;
     }
 
     private void StopResizingAssets(object sender, PointerRoutedEventArgs e)
@@ -123,5 +108,16 @@ public partial class NarrativesView : Page, IDisposable
         e.Handled = true;
     }
 
+    private async void View_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        MyAssetsListViewControl.AssetsListView.DataContext = _viewModel;
+        await _viewModel.ViewLoading();
+        InitAssetsListView();
+    }
 
+    private void View_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        _viewModel.Terminate();
+        MyAssetsListViewControl.AssetsListView.DataContext = null;
+    }
 }

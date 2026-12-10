@@ -1,26 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class TransactionDisplay : BaseModel
 {
     public TransactionDisplay()
     {
-        
     }
 
     // properties obtained from Context
-    [ObservableProperty] private int id;
-    [ObservableProperty] private DateTime timeStamp;
-    [ObservableProperty] private string note = string.Empty;
-    [ObservableProperty] private ICollection<MutationDisplay> mutations;
-    [ObservableProperty] private AssetDisplay? requestedAsset = null;
-    [ObservableProperty] private TransactionDetails details;
+    [ObservableProperty] public partial int Id { get; set; }
 
+    [ObservableProperty] public partial DateTime TimeStamp { get; set; }
+
+    [ObservableProperty] public partial string Note { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial ICollection<MutationDisplay> Mutations { get; set; } = [];
+
+    [ObservableProperty] public partial AssetDisplay? RequestedAsset { get; set; } = null;
+
+    [ObservableProperty] public partial TransactionDetails Details { get; set; } = new();
 }

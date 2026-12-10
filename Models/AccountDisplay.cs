@@ -1,24 +1,20 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class AccountDisplay : BaseModel
 {
     public AccountDisplay()
     {
-
     }
 
-    [ObservableProperty] private int id;
-    [ObservableProperty] private string name;
-    [ObservableProperty] private string about;
-    [ObservableProperty] private bool isHoldingAsset;
-    [ObservableProperty] private double totalValue;
-    [ObservableProperty] private ICollection<AssetDisplay> assets;
+    [ObservableProperty] public partial int Id { get; set; }
 
+    [ObservableProperty] public partial string Name { get; set; } = string.Empty;
 
-    
+    [ObservableProperty] public partial string About { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial bool IsHoldingAsset { get; set; }
+
+    [ObservableProperty] public partial double TotalValue { get; set; }
+
+    [ObservableProperty] public partial ICollection<AssetDisplay> Assets { get; set; } = new List<AssetDisplay>();
 }

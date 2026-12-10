@@ -1,5 +1,4 @@
-﻿using System;
-using Microsoft.UI.Dispatching;
+﻿using Microsoft.UI.Dispatching;
 
 namespace CryptoPortfolioTracker.Extensions;
 

@@ -158,7 +158,7 @@ public sealed class EditTransactionTests : IDisposable
         var result = await _service.EditTransaction(edit, transaction);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(await _context.Transactions.CountAsync(), 1);
+        Assert.Equal(1, await _context.Transactions.CountAsync());
     }
 
     private async Task<Transaction> SeedInTransactionAsync(double quantity, double price, string note)

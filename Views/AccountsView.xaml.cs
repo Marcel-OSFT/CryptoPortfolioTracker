@@ -1,8 +1,4 @@
-using CryptoPortfolioTracker.ViewModels;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using System;
-using System.Diagnostics;
 
 namespace CryptoPortfolioTracker.Views;
 
@@ -17,7 +13,7 @@ public partial class AccountsView : Page, IDisposable
         DataContext = _viewModel;
 
     }
-   
+
     private void InitAssetsListView()
     {
         // When assets are shown for an account, the general assets listview is used.

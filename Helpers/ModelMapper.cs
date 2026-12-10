@@ -1,9 +1,4 @@
-﻿using CryptoPortfolioTracker.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace CryptoPortfolioTracker.ViewModels
+﻿namespace CryptoPortfolioTracker.ViewModels
 {
     public static class ModelMapper
     {

@@ -4,7 +4,6 @@ public partial class CoinDisplay : BaseModel
 {
     public CoinDisplay()
     {
-
     }
 
     public ICollection<AssetDisplay> Assets { get; set; } = [];
@@ -42,6 +41,4 @@ public partial class CoinDisplay : BaseModel
     [ObservableProperty] public partial bool IsAsset { get; set; }
 
     [ObservableProperty] public partial bool IsMissingFromSource { get; set; }
-
-
 }

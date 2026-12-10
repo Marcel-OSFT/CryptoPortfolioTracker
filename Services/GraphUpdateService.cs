@@ -1,31 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Infrastructure;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Models.Legacy;
-using CryptoPortfolioTracker.ViewModels;
 using LanguageExt;
 using LanguageExt.Common;
 using LanguageExt.Pipes;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.UI;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32.TaskScheduler;
-using Newtonsoft.Json;
-using Polly;
-using Serilog;
-using Serilog.Core;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Net.NetworkInformation;
-using System.Reflection.Metadata.Ecma335;
 using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
 using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker.Services;
@@ -34,22 +14,20 @@ public interface IGraphUpdateService
 {
     #region Public Properties
 
-    public bool IsUpdating { get; }
+    bool IsUpdating { get; }
     DateTimeOffset ScheduledTaskLastUpdated { get; }
     string ScheduledTaskLastUpdatedDisplay { get; }
     TaskState ScheduledTaskState { get; }
+    void Pause();
+    Task PauseAsync();
+    void Resume();
+    void Start();
+    Task StopAsync();
 
     #endregion Public Properties
 
     #region Public Methods
 
-    public void Pause(bool isDisconnecting = false);
-
-    public Task Resume();
-
-    public void Start();
-
-    public void Stop();
 
     #endregion Public Methods
 }
@@ -57,18 +35,32 @@ public interface IGraphUpdateService
 public class GraphUpdateService : IGraphUpdateService
 {
     #region Private Fields
+    private sealed record DailyFlow(DateTime Date, double Flow);
+    private readonly CancellationTokenSource cts = new();
+    private readonly PeriodicTimer timer;
+    private readonly SemaphoreSlim updateCycleGate = new(1, 1);
+    private readonly SemaphoreSlim resumeSignal = new(0);
+    private readonly Lock lifecycleLock = new();
+
+    private UpdateContext? currentContext;
+    private Task? timerTask;
+    private Task? stopTask;
+    private volatile bool isPauseRequested;
+    private volatile bool isUpdating;
+
+    public bool IsPauseRequested => isPauseRequested;
+    public bool IsUpdating => isUpdating;
+
+
+
+
 
     private readonly IAppState _appState;
     private readonly IExchangeRateService _exchangeRateService;
     private readonly IGraphService _graphService;
     private readonly IMessenger _messenger;
-    private readonly CancellationTokenSource cts = new();
-    private readonly PeriodicTimer timer;
     private DateTimeOffset _scheduledTaskLastUpdated;
     private TaskState _scheduledTaskState = TaskState.Unknown;
-    private UpdateContext? currentContext;
-    private Task? resumeTask;
-    private Task? timerTask;
 
     #endregion Private Fields
 
@@ -80,8 +72,6 @@ public class GraphUpdateService : IGraphUpdateService
 
     #region Public Properties
 
-    public bool IsPauseRequested { get; private set; }
-    public bool IsUpdating { get; private set; }
 
     public DateTimeOffset ScheduledTaskLastUpdated
     {
@@ -128,13 +118,11 @@ public class GraphUpdateService : IGraphUpdateService
     public GraphUpdateService(IGraphService graphService, IAppState appState, IExchangeRateService exchangeRateService, IMessenger messenger)
     {
         timer = new(System.TimeSpan.FromMinutes(5));
-        IsPauseRequested = false;
         _graphService = graphService;
         _exchangeRateService = exchangeRateService;
         _messenger = messenger;
 
         _appState = appState;
-        currentContext = _appState.UpdateContext;
         _appState.ContextChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(MainContext));
@@ -153,50 +141,172 @@ public class GraphUpdateService : IGraphUpdateService
 
     #region Public Methods
 
-    public void Pause(bool isDisconnecting = false)
+
+    public void Pause()
     {
-        IsPauseRequested = true;
-        Logger.Information("GraphUpdateService Paused");
+        isPauseRequested = true;
+        Logger.Information("GraphUpdateService paused");
     }
 
-    public async Task Resume()
+    public async Task PauseAsync()
     {
-        IsPauseRequested = false;
-        if (currentContext != UpdateContext)
+        Pause();
+
+        await updateCycleGate.WaitAsync(cts.Token);
+        updateCycleGate.Release();
+    }
+
+    public void Resume()
+    {
+        var contextChanged = !ReferenceEquals(currentContext, UpdateContext);
+        isPauseRequested = false;
+
+        if (contextChanged)
         {
-            resumeTask = Task.Run(async () =>
-            {
-                Logger.Information("GraphUpdateService continued with new context");
-                currentContext = UpdateContext;
-                await _exchangeRateService.LoadDailyExchangeRates(await GetOldestTransaction());
-                await _graphService.LoadGraphFromJson(PortfolioSignature);
-            }, cts.Token);
+            Logger.Information("GraphUpdateService resumed with new context");
+            resumeSignal.Release();
         }
         else
         {
-            Logger.Information("PriceUpdateService continued with existing context");
+            Logger.Information("GraphUpdateService resumed with existing context");
         }
     }
 
     public void Start()
     {
-        Logger.Information("GraphUpdateService started");
-        currentContext = UpdateContext;
-        timerTask = DoWorkAsync();
+        lock (lifecycleLock)
+        {
+            if (stopTask is not null)
+            {
+                throw new InvalidOperationException("A stopped GraphUpdateService cannot be restarted.");
+            }
+
+            if (timerTask is not null)
+            {
+                return;
+            }
+
+            Logger.Information("GraphUpdateService started");
+            timerTask = DoWorkAsync();
+        }
     }
 
-    public void Stop()
+    public Task StopAsync()
     {
-        if (timerTask is null)
+        lock (lifecycleLock)
         {
-            return;
+            return stopTask ??= StopCoreAsync();
         }
-        cts.Cancel();
-        cts.Dispose();
-        IsUpdating = false;
+    }
 
+    private async Task StopCoreAsync()
+    {
+        await cts.CancelAsync();
+
+        if (timerTask is not null)
+        {
+            await timerTask;
+        }
+
+        timer.Dispose();
+        cts.Dispose();
+        updateCycleGate.Dispose();
+        resumeSignal.Dispose();
         Logger.Information("GraphUpdateService stopped");
     }
+
+    private async Task DoWorkAsync()
+    {
+        var cancellationToken = cts.Token;
+
+        try
+        {
+            await RunUpdateCycleAsync(cancellationToken, isStartup: true);
+
+            var tickTask = WaitForNextTickAsync(cancellationToken);
+            var resumeTask = resumeSignal.WaitAsync(cancellationToken);
+
+            while (true)
+            {
+                var completedTask = await Task.WhenAny(tickTask, resumeTask);
+
+                if (completedTask == tickTask)
+                {
+                    if (!await tickTask)
+                    {
+                        break;
+                    }
+
+                    tickTask = WaitForNextTickAsync(cancellationToken);
+                }
+                else
+                {
+                    await resumeTask;
+                    resumeTask = resumeSignal.WaitAsync(cancellationToken);
+                }
+
+                await RunUpdateCycleAsync(cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            Logger.Information("GraphUpdateService cancelled");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "GraphUpdateService stopped unexpectedly");
+        }
+    }
+
+    private async Task<bool> WaitForNextTickAsync(CancellationToken cancellationToken)
+    {
+        return await timer.WaitForNextTickAsync(cancellationToken);
+    }
+
+    private async Task RunUpdateCycleAsync(CancellationToken cancellationToken, bool isStartup = false)
+    {
+        await updateCycleGate.WaitAsync(cancellationToken);
+
+        try
+        {
+            if (IsPauseRequested)
+            {
+                return;
+            }
+
+            isUpdating = true;
+
+            var context = UpdateContext;
+            if (!ReferenceEquals(currentContext, context))
+            {
+                await _exchangeRateService.LoadDailyExchangeRates(await GetOldestTransaction());
+                await _graphService.LoadGraphFromJson(PortfolioSignature);
+                currentContext = context;
+
+                if (isStartup)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+                }
+            }
+
+            if (DidScheduledTaskComplete())
+            {
+                await CheckForNewGraphData();
+            }
+            else
+            {
+                Logger.Information("Scheduled Update Task not yet completed for today");
+            }
+        }
+        finally
+        {
+            isUpdating = false;
+            updateCycleGate.Release();
+        }
+    }
+
+
+
 
     #endregion Public Methods
 
@@ -230,6 +340,10 @@ public class GraphUpdateService : IGraphUpdateService
             int days = DateTime.UtcNow.Date.Subtract(oldestDate.ToDateTime(TimeOnly.MinValue)).Days + 1;
             Logger.Information("Oldest market-chart data point is {OldestDate}; using {Days} days", oldestDate, days);
             return Math.Max(days, 0);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -267,6 +381,10 @@ public class GraphUpdateService : IGraphUpdateService
             await using FileStream stream = File.OpenRead(fileName);
             decimal?[][]? prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
             return GetOldestDateFromPricePoints(prices);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -337,7 +455,6 @@ public class GraphUpdateService : IGraphUpdateService
 
     private async Task AddInFlowData(int days)
     {
-        await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
             if (days == 0) { return; }
@@ -359,20 +476,28 @@ public class GraphUpdateService : IGraphUpdateService
             startDate = lastEntryDate > DateOnly.FromDateTime(startDate.Date) ? lastEntryDate.ToDateTime(new TimeOnly(1, 0)).Date : startDate;
 
             var context = UpdateContext;
-            var deposits = await context.Mutations
-                .AsNoTracking()
-                .Where(x => x.Transaction.TimeStamp.Date >= startDate
-                    //&& x.Transaction.TimeStamp.Date <= endDate
-                    && x.Type == Enums.TransactionKind.Deposit)
-                .Include(t => t.Transaction)
-                .GroupBy(g => g.Transaction.TimeStamp.Date)
-                .Select(grouped => new
-                {
-                    Date = grouped.Key,
-                    InFlow = grouped.Sum(m => m.Qty * m.Price),
-                })
-                .OrderBy(t => t.Date)
-                .ToListAsync(cts.Token);
+
+            List<DailyFlow> deposits;
+
+            await App.UpdateSemaphore.WaitAsync(cts.Token);
+            try
+            {
+                var rows = await context.Mutations
+                    .AsNoTracking()
+                    .Where(x => x.Transaction.TimeStamp >= startDate  && x.Type == Enums.TransactionKind.Deposit)
+                    .Select(x => new { x.Transaction.TimeStamp, x.Qty, x.Price })
+                    .ToListAsync(cts.Token);
+
+                deposits = rows
+                    .GroupBy(x => x.TimeStamp.Date)
+                    .Select(group => new DailyFlow(group.Key, group.Sum(x => x.Qty * x.Price)))
+                    .OrderBy(x => x.Date)
+                    .ToList();
+            }
+            finally
+            {
+                App.UpdateSemaphore.Release();
+            }
 
             foreach (var deposit in deposits)
             {
@@ -380,25 +505,24 @@ public class GraphUpdateService : IGraphUpdateService
                 var dataPoint = new DataPoint
                 {
                     Date = date,
-                    ValueUsd = Math.Round(deposit.InFlow, 2),
-                    ValueEur = Math.Round(deposit.InFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1), 2)
+                    ValueUsd = Math.Round(deposit.Flow, 2),
+                    ValueEur = Math.Round(deposit.Flow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1), 2)
                 };
                 _graphService.AddDataPointInFlow(dataPoint);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             Logger.Warning(ex, "AddInflowData failed.");
         }
-        finally
-        {
-            App.UpdateSemaphore.Release();
-        }
     }
 
     private async Task AddOutFlowData(int days)
     {
-        await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
             if (days == 0) { return; }
@@ -418,20 +542,31 @@ public class GraphUpdateService : IGraphUpdateService
             }
             startDate = lastEntryDate > DateOnly.FromDateTime(startDate.Date) ? lastEntryDate.ToDateTime(new TimeOnly(1, 0)).Date : startDate;
 
+            List<DailyFlow> withdraws;
+
             var context = UpdateContext;
-            var withdraws = await context.Mutations
-                .AsNoTracking()
-                .Where(x => x.Transaction.TimeStamp.Date >= startDate
-                    && x.Type == Enums.TransactionKind.Withdraw)
-                .Include(t => t.Transaction)
-                .GroupBy(g => g.Transaction.TimeStamp.Date)
-                .Select(grouped => new
-                {
-                    Date = grouped.Key,
-                    OutFlow = grouped.Sum(m => m.Qty * m.Price),
-                })
-                .OrderBy(t => t.Date)
-                .ToListAsync(cts.Token);
+            await App.UpdateSemaphore.WaitAsync(cts.Token);
+            try
+            {
+                //*** run first part at SQLite server and 2nd part at client-side to avoid runtime translation error
+                var rows = await context.Mutations
+                    .AsNoTracking()
+                    .Where(x => x.Transaction.TimeStamp >= startDate
+                        && x.Type == Enums.TransactionKind.Withdraw)
+                    .Select(x => new { x.Transaction.TimeStamp, x.Qty, x.Price })
+                    .ToListAsync(cts.Token);
+
+                //*** this is run at the client-side
+                withdraws = rows
+                    .GroupBy(x => x.TimeStamp.Date)
+                    .Select(group => new DailyFlow(group.Key, group.Sum(x => x.Qty * x.Price)))
+                    .OrderBy(x => x.Date)
+                    .ToList();
+            }
+            finally
+            {
+                App.UpdateSemaphore.Release();
+            }
 
             foreach (var withdraw in withdraws)
             {
@@ -439,19 +574,19 @@ public class GraphUpdateService : IGraphUpdateService
                 var dataPoint = new DataPoint
                 {
                     Date = date,
-                    ValueUsd = Math.Round(withdraw.OutFlow, 2),
-                    ValueEur = Math.Round(withdraw.OutFlow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1), 2)
+                    ValueUsd = Math.Round(withdraw.Flow, 2),
+                    ValueEur = Math.Round(withdraw.Flow / (_exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1), 2)
                 };
                 _graphService.AddDataPointOutFlow(dataPoint);
             }
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Logger.Warning(ex, "AddOutflowData failed.");
-        }
-        finally
-        {
-            App.UpdateSemaphore.Release();
         }
     }
 
@@ -478,7 +613,7 @@ public class GraphUpdateService : IGraphUpdateService
             {
                 return Task.CompletedTask;
             });
-            
+
         }
         await CalculateAndStoreDataPoints(_graphService.GetHistoricalDataBuffer());
     }
@@ -545,6 +680,10 @@ public class GraphUpdateService : IGraphUpdateService
             }
 
             return data;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -622,6 +761,10 @@ public class GraphUpdateService : IGraphUpdateService
             }
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception)
         {
             Logger.Warning("Historical Data {0} of {1} data points added", nrOfPointsAdded, dataByIds[0].DataPoints.Count);
@@ -638,7 +781,6 @@ public class GraphUpdateService : IGraphUpdateService
     {
         int days;
         List<AssetTotals> assets;
-        IsUpdating = true;
         try
         {
             if (_graphService.IsModificationRequested())
@@ -689,14 +831,14 @@ public class GraphUpdateService : IGraphUpdateService
 
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Logger.Error(ex, "CheckForNewGraphData failed.");
             return new Result<bool>(ex);
-        }
-        finally
-        {
-            IsUpdating = false;
         }
     }
 
@@ -734,60 +876,16 @@ public class GraphUpdateService : IGraphUpdateService
         return false;
     }
 
-    private async Task DoWorkAsync()
-    {
-        try
-        {
-            await _exchangeRateService.LoadDailyExchangeRates(await GetOldestTransaction());
-            await _graphService.LoadGraphFromJson(PortfolioSignature);
-            await Task.Delay(10000, cts.Token);
-            if (DidScheduledTaskComplete())
-            {
-                await CheckForNewGraphData();
-            }
-
-            while (await timer.WaitForNextTickAsync(cts.Token))
-            {
-                if (!IsPauseRequested && DidScheduledTaskComplete())
-                {
-                    if (resumeTask == null || resumeTask.IsCompleted)
-                    {
-                        resumeTask = null;
-                        Logger.Information("NextTick received");
-                        await CheckForNewGraphData();
-                    }
-                    else
-                    {
-                        Logger.Information("NextTick received => service waiting for resumeTask to complete");
-                    }
-                }
-                else if (IsPauseRequested)
-                {
-                    Logger.Information("NextTick received => service paused");
-                }
-                else
-                {
-                    Logger.Information("NextTick received => Scheduled Update Task not yet completed for today");
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            Logger.Information("GraphUpdateService cancelled");
-        }
-        catch (System.Exception ex)
-        {
-            Logger.Error(ex, "GraphUpdateService stopped unexpected");
-        }
-    }
+    
 
     private async Task<List<AssetTotals>> GetAssets()
     {
+        List<AssetTotals> assets;
+        var context = UpdateContext;
         await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
-            var context = UpdateContext;
-            var assets = await context.Assets
+            assets = await context.Assets
                 .AsNoTracking()
                 .Include(x => x.Coin)
                 .GroupBy(asset => asset.Coin)
@@ -798,7 +896,10 @@ public class GraphUpdateService : IGraphUpdateService
                 })
                 .ToListAsync(cts.Token);
 
-            return assets;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -809,6 +910,7 @@ public class GraphUpdateService : IGraphUpdateService
         {
             App.UpdateSemaphore.Release();
         }
+        return assets;
     }
 
     private int GetDaysBasedOnLatestDataPoint()
@@ -821,16 +923,22 @@ public class GraphUpdateService : IGraphUpdateService
 
     private async Task<int> GetDaysBasedOnOldestTransaction()
     {
+        int days = 0;
         await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
             var context = UpdateContext;
 
-            var tx = await context.Transactions.AsNoTracking().MinAsync(x => x.TimeStamp.Date, cts.Token);
+            var tx = await context.Transactions
+                .AsNoTracking()
+                .MinAsync(x => x.TimeStamp.Date, cts.Token);
 
-            var days = tx.IsDefault() ? DateTime.UtcNow.Subtract(tx).Days + 1 : 0;
+            days = tx.IsDefault() ? DateTime.UtcNow.Subtract(tx).Days + 1 : 0;
 
-            return days;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -841,24 +949,34 @@ public class GraphUpdateService : IGraphUpdateService
         {
             App.UpdateSemaphore.Release();
         }
+        return days;
     }
 
     private async Task<double> GetHistoricalQtyByDate(DateOnly _date, AssetTotals asset)
     {
-        await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
             var context = UpdateContext;
             var historicalQty = asset.Qty;
             var date = _date.ToDateTime(TimeOnly.Parse("01:00 AM", CultureInfo.InvariantCulture));
 
-            var mutations = await context.Mutations
-                .AsNoTracking()
-                .Where(m => m.Asset.Coin.ApiId == asset.Coin.ApiId &&
-                            m.Transaction.TimeStamp.Date >= date.Date &&
-                            m.Transaction.TimeStamp.Date <= DateTime.UtcNow)
-                .Include(m => m.Transaction)
-                .ToListAsync(cts.Token);
+            List<Mutation> mutations;
+
+            await App.UpdateSemaphore.WaitAsync(cts.Token);
+            try
+            {
+                mutations = await context.Mutations
+                    .AsNoTracking()
+                    .Where(m => m.Asset.Coin.ApiId == asset.Coin.ApiId &&
+                                m.Transaction.TimeStamp.Date >= date.Date &&
+                                m.Transaction.TimeStamp.Date <= DateTime.UtcNow)
+                    .Include(m => m.Transaction)
+                    .ToListAsync(cts.Token);
+            }
+            finally
+            {
+                App.UpdateSemaphore.Release();
+            }
 
             if (mutations is not null && mutations.Count > 0)
             {
@@ -870,57 +988,70 @@ public class GraphUpdateService : IGraphUpdateService
             }
             return historicalQty;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Logger.Warning(ex, $"GetHistoricalQtyByDate failed for {asset?.Coin.ApiId}");
             return 0;
         }
-        finally
-        {
-            App.UpdateSemaphore.Release();
-        }
     }
 
     private async Task<DateTime> GetOldestTransaction()
     {
+        var context = UpdateContext;
+        DateTime transactionDate = DateTime.MinValue;
         await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
-            var context = UpdateContext;
-
-            var tx = await context.Transactions.AsNoTracking().MinAsync(x => x.TimeStamp.Date, cts.Token);
-            return tx;
+            transactionDate = await context.Transactions
+                    .AsNoTracking()
+                    .MinAsync(x => x.TimeStamp.Date, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             Logger.Warning(ex, $"GetOldestTransaction failed. Returned default");
-            return DateTime.MinValue;
         }
         finally
         {
             App.UpdateSemaphore.Release();
         }
+        return transactionDate;
     }
 
     private async Task ObtainFirstPortfolioValue()
     {
-        await App.UpdateSemaphore.WaitAsync(cts.Token);
         try
         {
             var context = UpdateContext;
             var beforeDate = DateTime.UtcNow.Subtract(TimeSpan.FromDays(365)).Date;
 
-            var sumDeposits = await context.Mutations
-                .AsNoTracking()
-                .Where(x => x.Type == Enums.TransactionKind.Deposit && x.Transaction.TimeStamp.Date < beforeDate)
-                .Include(t => t.Transaction)
-                .SumAsync(x => x.Qty * x.Price, cts.Token);
+            double sumDeposits = 0;
+            double sumWithdraws = 0;
 
-            var sumWithdraws = await context.Mutations
-                .AsNoTracking()
-                .Where(x => x.Type == Enums.TransactionKind.Withdraw && x.Transaction.TimeStamp.Date < beforeDate)
-                .Include(t => t.Transaction)
-                .SumAsync(x => x.Qty * x.Price, cts.Token);
+            await App.UpdateSemaphore.WaitAsync(cts.Token);
+            try
+            {
+                sumDeposits = await context.Mutations
+                    .AsNoTracking()
+                    .Where(x => x.Type == Enums.TransactionKind.Deposit && x.Transaction.TimeStamp.Date < beforeDate)
+                    .SumAsync(x => x.Qty * x.Price, cts.Token);
+
+                sumWithdraws = await context.Mutations
+                    .AsNoTracking()
+                    .Where(x => x.Type == Enums.TransactionKind.Withdraw && x.Transaction.TimeStamp.Date < beforeDate)
+                    .SumAsync(x => x.Qty * x.Price, cts.Token);
+            }
+            finally
+            {
+                App.UpdateSemaphore.Release();
+            }
 
             var date = DateOnly.FromDateTime(beforeDate);
             var dailyRate = _exchangeRateService.TryGetDailyRate(date, out var rate) ? rate : 1;
@@ -929,13 +1060,13 @@ public class GraphUpdateService : IGraphUpdateService
             _graphService.AddDataPointOutFlow(new DataPoint { Date = date, ValueUsd = sumWithdraws, ValueEur = sumWithdraws / dailyRate });
             _graphService.AddDataPointPortfolio(new DataPoint { Date = date, ValueUsd = sumDeposits - sumWithdraws, ValueEur = (sumDeposits - sumWithdraws) / dailyRate });
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Logger.Warning(ex, $"ObtainFirstPortfolioValue failed.");
-        }
-        finally
-        {
-            App.UpdateSemaphore.Release();
         }
     }
 

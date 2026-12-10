@@ -1,27 +1,14 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Infrastructure;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.ViewModels;
 using Flurl.Http;
 using LanguageExt;
 using LanguageExt.Common;
 using LanguageExt.Pipes;
-using LanguageExt.Pretty;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Polly;
 using Polly.Retry;
-using Serilog;
-using Serilog.Core;
-using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Diagnostics;
-using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
 using CoinGeckoClient = CoinGeckoFluentApi.Client.CoinGeckoClient;
 using HttpClient = System.Net.Http.HttpClient;
 
@@ -29,35 +16,73 @@ namespace CryptoPortfolioTracker.Services;
 
 public interface IPriceUpdateService
 {
-    public bool IsUpdating { get; }
-    public void Start();
-    public void Pause(bool isDisconnecting = false);
-    public void Resume();
-    public void Stop();
+    #region Public Properties
+
+    bool IsUpdating { get; }
+
+    #endregion Public Properties
+
+    #region Public Methods
+
+    void Pause();
+
+    Task PauseAsync();
+
+    void Resume();
+
+    void Start();
+
+    Task StopAsync();
+
+    #endregion Public Methods
 }
 
 public class PriceUpdateService : IPriceUpdateService
 {
-    private readonly PeriodicTimer timer;
-    private readonly CancellationTokenSource cts = new();
-    private readonly IIndicatorService _indicatorService;
-    private readonly IPriceLevelService _priceLevelService;
-    private readonly IExchangeRateService _exchangeRateService;
-    private readonly IAssetService _assetService;
-    private readonly IAppState _appState;
-    private readonly IMessenger _messenger;
+    #region Private Fields
 
+    private readonly IAppState _appState;
+    private readonly IAssetService _assetService;
+    private readonly IExchangeRateService _exchangeRateService;
+    private readonly IIndicatorService _indicatorService;
+    private readonly IMessenger _messenger;
+    private readonly IPriceLevelService _priceLevelService;
+    private readonly CancellationTokenSource cts = new();
+    private readonly Lock lifecycleLock = new();
+    private readonly PeriodicTimer timer;
+    private readonly SemaphoreSlim updateCycleGate = new(1, 1);
     private UpdateContext currentContext;
+    private volatile bool isPauseRequested;
+    private volatile bool isUpdating;
+    private Task? stopTask;
+    private Task? timerTask;
+
+    #endregion Private Fields
+
+    #region Public Events
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    #endregion Public Events
+
+    #region Public Properties
+
+    public bool IsPauseRequested => isPauseRequested;
+    public bool IsUpdating => isUpdating;
+
+    #endregion Public Properties
+
+    #region Private Properties
+
+    private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(PriceUpdateService).Name.PadRight(22));
     private PortfolioContext MainContext => _appState.Context;
     private UpdateContext UpdateContext => _appState.UpdateContext;
-    private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(PriceUpdateService).Name.PadRight(22));
-    public bool IsPauseRequested { get; private set; }
-    public bool IsUpdating { get; private set; }
 
-    private Task? timerTask;
-    private Task? resumeTask;
+    #endregion Private Properties
 
-    public PriceUpdateService(IAssetService assetService, 
+    #region Public Constructors
+
+    public PriceUpdateService(IAssetService assetService,
                                 IPriceLevelService priceLevelService,
                                 IExchangeRateService exchangeRateService,
                                 IAppState appState,
@@ -69,7 +94,7 @@ public class PriceUpdateService : IPriceUpdateService
         _appState.ContextChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(MainContext));
-        }; 
+        };
         _appState.UpdateContextChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(UpdateContext));
@@ -78,7 +103,7 @@ public class PriceUpdateService : IPriceUpdateService
         _exchangeRateService = exchangeRateService;
         _assetService = assetService;
         _messenger = messenger;
-        IsPauseRequested = false;
+        currentContext = UpdateContext;
 
 #if DEBUG
         timer = new(System.TimeSpan.FromMinutes(2));
@@ -87,249 +112,72 @@ public class PriceUpdateService : IPriceUpdateService
 #endif
     }
 
-    public void Start()
+    #endregion Public Constructors
+
+    #region Public Methods
+
+    public void Pause()
     {
-        Logger.Information("PriceUpdateService started");
-        currentContext = UpdateContext;
-        IsUpdating = false;
-        timerTask = DoWorkAsync();
+        isPauseRequested = true;
+        Logger.Information("PriceUpdateService paused");
     }
 
-    private async Task DoWorkAsync()
+    public async Task PauseAsync()
     {
-        try
-        {
-            await UpdateExchangeRate();
-            await UpdatePricesAllCoins();
-            while (await timer.WaitForNextTickAsync(cts.Token))
-            {
-                if (!IsPauseRequested)
-                {
-                    if (resumeTask == null || resumeTask.IsCompleted)
-                    {
-                        resumeTask = null;
-                        Logger.Information("NextTick received");
-                        await UpdateExchangeRate();
-                        await UpdatePricesAllCoins();
-                    }
-                    else
-                    {
-                        Logger.Information("NextTick received => service waiting for resume");
-                    }
-                }
-                else
-                {
-                    Logger.Information("NextTick received => service paused");
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            Logger.Information("PriceUpdateService cancelled");
-        }
-        catch (System.Exception ex)
-        {
-            Logger.Error(ex, "PriceUpdateService stopped unexpected");
-        }
-    }
+        Pause();
 
-    public void Stop()
-    {
-        if (timerTask is null)
-        {
-            return;
-        }
-        cts.Cancel();
-        cts.Dispose();
-        Logger.Information("PriceUpdateService stopped");
-    }
-
-    public void Pause(bool isDisconnecting = false)
-    {
-        IsPauseRequested = true;
-        Logger.Information("PriceUpdateService Paused");
+        await updateCycleGate.WaitAsync(cts.Token);
+        updateCycleGate.Release();
     }
 
     public void Resume()
     {
-        IsPauseRequested = false;
-        if (currentContext != UpdateContext)
-        {
-            if (timerTask is null)
-            {
-                Logger.Information("PriceUpdateService re-started at Resume");
-                currentContext = UpdateContext;
-                IsUpdating = false;
-                timerTask = DoWorkAsync();
-            }
-            else
-            {
-                resumeTask = Task.Run(async () =>
-                {
-                    Logger.Information("PriceUpdateService continued with new context");
-                    currentContext = UpdateContext;
-                    await UpdateExchangeRate();
-                    await UpdatePricesAllCoins();
-                }, cts.Token);
-            }
-        }
-        else
-        {
-            Logger.Information("PriceUpdateService continued with existing context");
-        }
+        var newContext = UpdateContext;
+        var contextChanged = !ReferenceEquals(currentContext, newContext);
+
+        currentContext = newContext;
+        isPauseRequested = false;
+
+        Logger.Information(
+            contextChanged
+                ? "PriceUpdateService resumed with new context"
+                : "PriceUpdateService resumed with existing context");
     }
 
-    private async Task UpdateExchangeRate()
+    public void Start()
     {
-        await _exchangeRateService.RefreshAsync();
-        Logger.Information("Refreshed exchange rate {0}", _exchangeRateService.EurUsdRate);
-    }
-
-    private async Task UpdatePricesAllCoins()
-    {
-        IsUpdating = true;
-        await Task.Delay(100, cts.Token);
-        await App.UpdateSemaphore.WaitAsync(cts.Token);
-        bool isReleased = false;
-        var context = UpdateContext;
-        
-        try
+        lock (lifecycleLock)
         {
-            var coinIdsTemp = await context.Coins
-                .Where(x => x.Name.Length <= 12 || (x.Name.Length > 12 && x.Name.Substring(x.Name.Length - 12) != "_pre-listing"))
-                .Include(x => x.PriceLevels)
-                .Select(x => x.ApiId)
-                .ToListAsync(cts.Token);
-
-            isReleased = App.UpdateSemaphore.Release() == 0;
-
-            if (coinIdsTemp.Count == 0)
+            if (timerTask is not null || stopTask is not null)
             {
                 return;
             }
-            var coinIds = ShiftCoinIdsRandom(coinIdsTemp);
 
-            var dataPerPage = 100;
-            var nrOfPages = (int)Math.Ceiling((double)coinIds.Count / dataPerPage);
-            var result = new Result<bool>();
-
-            var coinIdsPerPage = SplitCoinIdsPerPageAndJoin(coinIds, dataPerPage, nrOfPages);
-
-            for (var pageNr = 1; pageNr <= nrOfPages; pageNr++)
-            {
-                if (cts.IsCancellationRequested || IsPauseRequested)
-                {
-                    return;
-                }
-                var requestedIds = coinIdsPerPage[pageNr - 1];
-                var coinMarketsResult = await GetMarketDataFromGecko(requestedIds, dataPerPage);
-                // Await the result of IfSucc to ensure it completes before proceeding
-                await coinMarketsResult.Match(
-                    async updateList =>
-                    {
-                        result = await UpdatePricesWithMarketData(updateList);
-                        await CheckForMissingUpdates(requestedIds, updateList);
-                    },
-                    err =>
-                    {
-                        result = new Result<bool>(err);
-                        return Task.CompletedTask;
-                    }
-                    );
-
-                if (nrOfPages > 1)
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(30), cts.Token);
-                }
-
-                MainPage.Current.DispatcherQueue.TryEnqueue(async () =>
-                { //*** due to price changes , we need to recalculate the total values of the assets and sort the list again, so that the UI is updated correctly
-                    await _assetService.CalculateAssetsTotalValues();
-                });
-            }
-            Logger.Information($"All coins are updated.");
-
-            MainPage.Current.DispatcherQueue.TryEnqueue(() =>
-            {
-                _messenger.Send(new UpdateDashboardMessage());
-            });
-
-        }
-        catch (Exception ex)
-        {
-            Logger.Warning(ex, $"UpdatePricesAllCoins failed.");
-        }
-        finally
-        {
-            if (!isReleased)
-            {
-                App.UpdateSemaphore.Release();
-            }
-            IsUpdating = false;
+            Logger.Information("PriceUpdateService started");
+            timerTask = DoWorkAsync();
         }
     }
 
-    private async Task CheckForMissingUpdates(string requestedIds, List<CoinMarkets> updateList)
+    public Task StopAsync()
     {
-        if (string.IsNullOrWhiteSpace(requestedIds))
-            return;
-
-        var requested = requestedIds
-            .Split(',')
-            .Select(id => id.Trim())
-            .Where(id => !string.IsNullOrEmpty(id))
-            .ToHashSet();
-
-        var returned = updateList
-            .Select(item => item.Id)
-            .Where(id => !string.IsNullOrEmpty(id))
-            .ToHashSet();
-
-        var missing = requested
-            .Where(id => !returned.Contains(id))
-            .ToList();
-
-        var context = MainContext;
-        var coinsToMarkMissing = await context.Coins
-                                    .Where(x => missing.Contains(x.ApiId))
-                                    .ToListAsync(cts.Token);
-
-        foreach(var coin in coinsToMarkMissing)
+        lock (lifecycleLock)
         {
-            coin.IsMissingFromSource = true;
+            return stopTask ??= StopCoreAsync();
         }
     }
 
-    
+    #endregion Public Methods
 
-    private static List<string> ShiftCoinIdsRandom(List<string> coinIds)
+    #region Protected Methods
+
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
-        //*** shift the coins randomly to prevent that always the same url is requested and the local cache is used for the response 
-        //*** if this happens then the data is not updated for a longer period then expected.
-        var startIndex = new Random().Next(0, coinIds.Count - 1);
-        var shiftedCoinIds = new List<string>();
-
-        for (var i = startIndex; i < coinIds.Count + startIndex; i++)
-        {
-            var j = i >= coinIds.Count ? i - coinIds.Count : i;
-            shiftedCoinIds.Add(coinIds[j]);
-        }
-        return shiftedCoinIds;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private static string[] SplitCoinIdsPerPageAndJoin(List<string> coinIds, int dataPerPage, int nrOfPages)
-    {
-        var coinIdsPerPage = new string[nrOfPages];
-        var dataToGo = coinIds.Count;
+    #endregion Protected Methods
 
-        for (var pageNr = 1; pageNr <= nrOfPages; pageNr++)
-        {
-            var dataToTake = dataToGo <= dataPerPage ? dataToGo : dataPerPage;
-            coinIdsPerPage[pageNr - 1] = string.Join(",", coinIds.Skip((pageNr - 1) * dataPerPage).Take(dataToTake));
-            dataToGo -= dataToTake;
-        }
-        return coinIdsPerPage;
-    }
+    #region Private Methods
 
     private static async Task<Result<List<CoinMarkets>>> GetMarketDataFromGecko(string coinIds, int dataPerPage)
     {
@@ -390,6 +238,10 @@ public class PriceUpdateService : IPriceUpdateService
             Logger.Information("Received Market Data; (Count: {0})", coinMarketsPage?.Count ?? 0);
             return new Result<List<CoinMarkets>>(coinMarketsPage);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (FlurlHttpException ex) when (ex.StatusCode == 404)
         {
             Logger.Warning(ex, "Getting Market Data failed with 404 for ids {CoinIds}", coinIds);
@@ -402,27 +254,173 @@ public class PriceUpdateService : IPriceUpdateService
         }
     }
 
-    
-
-    private async Task<Result<bool>> UpdatePricesWithMarketData(List<CoinMarkets> marketDataList)
+    private static List<string> ShiftCoinIdsRandom(List<string> coinIds)
     {
-        if (marketDataList == null) return new Result<bool>(new ArgumentNullException(nameof(marketDataList)));
+        //*** shift the coins randomly to prevent that always the same url is requested and the local cache is used for the response
+        //*** if this happens then the data is not updated for a longer period then expected.
+        var startIndex = new Random().Next(0, coinIds.Count - 1);
+        var shiftedCoinIds = new List<string>();
 
-        Logger.Information($"Updating Market Data. {marketDataList.Count}");
-        
-        foreach (var coinData in marketDataList)
+        for (var i = startIndex; i < coinIds.Count + startIndex; i++)
         {
-            var coinResult = await UpdatePriceCoin(coinData);
-            if (coinResult.IsFaulted)
+            var j = i >= coinIds.Count ? i - coinIds.Count : i;
+            shiftedCoinIds.Add(coinIds[j]);
+        }
+        return shiftedCoinIds;
+    }
+
+    private static string[] SplitCoinIdsPerPageAndJoin(List<string> coinIds, int dataPerPage, int nrOfPages)
+    {
+        var coinIdsPerPage = new string[nrOfPages];
+        var dataToGo = coinIds.Count;
+
+        for (var pageNr = 1; pageNr <= nrOfPages; pageNr++)
+        {
+            var dataToTake = dataToGo <= dataPerPage ? dataToGo : dataPerPage;
+            coinIdsPerPage[pageNr - 1] = string.Join(",", coinIds.Skip((pageNr - 1) * dataPerPage).Take(dataToTake));
+            dataToGo -= dataToTake;
+        }
+        return coinIdsPerPage;
+    }
+
+    private async Task CheckForMissingUpdates(string requestedIds, List<CoinMarkets> updateList)
+    {
+        if (string.IsNullOrWhiteSpace(requestedIds))
+            return;
+
+        var requested = requestedIds
+            .Split(',')
+            .Select(id => id.Trim())
+            .Where(id => !string.IsNullOrEmpty(id))
+            .ToHashSet();
+
+        var returned = updateList
+            .Select(item => item.Id)
+            .Where(id => !string.IsNullOrEmpty(id))
+            .ToHashSet();
+
+        var missing = requested
+            .Where(id => !returned.Contains(id))
+            .ToList();
+
+        var context = MainContext;
+
+        List<Coin> coinsToMarkMissing;
+
+        await App.UpdateSemaphore.WaitAsync(cts.Token);
+        try
+        {
+            coinsToMarkMissing = await context.Coins
+                        .Where(x => missing.Contains(x.ApiId))
+                        .ToListAsync(cts.Token);
+        }
+        finally
+        {
+            App.UpdateSemaphore.Release();
+        }
+
+        foreach (var coin in coinsToMarkMissing)
+        {
+            coin.IsMissingFromSource = true;
+        }
+    }
+
+    private async Task DoWorkAsync()
+    {
+        try
+        {
+            await RunUpdateCycleAsync(cts.Token);
+
+            while (await timer.WaitForNextTickAsync(cts.Token))
             {
-                return new Result<bool>(false);
+                await RunUpdateCycleAsync(cts.Token);
             }
         }
-        MainPage.Current.DispatcherQueue.TryEnqueue(() =>
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
-            _messenger.Send(new UpdatePricesMessage());
-        });
-        return true;
+            Logger.Information("PriceUpdateService cancelled");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "PriceUpdateService stopped unexpectedly");
+        }
+    }
+
+    private async Task<List<string>> GetCoinIdsToUpdateAsync()
+    {
+        var context = UpdateContext;
+        await App.UpdateSemaphore.WaitAsync(cts.Token);
+        try
+        {
+            return await context.Coins
+                .Where(x => x.Name.Length <= 12 || !x.Name.EndsWith("_pre-listing"))
+                .Select(x => x.ApiId)
+                .ToListAsync(cts.Token);
+        }
+        finally
+        {
+            App.UpdateSemaphore.Release();
+        }
+    }
+
+    private void QueueAssetTotalsRecalculation()
+    {
+        MainPage.Current.DispatcherQueue.TryEnqueue(async () => await _assetService.CalculateAssetsTotalValues());
+    }
+
+    private async Task RunUpdateCycleAsync(CancellationToken cancellationToken)
+    {
+        await updateCycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (IsPauseRequested)
+            {
+                return;
+            }
+
+            isUpdating = true;
+            await UpdateExchangeRate();
+            await UpdatePricesAllCoins();
+        }
+        finally
+        {
+            isUpdating = false;
+            updateCycleGate.Release();
+        }
+    }
+
+    private async Task StopCoreAsync()
+    {
+        await cts.CancelAsync();
+
+        if (timerTask is not null)
+        {
+            await timerTask;
+        }
+
+        timer.Dispose();
+        cts.Dispose();
+        updateCycleGate.Dispose();
+        Logger.Information("PriceUpdateService stopped");
+    }
+
+    private async Task UpdateCoinPageAsync(string requestedIds, int dataPerPage)
+    {
+        var marketDataResult = await GetMarketDataFromGecko(requestedIds, dataPerPage);
+
+        await marketDataResult.Match(
+            async updateList =>
+            {
+                await UpdatePricesWithMarketData(updateList);
+                await CheckForMissingUpdates(requestedIds, updateList);
+            },
+            err => Task.CompletedTask);
+    }
+
+    private async Task UpdateExchangeRate()
+    {
+        await _exchangeRateService.RefreshAsync();
+        Logger.Information("Refreshed exchange rate {0}", _exchangeRateService.EurUsdRate);
     }
 
     private async Task<Result<Coin>> UpdatePriceCoin(CoinMarkets coinData)
@@ -452,7 +450,6 @@ public class PriceUpdateService : IPriceUpdateService
                 coin.Ath = coinData.Ath ?? 0;
                 coin.Change1Month = coinData.PriceChangePercentage30DInCurrency ?? 0;
                 coin.Change52Week = coinData.PriceChangePercentage1YInCurrency ?? 0;
-                
 
                 context.Coins.Update(coin);
                 Logger.Information("Updating {0} {1} => {2}", coin.Name, oldPrice, newPrice);
@@ -474,7 +471,6 @@ public class PriceUpdateService : IPriceUpdateService
                     await _indicatorService.CalculateMaAsync(coin);
                     await _priceLevelService.EvaluatePriceLevelsAsync(coin);
                 }
-
             }
             else //*** price didn't change but coin data is available so reset flag to false
             {
@@ -483,6 +479,10 @@ public class PriceUpdateService : IPriceUpdateService
                 entity?.IsMissingFromSource = false;
             }
             return coin;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (JsonException jsonEx)
         {
@@ -501,15 +501,74 @@ public class PriceUpdateService : IPriceUpdateService
         }
     }
 
-    
-
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    private async Task UpdatePricesAllCoins()
     {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        try
+        {
+            await Task.Delay(100, cts.Token);
+
+            var coinIds = await GetCoinIdsToUpdateAsync();
+            if (coinIds.Count == 0)
+            {
+                return;
+            }
+
+            coinIds = ShiftCoinIdsRandom(coinIds);
+
+            const int dataPerPage = 100;
+            var pageCount = (int)Math.Ceiling((double)coinIds.Count / dataPerPage);
+            var pages = SplitCoinIdsPerPageAndJoin(coinIds, dataPerPage, pageCount);
+
+            for (var pageNumber = 1; pageNumber <= pageCount; pageNumber++)
+            {
+                if (cts.IsCancellationRequested || IsPauseRequested)
+                {
+                    return;
+                }
+
+                await UpdateCoinPageAsync(pages[pageNumber - 1], dataPerPage);
+
+                if (pageNumber < pageCount)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(30), cts.Token);
+                }
+
+                QueueAssetTotalsRecalculation();
+            }
+
+            Logger.Information("All coins are updated.");
+            MainPage.Current.DispatcherQueue.TryEnqueue(() => _messenger.Send(new UpdateDashboardMessage()));
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "UpdatePricesAllCoins failed.");
+        }
     }
 
+    private async Task<Result<bool>> UpdatePricesWithMarketData(List<CoinMarkets> marketDataList)
+    {
+        if (marketDataList == null) return new Result<bool>(new ArgumentNullException(nameof(marketDataList)));
+
+        Logger.Information($"Updating Market Data. {marketDataList.Count}");
+
+        foreach (var coinData in marketDataList)
+        {
+            var coinResult = await UpdatePriceCoin(coinData);
+            if (coinResult.IsFaulted)
+            {
+                return new Result<bool>(false);
+            }
+        }
+        MainPage.Current.DispatcherQueue.TryEnqueue(() =>
+        {
+            _messenger.Send(new UpdatePricesMessage());
+        });
+        return true;
+    }
+
+    #endregion Private Methods
 }
-
-

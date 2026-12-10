@@ -5,11 +5,9 @@ namespace CryptoPortfolioTracker.Dialogs;
 public sealed partial class DescriptionDialog : BaseDialog, IDialog<bool>
 {
     public bool Result { get; private set; }
-    private readonly CoinLibraryViewModel _viewModel;
 
-    public DescriptionDialog(CoinLibraryViewModel viewModel, DescriptionDialogParameters parameters)
+    public DescriptionDialog(DescriptionDialogParameters parameters)
     {
-        _viewModel = viewModel;
         InitializeComponent();
         string about = parameters.coin.About;
         var run = new Run
@@ -23,7 +21,7 @@ public sealed partial class DescriptionDialog : BaseDialog, IDialog<bool>
 
     private void SetDialogTitleAndButtons(Coin coin)
     {
-        Title = loc.GetLocalizedString("DescriptionDialog_Title") + " " + coin.Name; ;
+        Title = loc.GetLocalizedString("DescriptionDialog_Title") + " " + coin.Name; 
         CloseButtonText = loc.GetLocalizedString("DescriptionDialog_CloseButton");
         IsPrimaryButtonEnabled = false;
         Result = true;

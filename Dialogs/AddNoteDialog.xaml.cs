@@ -4,11 +4,9 @@ public sealed partial class AddNoteDialog : BaseDialog, IDialog<string>
 {
     public string? Result { get; private set; }
     public string newNote = string.Empty;
-    private readonly CoinLibraryViewModel _viewModel;
 
-    public AddNoteDialog(CoinLibraryViewModel viewModel, AddNoteDialogParameters parameters)
+    public AddNoteDialog(AddNoteDialogParameters parameters)
     {
-        _viewModel = viewModel;
         InitializeComponent();
         NoteText.Text = parameters.coin.Note;
         SetDialogTitleAndButtons(parameters.coin);
@@ -27,8 +25,4 @@ public sealed partial class AddNoteDialog : BaseDialog, IDialog<string>
         newNote = NoteText.Text;
         Result = newNote;
     }
-
-    
 }
-
-

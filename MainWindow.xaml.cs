@@ -1,3 +1,5 @@
+using Microsoft.UI.Windowing;
+
 namespace CryptoPortfolioTracker;
 
 public sealed partial class MainWindow : Window
@@ -5,6 +7,8 @@ public sealed partial class MainWindow : Window
     private WindowManager _manager;
     public static MainWindow? Current;
     private readonly Settings _appSettings;
+    private bool _shutdownStarted;
+    private bool _allowClose;
 
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     public MainWindow(Settings appSettings)
@@ -19,6 +23,7 @@ public sealed partial class MainWindow : Window
     private void ConfigureWindow()
     {
         _manager = WindowManager.Get(this);
+        _manager.AppWindow.Closing += OnAppWindowClosing;
         _manager.MinWidth = 800;
         _manager.MinHeight = 450;
         _manager.PersistenceId = "MainWindow";
@@ -50,7 +55,35 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    
+    private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_allowClose)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        if (_shutdownStarted)
+        {
+            return;
+        }
+
+        _shutdownStarted = true;
+        try
+        {
+            await App.StopUpdateServicesAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "Failed to stop update services during application shutdown");
+        }
+        finally
+        {
+            _allowClose = true;
+            Close();
+        }
+    }
+
 
 
 }

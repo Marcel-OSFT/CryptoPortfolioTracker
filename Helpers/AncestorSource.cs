@@ -1,6 +1,4 @@
-﻿using System;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
+﻿using Microsoft.UI.Xaml.Media;
 
 namespace CryptoPortfolioTracker.Helpers;
 
@@ -59,7 +57,7 @@ public static class AncestorSource
         }
 #pragma warning restore CS8603 // Possible null reference return.
 
-        if (ancestorType.IsAssignableFrom(parent.GetType()))
+        if (ancestorType.IsInstanceOfType(parent))
         {
             return parent;
         }
@@ -70,7 +68,7 @@ public static class AncestorSource
 
 public static class AncestorSource1
 {
-    public static object FindAncestorDataContext(FrameworkElement element, Type ancestorType)
+    public static object? FindAncestorDataContext(FrameworkElement element, Type ancestorType)
     {
         var parent = element;
         while (parent != null && !ancestorType.IsInstanceOfType(parent))

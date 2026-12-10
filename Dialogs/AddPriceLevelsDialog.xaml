@@ -11,7 +11,7 @@
     PrimaryButtonClick="Button_Click_Accept">
 
     <local:BaseDialog.Resources>
-        <converters:FormatValueToString x:Key="FormatValueToString"/>
+        <converters:FormatValueToString x:Key="FormatValueToString" />
         <x:Double x:Key="ContentDialogMaxWidth">600</x:Double>
     </local:BaseDialog.Resources>
 
@@ -35,48 +35,49 @@
                 <TextBlock
                     l:Uids.Uid="PriceLevelsDialog_TpHeaderSection"
                     x:Name="txtTPSection"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
 
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_TpHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <controls:RegExTextBox
                         l:Uids.Uid="PriceLevelsDialog_TpValue"
                         x:Name="regTpValue"
                         RegEx="RegExPositiveDecimal"
                         IsZeroAllowed="True"
-                        DecimalSeparator="{x:Bind DecimalSeparator, Mode=OneWay}"
-                        Text="{x:Bind TpValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
+
+                        DecimalSeparator="{x:Bind AddPriceLevelsViewModel.DecimalSeparator, Mode=OneWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.TpValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                         Style="{StaticResource MK_TextBoxStyle}"
                         Width="180"
-                        HorizontalAlignment="Left"/>
+                        HorizontalAlignment="Left" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_NoteHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <TextBox
                         l:Uids.Uid="PriceLevelsDialog_Note"
                         x:Name="txtTPNote"
-                        Text="{x:Bind TpNote, Mode=TwoWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.TpNote, Mode=TwoWay}"
                         AutomationProperties.Name="Take profit note"
-                        TextWrapping="Wrap" 
+                        TextWrapping="Wrap"
                         AcceptsReturn="True"
                         MinHeight="64"
                         MaxHeight="100"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -94,47 +95,47 @@
                 <TextBlock
                     l:Uids.Uid="PriceLevelsDialog_BuyHeaderSection"
                     x:Name="txtBuySection"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
 
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_BuyHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <controls:RegExTextBox
                         l:Uids.Uid="PriceLevelsDialog_BuyValue"
                         x:Name="regBuyValue"
                         RegEx="RegExPositiveDecimal"
                         IsZeroAllowed="True"
-                        DecimalSeparator="{x:Bind DecimalSeparator, Mode=OneWay}"
-                        Text="{x:Bind BuyValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
+                        DecimalSeparator="{x:Bind AddPriceLevelsViewModel.DecimalSeparator, Mode=OneWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.BuyValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                         Style="{StaticResource MK_TextBoxStyle}"
                         Width="180"
-                        HorizontalAlignment="Left"/>
+                        HorizontalAlignment="Left" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_NoteHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <TextBox
                         l:Uids.Uid="PriceLevelsDialog_Note"
                         x:Name="txtBuyNote"
-                        Text="{x:Bind BuyNote, Mode=TwoWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.BuyNote, Mode=TwoWay}"
                         AutomationProperties.Name="Buy level note"
                         TextWrapping="Wrap"
                         AcceptsReturn="True"
                         MinHeight="64"
                         MaxHeight="100"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -152,51 +153,50 @@
                 <TextBlock
                     l:Uids.Uid="PriceLevelsDialog_StopHeaderSection"
                     x:Name="txtStopSection"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
 
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_StopHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <controls:RegExTextBox
                         l:Uids.Uid="PriceLevelsDialog_StopValue"
                         x:Name="regStopValue"
                         RegEx="RegExPositiveDecimal"
                         IsZeroAllowed="True"
-                        DecimalSeparator="{x:Bind DecimalSeparator, Mode=OneWay}"
-                        Text="{x:Bind StopValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
+                        DecimalSeparator="{x:Bind AddPriceLevelsViewModel.DecimalSeparator, Mode=OneWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.StopValue, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                         Style="{StaticResource MK_TextBoxStyle}"
                         Width="180"
-                        HorizontalAlignment="Left"/>
+                        HorizontalAlignment="Left" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock
                         l:Uids.Uid="PriceLevelsDialog_NoteHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                         <TextBox
                         l:Uids.Uid="PriceLevelsDialog_Note"
                         x:Name="txtStopNote"
-                        Text="{x:Bind StopNote, Mode=TwoWay}"
+                        Text="{x:Bind AddPriceLevelsViewModel.StopNote, Mode=TwoWay}"
                         AutomationProperties.Name="Stop level note"
                         TextWrapping="Wrap"
                         AcceptsReturn="True"
                         MinHeight="64"
                         MaxHeight="100"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
         </Border>
-
     </StackPanel>
 </local:BaseDialog>

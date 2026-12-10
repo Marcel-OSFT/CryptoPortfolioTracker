@@ -1,26 +1,23 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class AssetDisplay : BaseModel
 {
     public AssetDisplay()
     {
-        
+
     }
 
-    [ObservableProperty] private int id;
-    [ObservableProperty] private double qty;
-    [ObservableProperty] private double averageCostPrice;
-    [ObservableProperty] private double realizedPnL;
-    [ObservableProperty] private CoinDisplay coin;
-    [ObservableProperty] private AccountDisplay account;
-    [ObservableProperty] public ICollection<MutationDisplay> mutations;
+    [ObservableProperty] public partial int Id { get; set; }
 
-    
+    [ObservableProperty] public partial double Qty { get; set; }
+
+    [ObservableProperty] public partial double AverageCostPrice { get; set; }
+
+    [ObservableProperty] public partial double RealizedPnL { get; set; }
+
+    [ObservableProperty] public partial CoinDisplay Coin { get; set; } = new();
+
+    [ObservableProperty] public partial AccountDisplay Account { get; set; } = new();
+
+    [ObservableProperty] public partial ICollection<MutationDisplay> Mutations { get; set; } = [];
 }
- 

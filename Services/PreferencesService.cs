@@ -1,50 +1,16 @@
-﻿
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Models;
-using Microsoft.UI.Xaml;
-using Serilog;
-using Serilog.Core;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Drawing.Drawing2D;
-using System.Globalization;
-using System.IO;
-using System.Xml.Serialization;
-using Windows.Security.Credentials;
-
+﻿using System.Xml.Serialization;
 
 namespace CryptoPortfolioTracker.Services;
 
 public class PreferencesService
 {
-    private UserPreferences userPreferences;
     private readonly Settings? _settings;
+    private UserPreferences userPreferences;
 
     public PreferencesService()
     {
         userPreferences = new UserPreferences();
         _settings = App.Container.GetService<Settings>();
-    }
-
-    public UserPreferences GetPreferences()
-    {
-        return userPreferences;
-    }
-
-    public void LoadUserPreferencesFromXml()
-    {
-        try
-        {
-            if (File.Exists(AppConstants.AppDataPath + "\\prefs.xml"))
-            {
-                var mySerializer = new XmlSerializer(typeof(UserPreferences));
-                using var myFileStream = new FileStream(AppConstants.AppDataPath + "\\prefs.xml", FileMode.Open);
-
-                userPreferences = (mySerializer.Deserialize(myFileStream) as UserPreferences) ?? new UserPreferences();
-            }
-        }
-        catch { }
     }
 
     public async Task AssignUserPreferencesToSettingsAsync(CancellationToken ct = default)
@@ -102,10 +68,28 @@ public class PreferencesService
         {
             // handle/log if needed; don't throw from migration path unless desired
         }
-
     }
 
+    public UserPreferences GetPreferences()
+    {
+        return userPreferences;
+    }
 
+    public void LoadUserPreferencesFromXml()
+    {
+        try
+        {
+            if (File.Exists(AppConstants.AppDataPath + "\\prefs.xml"))
+            {
+                var mySerializer = new XmlSerializer(typeof(UserPreferences));
+                using var myFileStream = new FileStream(AppConstants.AppDataPath + "\\prefs.xml", FileMode.Open);
 
+                userPreferences = (mySerializer.Deserialize(myFileStream) as UserPreferences) ?? new UserPreferences();
+            }
+        }
+        catch 
+        { 
+            Log.Warning("Failed to load user preferences from XML. Using default preferences.");
+        }
+    }
 }
-

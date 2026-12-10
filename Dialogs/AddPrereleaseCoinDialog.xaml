@@ -1,4 +1,3 @@
-
 <local:BaseDialog
     x:Class="CryptoPortfolioTracker.Dialogs.AddPrereleaseCoinDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -16,10 +15,10 @@
 
     <Grid MinWidth="400" MaxWidth="520">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Explanation -->
@@ -28,7 +27,7 @@
             l:Uids.Uid="PreListingCoinDialog_Explainer"
             TextWrapping="Wrap"
             Margin="0,0,0,24"
-            Style="{StaticResource BodyTextBlockStyle}"/>
+            Style="{StaticResource BodyTextBlockStyle}" />
 
         <!-- Coin identity -->
         <StackPanel
@@ -38,13 +37,13 @@
 
             <TextBlock
                 l:Uids.Uid="PreListingCoinDialog_NameHeader"
-                Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                Style="{StaticResource BodyStrongTextBlockStyle}" />
 
             <TextBox
                 x:Name="CoinName"
                 l:Uids.Uid="PreListingCoinDialog_Name"
                 HorizontalAlignment="Stretch"
-                TextChanging="CoinName_TextChanging"/>
+                TextChanging="CoinName_TextChanging" />
         </StackPanel>
 
         <!-- Symbol and initial price -->
@@ -55,12 +54,12 @@
 
             <TextBlock
                 l:Uids.Uid="PreListingCoinDialog_SymbolPriceHeader"
-                Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                Style="{StaticResource BodyStrongTextBlockStyle}" />
 
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*"/>
-                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
                 </Grid.ColumnDefinitions>
 
                 <StackPanel
@@ -70,12 +69,12 @@
                     <TextBlock
                         l:Uids.Uid="PreListingCoinDialog_SymbolHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                     <TextBox
                         x:Name="CoinSymbol"
                         l:Uids.Uid="PreListingCoinDialog_Symbol"
-                        TextChanging="CoinSymbol_TextChanging"/>
+                        TextChanging="CoinSymbol_TextChanging" />
                 </StackPanel>
 
                 <StackPanel
@@ -85,20 +84,20 @@
                     <TextBlock
                         l:Uids.Uid="PreListingCoinDialog_PriceHeader"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Opacity="0.8"/>
+                        Opacity="0.8" />
 
                     <controls:RegExTextBox
                         x:Name="CoinPrice"
                         l:Uids.Uid="PreListingCoinDialog_Price"
                         RegEx="RegExPositiveDecimal"
                         IsZeroAllowed="True"
-                        DecimalSeparator="{Binding DecimalSeparator, ElementName=Root, Mode=OneWay}"
+                        DecimalSeparator="{Binding DecimalSeparator, ElementName=Root, Mode=OneTime}"
                         IsEnabled="True"
                         Text="0"
                         IsEntryValid="False"
                         Style="{StaticResource MK_TextBoxStyle}"
                         TextChanged="CoinPrice_Changed"
-                        HorizontalAlignment="Stretch"/>
+                        HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Grid>
         </StackPanel>
@@ -110,13 +109,13 @@
 
             <TextBlock
                 l:Uids.Uid="PreListingCoinDialog_AboutHeader"
-                Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                Style="{StaticResource BodyStrongTextBlockStyle}" />
 
             <TextBlock
                 l:Uids.Uid="PreListingCoinDialog_AboutExplain"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 TextWrapping="Wrap"
-                Opacity="0.75"/>
+                Opacity="0.75" />
 
             <TextBox
                 x:Name="CoinAbout"
@@ -127,8 +126,7 @@
                 MinHeight="100"
                 MaxHeight="180"
                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                ScrollViewer.VerticalScrollMode="Auto"/>
+                ScrollViewer.VerticalScrollMode="Auto" />
         </StackPanel>
     </Grid>
 </local:BaseDialog>
-   

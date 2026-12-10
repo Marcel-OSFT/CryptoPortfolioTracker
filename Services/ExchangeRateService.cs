@@ -1,7 +1,6 @@
 ﻿using CoinGeckoFluentApi.Client;
 using CommunityToolkit.Mvvm.Messaging;
 using CryptoPortfolioTracker.Infrastructure.Response.Coins;
-using CryptoPortfolioTracker.Models;
 using Flurl.Http;
 using LanguageExt.Common;
 using Newtonsoft.Json;
@@ -12,35 +11,36 @@ namespace CryptoPortfolioTracker.Services
 {
     public interface IExchangeRateService
     {
+        event PropertyChangedEventHandler? PropertyChanged;
+
+        IReadOnlyList<DailyExchangeRate> DailyExchangeRates { get; }
         double EurUsdRate { get; }
         DateTimeOffset LastUpdated { get; }
         string LastUpdatedDisplay { get; }
-        IReadOnlyList<DailyExchangeRate> DailyExchangeRates { get; }
-
-        event PropertyChangedEventHandler? PropertyChanged;
 
         Task CopyExchangeRatesMarketChartIfNeeded();
+
         Task LoadDailyExchangeRates(DateTime fromDate);
+
         Task<Result<double>> RefreshAsync();
+
         bool TryGetDailyRate(DateOnly date, out double rate);
     }
 
     public sealed class ExchangeRateService : IExchangeRateService, INotifyPropertyChanged
     {
-        private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(ExchangeRateService).Name.PadRight(22));
-        private readonly List<DailyExchangeRate> _dailyExchangeRates = new();
         private readonly Dictionary<int, double> _dailyExchangeRateLookup = new();
+        private readonly List<DailyExchangeRate> _dailyExchangeRates = new();
         private readonly IMessenger _messenger;
+        private double _eurUsdRate;
         private DateTime _lastMissingRateWarningUtc = DateTime.MinValue;
+        private DateTimeOffset _lastUpdated;
+        private bool hasLoadRatesCalled = false;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         public IReadOnlyList<DailyExchangeRate> DailyExchangeRates => _dailyExchangeRates;
 
-        public ExchangeRateService(IMessenger messenger)
-        {
-            _messenger = messenger;
-        }
-
-        private double _eurUsdRate;
         public double EurUsdRate
         {
             get => _eurUsdRate;
@@ -54,9 +54,6 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        private bool hasLoadRatesCalled = false;
-
-        private DateTimeOffset _lastUpdated;
         public DateTimeOffset LastUpdated
         {
             get => _lastUpdated;
@@ -73,9 +70,67 @@ namespace CryptoPortfolioTracker.Services
 
         public string LastUpdatedDisplay => LastUpdated == default ? "Not updated yet" : LastUpdated.ToLocalTime().ToString("dd-MM-yyyy HH:mm:ss");
 
+        private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(ExchangeRateService).Name.PadRight(22));
 
+        public ExchangeRateService(IMessenger messenger)
+        {
+            _messenger = messenger;
+        }
 
-        
+        public async Task CopyExchangeRatesMarketChartIfNeeded()
+        {
+            var sourceFilePath = Path.Combine(AppConstants.AppPath + "\\Assets\\MarketChart_ExchangeRates.json");
+            var destinationFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
+            Directory.CreateDirectory(AppConstants.ChartsFolder);
+            if (File.Exists(sourceFilePath) && !File.Exists(destinationFilePath))
+            {
+                File.Copy(sourceFilePath, destinationFilePath);
+            }
+        }
+
+        public async Task LoadDailyExchangeRates(DateTime fromDate)
+        {
+            hasLoadRatesCalled = true;
+
+            var sourceFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
+            if (!File.Exists(sourceFilePath))
+            {
+                return;
+            }
+
+            var json = await File.ReadAllTextAsync(sourceFilePath);
+            var rawDailyRates = JsonConvert.DeserializeObject<List<double[]>>(json);
+            if (rawDailyRates == null)
+            {
+                return;
+            }
+
+            _dailyExchangeRates.Clear();
+            _dailyExchangeRateLookup.Clear();
+
+            var fromDateOnly = DateOnly.FromDateTime(fromDate.Date);
+
+            foreach (var dataPoint in rawDailyRates)
+            {
+                if (dataPoint == null || dataPoint.Length < 2)
+                {
+                    continue;
+                }
+
+                var unixMilliseconds = (long)dataPoint[0];
+                var date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds).UtcDateTime);
+                if (date < fromDateOnly)
+                {
+                    continue;
+                }
+
+                var rate = dataPoint[1];
+                var dailyRate = new DailyExchangeRate(date, rate);
+
+                _dailyExchangeRates.Add(dailyRate);
+                _dailyExchangeRateLookup[date.DayNumber] = rate;
+            }
+        }
 
         public async Task<Result<double>> RefreshAsync()
         {
@@ -143,61 +198,6 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        public async Task CopyExchangeRatesMarketChartIfNeeded()
-        {
-            var sourceFilePath = Path.Combine(AppConstants.AppPath + "\\Assets\\MarketChart_ExchangeRates.json");
-            var destinationFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
-            Directory.CreateDirectory(AppConstants.ChartsFolder);
-            if (File.Exists(sourceFilePath) && !File.Exists(destinationFilePath))
-            {
-                File.Copy(sourceFilePath, destinationFilePath);
-            }
-        }
-
-        public async Task LoadDailyExchangeRates(DateTime fromDate)
-        {
-            hasLoadRatesCalled = true;
-
-            var sourceFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
-            if (!File.Exists(sourceFilePath))
-            {
-                return;
-            }
-
-            var json = await File.ReadAllTextAsync(sourceFilePath);
-            var rawDailyRates = JsonConvert.DeserializeObject<List<double[]>>(json);
-            if (rawDailyRates == null)
-            {
-                return;
-            }
-
-            _dailyExchangeRates.Clear();
-            _dailyExchangeRateLookup.Clear();
-
-            var fromDateOnly = DateOnly.FromDateTime(fromDate.Date);
-
-            foreach (var dataPoint in rawDailyRates)
-            {
-                if (dataPoint == null || dataPoint.Length < 2)
-                {
-                    continue;
-                }
-
-                var unixMilliseconds = (long)dataPoint[0];
-                var date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds).UtcDateTime);
-                if (date < fromDateOnly)
-                {
-                    continue;
-                }
-
-                var rate = dataPoint[1];
-                var dailyRate = new DailyExchangeRate(date, rate);
-
-                _dailyExchangeRates.Add(dailyRate);
-                _dailyExchangeRateLookup[date.DayNumber] = rate;
-            }
-        }
-
         public bool TryGetDailyRate(DateOnly date, out double rate)
         {
             if (!hasLoadRatesCalled)
@@ -241,9 +241,5 @@ namespace CryptoPortfolioTracker.Services
 
             return true;
         }
-
-       
-
-        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

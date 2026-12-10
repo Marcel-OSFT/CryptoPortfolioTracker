@@ -1,23 +1,22 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Enums;
-
-namespace CryptoPortfolioTracker.Models;
+﻿namespace CryptoPortfolioTracker.Models;
 
 public partial class MutationDisplay : BaseModel
 {
     public MutationDisplay()
     {
-        
     }
 
-    [ObservableProperty] private int id;
-    [ObservableProperty] private TransactionKind type;
-    [ObservableProperty] private double qty;
-    [ObservableProperty] private double price;
-    [ObservableProperty] private MutationDirection direction;
+    [ObservableProperty] public partial int Id { get; set; }
 
-    [ObservableProperty] private AssetDisplay asset;
-    [ObservableProperty] private TransactionDisplay transaction;
+    [ObservableProperty] public partial TransactionKind Type { get; set; } = TransactionKind.Deposit;
 
+    [ObservableProperty] public partial double Qty { get; set; }
 
+    [ObservableProperty] public partial double Price { get; set; }
+
+    [ObservableProperty] public partial MutationDirection Direction { get; set; } = MutationDirection.In;
+
+    [ObservableProperty] public partial AssetDisplay Asset { get; set; } = new();
+
+    [ObservableProperty] public partial TransactionDisplay Transaction { get; set; } = new();
 }

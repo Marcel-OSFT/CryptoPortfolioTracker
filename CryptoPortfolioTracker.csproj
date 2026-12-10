@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+	  <SupportedOSPlatform>Windows</SupportedOSPlatform>
+	  <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 	<ImplicitUsings>enable</ImplicitUsings>
 	<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>CryptoPortfolioTracker</RootNamespace>
@@ -16,7 +18,7 @@
     <GenerateTestArtifacts>True</GenerateTestArtifacts>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 	<SelfContained>true</SelfContained>
-    <Version>1.4.1.0</Version>
+    <Version>2.0.0.0</Version>
     <StartupObject></StartupObject>
     <Nullable>enable</Nullable>
 	<LangVersion>preview</LangVersion>

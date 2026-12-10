@@ -1,30 +1,11 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using Serilog;
-using System.Threading.Tasks;
-using System;
-using Serilog.Core;
-using Microsoft.UI.Xaml.Controls;
-using CommunityToolkit.Mvvm.Input;
-using CryptoPortfolioTracker.Dialogs;
-using System.Linq;
+using CommunityToolkit.Mvvm.Messaging;
 using LanguageExt;
-using Windows.Storage.Pickers;
-using Windows.Storage;
-using WinUI3Localizer;
 using LanguageExt.Common;
+using Microsoft.UI;
 using System.Collections.ObjectModel;
 using System.IO.Compression;
-using System.IO;
-using CryptoPortfolioTracker.Helpers;
-using CryptoPortfolioTracker.Enums;
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Views;
-using Microsoft.UI;
-using Windows.UI;
-using System.Collections.Generic;
-using System.Diagnostics;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 
 namespace CryptoPortfolioTracker.ViewModels
 {
@@ -41,13 +22,13 @@ namespace CryptoPortfolioTracker.ViewModels
 
         public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
         [ObservableProperty] public partial ObservableCollection<Backup> Backups { get; set; } = new();
-        [ObservableProperty] public partial string ExplainerText { get; set; }
+        [ObservableProperty] public partial string ExplainerText { get; set; } = string.Empty;
         [ObservableProperty] public partial ObservableCollection<Portfolio> ListPortfolios { get; set; } = new();
         public string PortfolioName => _portfolioService.CurrentPortfolio.Name;
         [ObservableProperty] public partial Backup? SelectedBackup { get; set; }
         [ObservableProperty] public partial string? SelectedBrowseFolder { get; set; }
         [ObservableProperty] public partial Portfolio? SelectedPortfolio { get; set; }
-        [ObservableProperty] public partial string ViewTitle { get; set; }
+        [ObservableProperty] public partial string ViewTitle { get; set; } = string.Empty;
 
         #endregion Public Properties
 
@@ -159,6 +140,37 @@ namespace CryptoPortfolioTracker.ViewModels
             }
         }
 
+        private static Either<Error, bool> MoveFilesToDestination(string tempFolder, string signatureDestPath, string signatureTempPath)
+        {
+            // Check if tempFolder contains the signature folder or single files (old style backup)
+            var sourcePath = Directory.Exists(signatureTempPath) ? signatureTempPath : tempFolder;
+            var files = Directory.GetFiles(sourcePath, "*.*");
+            try
+            {
+                foreach (var file in files)
+                {
+                    //if pidFile exists at destination then skip moving it
+                    if (file.Contains("pid.json"))
+                    {
+                        var destFile = Path.Combine(signatureDestPath, Path.GetFileName(file));
+                        if (File.Exists(destFile))
+                        {
+                            continue;
+                        }
+                    }
+                    MkOsft.FileMove(file, signatureDestPath);
+                }
+                CleanUpSignatureFolder(signatureDestPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Error moving files to destination");
+
+                return Error.New(ex.Message);
+            }
+        }
+
         private static async Task<StorageFolder> PickFolderAsync()
         {
             var folderPicker = new FolderPicker
@@ -173,6 +185,21 @@ namespace CryptoPortfolioTracker.ViewModels
 
             StorageFolder folder = await folderPicker.PickSingleFolderAsync();
             return folder;
+        }
+
+        private static async Task RemoveTemporaryRestoreFolder(string tempFolder)
+        {
+            try
+            {
+                if (Directory.Exists(tempFolder))
+                {
+                    await Task.Run(() => Directory.Delete(tempFolder, true));
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning(ex, "Could not delete temporary restore folder {TempFolder}", tempFolder);
+            }
         }
 
         private static Either<Error, bool> RestoreNeededMarketCharts(string chartsTempPath, string chartsFolder)
@@ -371,7 +398,7 @@ namespace CryptoPortfolioTracker.ViewModels
                             _messenger.Send(new ShowAnimationMessage(Colors.Red, true, dialogResult.Portfolio));
                         });
                 }
-                RefreshPortfoliosList();
+                await RefreshPortfoliosList();
             }
         }
 
@@ -498,37 +525,6 @@ namespace CryptoPortfolioTracker.ViewModels
             }
         }
 
-        private static Either<Error, bool> MoveFilesToDestination(string tempFolder, string signatureDestPath, string signatureTempPath)
-        {
-            // Check if tempFolder contains the signature folder or single files (old style backup)
-            var sourcePath = Directory.Exists(signatureTempPath) ? signatureTempPath : tempFolder;
-            var files = Directory.GetFiles(sourcePath, "*.*");
-            try
-            {
-                foreach (var file in files)
-                {
-                    //if pidFile exists at destination then skip moving it
-                    if (file.Contains("pid.json"))
-                    {
-                        var destFile = Path.Combine(signatureDestPath, Path.GetFileName(file));
-                        if (File.Exists(destFile))
-                        {
-                            continue;
-                        }
-                    }
-                    MkOsft.FileMove(file, signatureDestPath);
-                }
-                CleanUpSignatureFolder(signatureDestPath);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Logger.Error(ex, "Error moving files to destination");
-
-                return Error.New(ex.Message);
-            }
-        }
-
         partial void OnSelectedPortfolioChanged(Portfolio? oldValue, Portfolio? newValue)
         {
             Backups = newValue != null ? PortfolioService.GetBackups(newValue.Signature) : new();
@@ -609,7 +605,7 @@ namespace CryptoPortfolioTracker.ViewModels
                 }
                 else
                 {
-                    ListPortfolios.Add(item);
+                    ListPortfolios?.Add(item);
                 }
             }
         }
@@ -620,21 +616,6 @@ namespace CryptoPortfolioTracker.ViewModels
             if (portfolioToRemove != null)
             {
                 ListPortfolios.Remove(portfolioToRemove);
-            }
-        }
-
-        private static async Task RemoveTemporaryRestoreFolder(string tempFolder)
-        {
-            try
-            {
-                if (Directory.Exists(tempFolder))
-                {
-                    await Task.Run(() => Directory.Delete(tempFolder, true));
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Warning(ex, "Could not delete temporary restore folder {TempFolder}", tempFolder);
             }
         }
 
@@ -735,7 +716,7 @@ namespace CryptoPortfolioTracker.ViewModels
                         _messenger.Send(new ShowAnimationMessage(Colors.Red));
                     });
             }
-            RefreshPortfoliosList();
+            await RefreshPortfoliosList();
         }
 
         private async Task<Either<Error, bool>> RestorePortfolio(Portfolio portfolio, string backupFilePath, string tempFolder)

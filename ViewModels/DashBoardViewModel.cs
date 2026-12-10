@@ -1,66 +1,49 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using CryptoPortfolioTracker.Controls;
-using CryptoPortfolioTracker.Converters;
-using CryptoPortfolioTracker.Dialogs;
-using CryptoPortfolioTracker.Enums;
-using CryptoPortfolioTracker.Infrastructure;
-using CryptoPortfolioTracker.Models;
-using CryptoPortfolioTracker.Services;
-using CryptoPortfolioTracker.Views;
-using Microsoft.UI.Xaml.Controls;
-using Serilog;
-using Serilog.Core;
-using System;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using Windows.Security.Authentication.Web.Provider;
-using WinUI3Localizer;
+﻿using CommunityToolkit.Mvvm.Messaging;
 
 namespace CryptoPortfolioTracker.ViewModels;
 
 [ObservableRecipient]
 public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSettingsChangedMessage>, IRecipient<UpdateDashboardMessage>, IRecipient<UpdateProgressValueMessage>, IRecipient<GraphUpdatedMessage>, IRecipient<CurrencyChangedMessage>
 {
+    #region Public Fields
+
+    public readonly IDashboardService _dashboardService;
+
+    #endregion Public Fields
+
+    #region Private Fields
+
+    private static readonly ILocalizer loc = Localizer.Get();
     private readonly IAppState _appState;
 
-    public Portfolio? CurrentPortfolio => _appState.CurrentPortfolio;
-    public static DashboardViewModel? Current { get; private set; }
-    private readonly static ILocalizer loc = Localizer.Get();
-    public readonly IDashboardService _dashboardService;
+    private readonly ICapitalFlowService _capitalFlowService;
     private readonly IGraphService _graphService;
     private readonly IPriceLevelService _priceLevelService;
-    private readonly ICapitalFlowService _capitalFlowService;
-    public Settings AppSettings => base._appSettings; // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
-
-    private string currentGraphSignature;
-
-
-
+    private string currentGraphSignature = string.Empty;
     private Func<double, string> labelerYAxis;
 
-    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
-    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
-    partial void OnIsPrivacyModeChanged(bool value)
-    {
-        GlyphPrivacy = value ? "\uED1A" : "\uE890";
-        ApplyPrivacyModeToYAxis();
-        AppSettings.AreValuesMasked = value;
-        ApplyPrivacyModeToControls();
-    }
+    #endregion Private Fields
 
+    #region Public Properties
+
+    public static DashboardViewModel? Current { get; private set; }
+    public Settings AppSettings => base._appSettings;
+    public Portfolio? CurrentPortfolio => _appState.CurrentPortfolio;
     [ObservableProperty] public partial string Glyph { get; set; } = "\uEE47";
-    [ObservableProperty] public partial FullScreenMode ToggleFsMode { get; set; } = FullScreenMode.None;
-    partial void OnToggleFsModeChanged(FullScreenMode value)
-    {
-        Glyph = value == FullScreenMode.None ? "\uEE47" : "\uEE49";
-    }
 
-    public DashboardViewModel(IDashboardService dashboardService, 
-                                IGraphService graphService, 
-                                IPriceLevelService priceLevelService, 
+    // expose AppSettings publicly so that it can be used in dialogs called by this ViewModel
+    [ObservableProperty] public partial string GlyphPrivacy { get; set; } = "\uE890";
+
+    [ObservableProperty] public partial bool IsPrivacyMode { get; set; }
+    [ObservableProperty] public partial FullScreenMode ToggleFsMode { get; set; } = FullScreenMode.None;
+
+    #endregion Public Properties
+
+    #region Public Constructors
+
+    public DashboardViewModel(IDashboardService dashboardService,
+                                IGraphService graphService,
+                                IPriceLevelService priceLevelService,
                                 IMessenger messenger,
                                 ICapitalFlowService capitalFlowService,
                                 Settings appSettings,
@@ -79,7 +62,6 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         _appState.CurrentPortfolioChanged += async (_, _) =>
         {
             OnPropertyChanged(nameof(CurrentPortfolio));
-            
         };
 
         _dashboardService = dashboardService;
@@ -93,16 +75,21 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         SetLabelerYAxisCapitalFlow(labelerYAxis);
     }
 
+    #endregion Public Constructors
+
+    #region Public Methods
+
     public void Receive(UpdateDashboardMessage message)
     {
         if (message is null) return;
-        Logger.Information("Received UpdateDashBoard Message");
+        Logger?.Information("Received UpdateDashBoard Message");
         _ = UpdateDashboardAsync();
     }
+
     public void Receive(UpdateProgressValueMessage message)
     {
         if (message is null) return;
-        Logger.Information("Received UpdateProgressValue Message");
+        Logger?.Information("Received UpdateProgressValue Message");
 
         ProgressValueGraph = message.ProgressValue;
     }
@@ -110,7 +97,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
     public void Receive(GraphUpdatedMessage message)
     {
         if (message is null) return;
-        Logger.Information("Received GraphUpdated Message");
+        Logger?.Information("Received GraphUpdated Message");
 
         SetValuesGraph();
     }
@@ -120,7 +107,7 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         if (message is null) return;
         _ = ForceUiUpdateAsync();
     }
-
+    
     public void Receive(DashboardSettingsChangedMessage message)
     {
         if (message == null) return;
@@ -144,26 +131,89 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
         }
     }
 
+    public async Task RefreshBreakEvenBubbles()
+    {
+        if (SelectedHeatMapIndex == 3)
+        {
+            await RefreshHeatMapPoints();
+        }
+    }
 
-    /// <summary>  
-    /// This method is called by the DashboardView_Loaded event.  
-    /// </summary>  
+    public async Task RefreshMaBubblesAsync()
+    {
+        MaRbContent = $"1D {AppSettings.MaType}({AppSettings.MaPeriod})";
+        await _dashboardService.RecalculateMaAllCoins();
+        if (SelectedHeatMapIndex == 2)
+        {
+            await RefreshHeatMapPoints();
+        }
+    }
+
+    public async Task RefreshPortfolioPieAsync()
+    {
+        var portfolioPie = PieChartControls?.FirstOrDefault(p => string.Equals(p?.Name, "PortfolioPie", StringComparison.OrdinalIgnoreCase));
+        if (portfolioPie is not null)
+        {
+            await SetSeriesPie(portfolioPie);
+        }
+    }
+
+    public async Task RefreshRsiBubblesAsync()
+    {
+        RsiRbContent = $"1D RSI({AppSettings.RsiPeriod})";
+        await _dashboardService.RecalculateRsiAllCoins();
+        if (SelectedHeatMapIndex == 1)
+        {
+            await RefreshHeatMapPoints();
+        }
+    }
+
+    public async Task RefreshTargetBubblesAsync()
+    {
+        if (SelectedHeatMapIndex == 0)
+        {
+            await SetSeriesHeatMap();
+        }
+    }
+
+    /// <summary>
+    /// Shows the settings dialog.
+    /// </summary>
+    [RelayCommand]
+    public async Task ShowSettingsDialog()
+    {
+        try
+        {
+            Logger?.Information("Showing DashboardSettings Dialog");
+
+            await _dialogService.ShowAsync<DashboardSettingsDialog, bool>();
+        }
+        catch (Exception ex)
+        {
+            Logger?.Error(ex, "Failed to show DashboardSettings Dialog");
+            await _dialogService.ShowMessageAsync(
+                loc.GetLocalizedString("Messages_DashboardSettingsDialogFailed_Title"),
+                ex.Message,
+                loc.GetLocalizedString("Common_CloseButton"));
+        }
+    }
+
+    /// <summary>
+    /// This method is called by the DashboardView_Loaded event.
+    /// </summary>
     public void ViewLoading()
     {
         IsPrivacyMode = AppSettings.AreValuesMasked;
     }
 
-    private async Task UpdateDashboardAsync()
-    {
-        await RefreshHeatMapPoints();
-        await GetTop5();
-        GetValueGains();
-    }
+    #endregion Public Methods
 
-    [RelayCommand]
-    private void TogglePrivacyMode()
+    #region Private Methods
+
+    private void ApplyPrivacyModeToControls()
     {
-        IsPrivacyMode = !IsPrivacyMode;
+        ReloadValueGains();
+        ReloadGraph();
     }
 
     private void ApplyPrivacyModeToYAxis()
@@ -177,96 +227,32 @@ public partial class DashboardViewModel : BaseViewModel, IRecipient<DashboardSet
 
         SetLabelerYAxisCapitalFlow(labelerYAxis);
     }
-    
+
+    partial void OnIsPrivacyModeChanged(bool value)
+    {
+        GlyphPrivacy = value ? "\uED1A" : "\uE890";
+        ApplyPrivacyModeToYAxis();
+        AppSettings.AreValuesMasked = value;
+        ApplyPrivacyModeToControls();
+    }
+
+    partial void OnToggleFsModeChanged(FullScreenMode value)
+    {
+        Glyph = value == FullScreenMode.None ? "\uEE47" : "\uEE49";
+    }
+
     [RelayCommand]
-    public async Task ShowSettingsDialog()
+    private void TogglePrivacyMode()
     {
-        try
-        {
-            Logger.Information("Showing DashboardSettings Dialog");
-
-            await _dialogService.ShowAsync<DashboardSettingsDialog, bool>();
-
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to show DashboardSettings Dialog");
-            await _dialogService.ShowMessageAsync(
-                loc.GetLocalizedString("Messages_DashboardSettingsDialogFailed_Title"),
-                ex.Message,
-                loc.GetLocalizedString("Common_CloseButton"));
-        }
-    }   
-
-
-    private void ApplyPrivacyModeToControls()
-    {
-        ReloadValueGains();
-        ReloadGraph();
+        IsPrivacyMode = !IsPrivacyMode;
     }
 
-    public async Task RefreshRsiBubblesAsync()
+    private async Task UpdateDashboardAsync()
     {
-        RsiRbContent = $"1D RSI({AppSettings.RsiPeriod})";
-        await _dashboardService.RecalculateRsiAllCoins();
-        if (SelectedHeatMapIndex == 1) 
-        { 
-            await RefreshHeatMapPoints(); 
-        }
+        await RefreshHeatMapPoints();
+        await GetTop5();
+        GetValueGains();
     }
 
-    public async Task RefreshMaBubblesAsync()
-    {
-        MaRbContent = $"1D {AppSettings.MaType}({AppSettings.MaPeriod})";
-        await _dashboardService.RecalculateMaAllCoins();
-        if (SelectedHeatMapIndex == 2)
-        {
-            await RefreshHeatMapPoints();
-        }
-    }
-    public async Task RefreshBreakEvenBubbles()
-    {
-        if (SelectedHeatMapIndex == 3)
-        {
-            await RefreshHeatMapPoints();
-        }
-    }
-
-    public async Task RefreshPortfolioPieAsync()
-    {
-        var portfolioPie = PieChartControls?.FirstOrDefault(p => string.Equals(p?.Name, "PortfolioPie", StringComparison.OrdinalIgnoreCase));
-        if (portfolioPie is not null)
-        {
-            SetSeriesPie(portfolioPie);
-        }
-    }
-
-    public async Task RefreshTargetBubblesAsync()
-    {
-        if (SelectedHeatMapIndex == 0) 
-        {
-            await SetSeriesHeatMap();
-        }
-    }
+    #endregion Private Methods
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
