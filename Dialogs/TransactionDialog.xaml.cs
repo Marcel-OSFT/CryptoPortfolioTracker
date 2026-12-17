@@ -513,7 +513,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
     {
         if (sender is TextBox tbox
             && double.TryParse(tbox.Text, NumberStyles.Any, new CultureInfo(loc.GetCurrentLanguage()) { NumberFormat = _appSettings.NumberFormat }, out double value)
-            && TransactionViewModel.MaxQtyA < 0
+            && TransactionViewModel.MaxQtyA >= 0 
             && value > TransactionViewModel.MaxQtyA)
         {
             tbox.Text = TransactionViewModel.MaxQtyA.ToString(CultureInfo.CurrentCulture);
@@ -589,7 +589,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
 
             if (dialogAction == DialogAction.Add)
             {
-                TransactionViewModel.TimeStamp = DateTimeOffset.Parse(DateTime.Now.ToString(), CultureInfo.InvariantCulture);
+                TransactionViewModel.TimeStamp = DateTimeOffset.Now;
             }
             else if (dialogAction == DialogAction.Edit && transactionToEdit != null)
             {
@@ -606,7 +606,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
                 TransactionViewModel.ListFeeCoin = (await _transactionService.GetCoinSymbolsWithBalanceByAccount(TransactionViewModel.AccountFrom)).Match(Succ: list => list, Fail: err => []);
                 TransactionViewModel.FeeQty = transactionToEdit.Details.FeeQty;
                 TransactionViewModel.Note = transactionToEdit.Note;
-                TransactionViewModel.TimeStamp = DateTimeOffset.Parse(transactionToEdit.TimeStamp.ToString(), CultureInfo.InvariantCulture);
+                TransactionViewModel.TimeStamp = transactionToEdit.TimeStamp;
                 TransactionTypeRadioButtons.IsEnabled = false;
                 ASBoxCoinA.IsEnabled = false;
                 ASBoxCoinB.IsEnabled = false;
@@ -652,7 +652,7 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
             .FeeQty(TransactionViewModel.FeeQty)
             .Build();
 
-        return await _transactionFactory.WrapUpAsync(details, DateTime.Parse(TransactionViewModel.TimeStamp.ToString(), CultureInfo.InvariantCulture), TransactionViewModel.Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
+        return await _transactionFactory.WrapUpAsync(details, TransactionViewModel.TimeStamp, TransactionViewModel.Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
     }
     #endregion Private Methods
 }

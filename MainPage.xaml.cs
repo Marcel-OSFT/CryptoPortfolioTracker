@@ -415,6 +415,11 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
                             await _dialogService.ShowAsync<AboutDialog, bool>();
                             break;
                         }
+                    case "Donate":
+                        {
+                            await _dialogService.ShowAsync<SupportDevelopmentDialog, bool>();
+                            break;
+                        }
                 }
                 navigationView.SelectedItem = lastSelectedNavigationItem;
             }
@@ -522,6 +527,10 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
             ExchangeRateVisibility = Visibility.Visible;
         }
     }
+
+    
+
+
 
     #endregion Private Methods
 }

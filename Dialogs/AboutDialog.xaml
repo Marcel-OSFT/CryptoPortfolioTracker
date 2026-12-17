@@ -8,7 +8,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:l="using:WinUI3Localizer"
     PrimaryButtonClick="PrimaryButton_Click"
-    Loading="Dialog_Loading"
     Name="Root"
     mc:Ignorable="d">
 

@@ -1680,4 +1680,16 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
   <data name="AssetsChart_Outgoing" xml:space="preserve">
     <value>Outgoing</value>
   </data>
+  <data name="GraphView_NoData.Text" xml:space="preserve">
+    <value>No data available yet.</value>
+  </data>
+  <data name="PieControl_NoData.Text" xml:space="preserve">
+    <value>No data available yet.</value>
+  </data>
+  <data name="AssetsChart_EmptyMessage.Text" xml:space="preserve">
+    <value>No data available yet. During the day, the MarketUpdateService Task will populate the data.</value>
+  </data>
+  <data name="Navigation_Donate.Content" xml:space="preserve">
+    <value>Support Development</value>
+  </data>
 </root>

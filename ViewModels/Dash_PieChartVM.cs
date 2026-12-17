@@ -11,6 +11,7 @@ namespace CryptoPortfolioTracker.ViewModels;
 public partial class DashboardViewModel : BaseViewModel
 {
     public List<PieChartControl> PieChartControls { get; set; } = new();
+    [ObservableProperty] public partial bool HasPieData { get; set; } = false;
 
     /// <summary>
     /// This method is called by the PieChartControl_Loaded event.
@@ -28,6 +29,12 @@ public partial class DashboardViewModel : BaseViewModel
     {
         var points = new ObservableCollection<PiePoint>(await _dashboardService.GetPiePoints(pieChart.Name));
         double sumValue = points.Sum(p => p.Value) ?? 0.0; // Assuming PiePoint has a property 'Value'
+
+        if (points.Count > 0)         
+        {
+            HasPieData = true;
+        }
+        
 
         double sumSlice = 0;
 

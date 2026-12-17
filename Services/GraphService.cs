@@ -60,7 +60,7 @@ public interface IGraphService
 
     public Task LoadGraphFromJson(string portfolioSignature);
 
-    public Task RegisterModification(Transaction transactionA, Transaction? transactionB = null);
+    public Task RegisterModification(DateTime timestampA, DateTime timestampB = default);
 
     public Task SaveGraphToJson(string portfolioSignature);
 
@@ -346,7 +346,7 @@ public partial class GraphService : ObservableObject, IGraphService
         }
     }
 
-    public async Task RegisterModification(Transaction transactionA, Transaction? transactionB = null)
+    public async Task RegisterModification(DateTime timestampA, DateTime timestampB = default)
     {
         try
         {
@@ -357,14 +357,14 @@ public partial class GraphService : ObservableObject, IGraphService
                 await Task.Delay(1000);
             }
 
-            var dateA = DateOnly.FromDateTime(transactionA.TimeStamp);
-            var dateB = transactionB is not null
-                ? DateOnly.FromDateTime(transactionB.TimeStamp)
+            var dateA = DateOnly.FromDateTime(timestampA);
+            var dateB = timestampB != default
+                ? DateOnly.FromDateTime(timestampB)
                 : DateOnly.FromDateTime(DateTime.Now);
 
             var earliestDate = dateB.CompareTo(dateA) <= 0 ? dateB : dateA;
 
-            if (earliestDate.CompareTo(modDate) <= 0)
+            if (modDate == default || earliestDate.CompareTo(modDate) <= 0)
             {
                 modDate = earliestDate;
             }

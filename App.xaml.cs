@@ -81,6 +81,7 @@ public partial class App : Application
 
     protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
+        await AppConstants.GetCryptoAddressesForDonationDialog();
         Splash = new SplashScreen();
         Splash.Activate();
         await Task.Delay(1000);

@@ -97,7 +97,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     public void ChangeBubbleSize(SizeChangedEventArgs e)
     {
-        if (YAxesHeatMap is null) return;
+        if (YAxesHeatMap.Length == 0) return;
 
         var bubbleScale = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 317, 1), 6), 1);
         var labelSize = Math.Round(Math.Min(Math.Max(e.NewSize.Width / 70, 10), 12), 1);

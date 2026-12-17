@@ -174,11 +174,11 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                 await (await _transactionService.DeleteTransaction(domainTransaction))
                          .Match(Succ: async s =>
                          {
+                             await _graphService.RegisterModification(domainTransaction.TimeStamp);
                              await RemoveFromListAssetTransactions(domainTransaction);
                              await UpdateListAssetAccount(domainTransaction);
                              await UpdateListAssetTotals(domainTransaction);
                              RaiseAssetOrderChanged(); //*** this will keep the selected item in view
-                             await _graphService.RegisterModification(domainTransaction);
                          },
                             Fail: async err =>
                             {
@@ -301,9 +301,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                     {
                         await UpdateListAssetTotals(transaction);
                         //check if new transaction is anti-dated
+                        // if so then portfoliograph needs to be recalculated from that date onwards
                         if (transaction.TimeStamp.Date < DateTime.Now.Date)
                         {
-                            await _graphService.RegisterModification(transaction, null);
+                            await _graphService.RegisterModification(transaction.TimeStamp, default);
                         }
                     },
                         Fail: async err =>
@@ -334,21 +335,24 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         var loc = Localizer.Get();
         try
         {
-            Logger.Information("Showing Transaction Dialog for Editing");
+            Logger?.Information("Showing Transaction Dialog for Editing");
             var modifiedTransaction = await _dialogService.ShowAsync<TransactionDialog, Transaction>(new TransactionDialogParameters(DialogAction.Edit, domainTransactionToEdit));
 
             if (modifiedTransaction != null)
             {
-                Logger.Information("Editing Transaction ({0}) - {1}", transactionToEdit.Id, transactionToEdit.Details.TransactionType);
+                Logger?.Information("Editing Transaction ({0}) - {1}", transactionToEdit.Id, transactionToEdit.Details.TransactionType);
+                var timeStampA = domainTransactionToEdit.TimeStamp;
+                var timeStampB = modifiedTransaction.TimeStamp; 
+
                 await (await _transactionService.EditTransaction(modifiedTransaction, domainTransactionToEdit))
                         .Match(Succ: async newAsset =>
                         {
+                            await _graphService.RegisterModification(timeStampA, timeStampB);
                             await UpdateListAssetTotals(modifiedTransaction);
                             await UpdateListAssetAccount(modifiedTransaction);
                             await UpdateListAssetTransactions(modifiedTransaction);
                             RaiseAssetOrderChanged(); //*** this will keep the selected item in view
 
-                            await _graphService.RegisterModification(modifiedTransaction, domainTransactionToEdit);
                         },
                             Fail: async err =>
                             {
@@ -356,14 +360,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                                 loc.GetLocalizedString("Messages_TransactionUpdateFailed_Title"),
                                 err.Message,
                                 loc.GetLocalizedString("Common_CloseButton"));
-                                Logger.Error(err, "Editing Transaction failed");
+                                Logger?.Error(err, "Editing Transaction failed");
                             });
                 await _assetService.CalculateAssetsTotalValues();
             }
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to show Transaction Dialog");
+            Logger?.Error(ex, "Failed to show Transaction Dialog");
 
             await _dialogService.ShowMessageAsync(
                 loc.GetLocalizedString("Messages_TransactionDialogFailed_Title"),

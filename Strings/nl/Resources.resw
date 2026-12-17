@@ -1680,4 +1680,16 @@ Begin met de volgende stappen:
   <data name="AssetsChart_Outgoing" xml:space="preserve">
     <value>Uitgaand</value>
   </data>
+  <data name="GraphView_NoData.Text" xml:space="preserve">
+    <value>Nog geen data beschikbaar.</value>
+  </data>
+  <data name="PieControl_NoData.Text" xml:space="preserve">
+    <value>Nog geen data beschikbaar.</value>
+  </data>
+  <data name="AssetsChart_EmptyMessage.Text" xml:space="preserve">
+    <value>Er zijn nog geen gegevens beschikbaar. Gedurende de dag zal de taak MarketUpdateService de gegevens aanvullen.</value>
+  </data>
+  <data name="Navigation_Donate.Content" xml:space="preserve">
+    <value>Steun de ontwikkeling</value>
+  </data>
 </root>

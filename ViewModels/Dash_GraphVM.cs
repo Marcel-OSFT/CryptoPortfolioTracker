@@ -34,6 +34,7 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty] public partial ObservableCollection<ISeries> SeriesGraph { get; set; } = new();
     public Axis[] XAxesGraph { get; set; } = [];
     public Axis[] YAxesGraph { get; set; } = [];
+    [ObservableProperty] public partial bool HasGraphData { get; set; } = false;
 
     #endregion Public Properties
 
@@ -121,6 +122,14 @@ public partial class DashboardViewModel : BaseViewModel
         valuesPortfolio = [with(_graphService.GetPortfolioValues())];
         valuesInFlow = [with(_graphService.GetInFlowValues())];
         valuesOutFlow = [with(_graphService.GetOutFlowValues())];
+
+        HasGraphData = valuesOutFlow.Count > 0;
+        if (XAxesGraph.FirstOrDefault() is DateTimeAxis dateAxis)
+        {
+            dateAxis.MinLimit = valuesPortfolio.Count > 0
+                ? valuesPortfolio.Min(point => point.DateTime).AddDays(-1).Ticks
+                : null;
+        }
     }
 
     partial void OnIsUpdatingGraphChanged(bool value)

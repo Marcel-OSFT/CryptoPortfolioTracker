@@ -42,6 +42,7 @@ public class PriceUpdateService : IPriceUpdateService
     #region Private Fields
 
     private readonly IAppState _appState;
+    private readonly Settings _appSettings;
     private readonly IAssetService _assetService;
     private readonly IExchangeRateService _exchangeRateService;
     private readonly IIndicatorService _indicatorService;
@@ -86,11 +87,13 @@ public class PriceUpdateService : IPriceUpdateService
                                 IPriceLevelService priceLevelService,
                                 IExchangeRateService exchangeRateService,
                                 IAppState appState,
+                                Settings appSettings,
                                 IMessenger messenger,
                                 IIndicatorService indicatorService)
     {
         _indicatorService = indicatorService;
         _appState = appState;
+        _appSettings = appSettings;
         _appState.ContextChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(MainContext));

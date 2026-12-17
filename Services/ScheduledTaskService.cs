@@ -32,7 +32,7 @@ namespace CryptoPortfolioTracker.Services
                         CloseButtonText = "OK"
                     };
                     await dialog.ShowAsync();
-                    RestartAsAdmin();
+                    await RestartAsAdmin();
                 }
                 else
                 {
@@ -70,6 +70,7 @@ namespace CryptoPortfolioTracker.Services
                 td.Settings.StopIfGoingOnBatteries = false;
                 td.Settings.RunOnlyIfIdle = false;
                 td.Settings.IdleSettings.StopOnIdleEnd = false;
+                td.Settings.StartWhenAvailable = true;
 
                 ts.RootFolder.RegisterTaskDefinition(_scheduledTaskName, td);
             }

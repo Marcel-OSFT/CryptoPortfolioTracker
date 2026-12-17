@@ -2,6 +2,7 @@
 using LanguageExt.Common;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.ObjectModel;
+using System.Data.Entity.Infrastructure;
 using System.Reflection;
 
 namespace CryptoPortfolioTracker.Services;
@@ -147,6 +148,15 @@ public partial class TransactionService : ObservableObject, ITransactionService
             return validation.Map(_ => 0);
         }
 
+        try
+        {
+            await EnsureTransactionDateIsCoveredByMarketChartsAsync(transaction);
+        }
+        catch (Exception ex)
+        {
+            return new Result<int>(ex);
+        }
+
         var mutations = transaction.Mutations
             .OrderBy(x => x.Type)
             .ThenByDescending(x => x.Direction);
@@ -236,6 +246,15 @@ public partial class TransactionService : ObservableObject, ITransactionService
         if (!comparison.HasChanges)
         {
             return transactionOld.Id;
+        }
+
+        try
+        {
+            await EnsureTransactionDateIsCoveredByMarketChartsAsync(transactionNew);
+        }
+        catch (Exception ex)
+        {
+            return new Result<int>(ex);
         }
 
         if (!comparison.MutationsChanged)
@@ -1577,6 +1596,58 @@ public partial class TransactionService : ObservableObject, ITransactionService
             mutationToEdit.Asset = (await ReverseAndRecalculateFee(mutationNew, mutationToEdit))
                 .Match(Succ: asset => asset, Fail: err => throw new Exception(err.Message, err));
             mutationToEdit.Qty = mutationNew.Qty;
+        }
+    }
+
+
+    private async Task EnsureTransactionDateIsCoveredByMarketChartsAsync(Transaction transaction)
+    {
+        var transactionDate = DateOnly.FromDateTime(transaction.TimeStamp);
+
+        var charts = transaction.Mutations
+            .Select(mutation => mutation.Asset.Coin)
+            .Select(coin =>
+            {
+                if (string.IsNullOrWhiteSpace(coin.ApiId))
+                {
+                    throw new InvalidOperationException($"Coin '{coin.Name}' has no CoinGecko API id.");
+                }
+
+                var suffix = coin.Name.Contains("_pre-listing") ? "-prelisting" : "";
+                return (Coin: coin, ChartId: coin.ApiId + suffix);
+            })
+            .GroupBy(item => item.ChartId, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First());
+
+        foreach (var item in charts)
+        {
+            var fileName = Path.Combine(_appConstants.ChartsFolder, $"MarketChart_{item.ChartId}.json");
+
+            if (!File.Exists(fileName))
+            {
+                throw new FileNotFoundException($"MarketChart for {item.Coin.Name} was not found.", fileName);
+            }
+
+            await using var stream = File.OpenRead(fileName);
+            var prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
+
+            var firstAvailableDate = prices?
+                .Where(row => row is { Length: >= 2 } && row[0].HasValue && row[1].HasValue)
+                .Select(row => DateOnly.FromDateTime(DateTime.UnixEpoch.AddMilliseconds((double)row[0]!.Value)))
+                .DefaultIfEmpty(DateOnly.MinValue)
+                .Min() ?? DateOnly.MinValue;
+
+            if (firstAvailableDate == DateOnly.MinValue)
+            {
+                throw new InvalidDataException($"MarketChart for {item.Coin.Name} contains no usable price data.");
+            }
+
+            if (transactionDate < firstAvailableDate)
+            {
+                throw new InvalidOperationException(
+                    $"Transaction date {transactionDate:yyyy-MM-dd} is before the first available " +
+                    $"MarketChart date for {item.Coin.Name} ({firstAvailableDate:yyyy-MM-dd}). Anti-dating a transaction this far back in time is not allowed due to the limited historical data available.");
+            }
         }
     }
 

@@ -1,0 +1,120 @@
+<local:BaseDialog
+    x:Class="CryptoPortfolioTracker.Dialogs.SupportDevelopmentDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CryptoPortfolioTracker.Dialogs"
+    x:Name="Root"
+    Title="Support CryptoPortfolioTracker"
+    DefaultButton="Primary"
+    PrimaryButtonText="Close">
+
+    <ScrollViewer MaxHeight="550" x:Name="DonationScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+            <StackPanel Spacing="8">
+                <FontIcon Glyph="&#xE006;"
+                          FontSize="32"
+                          Foreground="{ThemeResource SystemAccentColor}"
+                          HorizontalAlignment="Center"/>
+
+                <TextBlock
+                    Text="Support independent development"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"/>
+
+                <TextBlock
+                    Text="CryptoPortfolioTracker is independently developed and maintained. A lot of time and effort goes into improving the application, adding new features and keeping it compatible with the latest technologies."
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"/>
+
+                <TextBlock
+                    Text="If you enjoy using the application and would like to support its continued development, a voluntary donation is greatly appreciated. Thank you!"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"/>
+            </StackPanel>
+
+            <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefault}" />
+
+            <TextBlock
+                FontWeight="SemiBold"
+                Text="Choose the currency and network you want to use:"
+                TextWrapping="Wrap" />
+
+            <RadioButtons
+                x:Name="DonationCurrencySelector"
+                SelectionChanged="DonationCurrencySelector_SelectionChanged">
+                <RadioButton Content="Bitcoin (BTC) - Bitcoin network" Tag="BTC" />
+                <RadioButton Content="Ethereum (ETH) - Ethereum mainnet" Tag="ETH" />
+                <RadioButton Content="Solana (SOL) - Solana network" Tag="SOL" />
+                <RadioButton Content="USD Coin (USDC) - Arbitrum One" Tag="USDC_ARB" />
+                <RadioButton Content="USD Coin (USDC) - BNB Smart Chain (BSC)" Tag="USDC_BSC" />
+            </RadioButtons>
+
+            <Border
+                x:Name="DonationDetailsPanel"
+                Padding="16"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                Visibility="Collapsed">
+
+                <StackPanel Spacing="12" >
+                    <TextBlock
+                        x:Name="SelectedCurrencyText"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap" />
+
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="345"/>
+                            <ColumnDefinition Width="120"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        
+                        
+                        <TextBlock
+                            Grid.Column="0"
+                            x:Name="DonationAddressTextBox"
+                            Foreground="DarkGoldenrod"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            TextWrapping="Wrap"/>
+
+                        <Button
+                            x:Name="CopyAddressButton"
+                            Grid.Column="1"
+                            Content="Copy address"
+                            VerticalAlignment="Top"
+                            Click="CopyAddress_Click" />
+                    </Grid>
+
+                    <TextBlock
+                        Text="Only scan this QR code if the currency and network above match your wallet."
+                        TextWrapping="Wrap" />
+
+                    <Image
+                        x:Name="DonationQrImage"
+                        Width="150"
+                        Height="150"
+                        HorizontalAlignment="Center"
+                        Stretch="Uniform"
+                        Visibility="Collapsed" />
+
+                    <TextBlock
+                        x:Name="CopyStatusText"
+                        FontStyle="Italic"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock
+                FontWeight="SemiBold"
+                Text="Thank you for supporting CryptoPortfolioTracker!"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</local:BaseDialog>

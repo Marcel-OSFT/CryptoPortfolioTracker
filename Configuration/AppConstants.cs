@@ -45,7 +45,11 @@ public static class AppConstants
     public static string ScheduledTaskExe { get; set; } = string.Empty;
     public static string PowerShellScriptPs1 { get; set; } = string.Empty;
     public static string AuthStateFile { get; set; } = string.Empty;
-
+    public static string BtcAddress { get; private set; } = string.Empty;
+    public static string EthAddress { get; private set; } = string.Empty;
+    public static string UsdcBscAddress { get; private set; } = string.Empty;
+    public static string SolAddress { get; private set; } = string.Empty;
+    public static string UsdcArbAddress { get; private set; } = string.Empty;
 
     public static void GetAppEnvironmentals()
     {
@@ -76,6 +80,58 @@ public static class AppConstants
             // Production mode
             AppConstants.ScheduledTaskExe = Path.Combine(AppConstants.AppPath, "MarketChartsUpdateService.exe");
         }
+
     }
 
+    public static async Task GetCryptoAddressesForDonationDialog()
+    {
+        /* Temporary output file to work with (located in AppData)*/
+        var temp_file = AppConstants.AppDataPath + "\\addresses.txt";
+        var addressesUrl = AppConstants.Url + "//addresses.txt";
+
+        /* Use the WebClient class to download the file from your server */
+        using (var httpClient = new HttpClient())
+        {
+            try
+            {
+                var response = await httpClient.GetAsync(addressesUrl);
+
+                using var fs = new FileStream(temp_file, FileMode.Create);
+                await response.Content.CopyToAsync(fs);
+            }
+            catch (Exception)
+            {
+                /* Handle exceptions */
+                return;
+            }
+        }
+
+        /* Check if temporary file was downloaded of not */
+        if (File.Exists(temp_file))
+        {
+            /* Get the file content and split it in two */
+            var address_data = (await File.ReadAllTextAsync(temp_file)).Split(';');
+
+            /* Variable to store the app new version (without the periods)*/
+            BtcAddress = ParseAddress(address_data[0], "BTC");
+            EthAddress = ParseAddress(address_data[1], "ETH");
+            UsdcBscAddress = ParseAddress(address_data[2], "USDC (bsc)");
+
+        }
+        /* Delete the temporary file after using it */
+        if (File.Exists(temp_file))
+        {
+            File.Delete(temp_file);
+        }
+    }
+
+    private static string ParseAddress(string address_data, string coinName)
+    {
+        var parts = address_data.Split('\t', 2, StringSplitOptions.TrimEntries);
+
+        if (parts.Length == 2 && parts[0].Contains(coinName, StringComparison.OrdinalIgnoreCase))
+            return parts[1].Trim();
+        else
+            return string.Empty;    
+    }
 }

@@ -112,6 +112,13 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
 
+                <NavigationViewItem l:Uids.Uid="Navigation_Donate" Tag="Donate" Style="{StaticResource FooterNavItemStyle}" Foreground="DarkGoldenrod">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEB52;" FontSize="15" Foreground="DarkGoldenrod"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+
+
                 <NavigationViewItem l:Uids.Uid="Navigation_Help" Tag="Help" Style="{StaticResource FooterNavItemStyle}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE897;" FontSize="15"/>
