@@ -233,6 +233,14 @@ public partial class TransactionService : ObservableObject, ITransactionService
 
     public async Task<Result<int>> EditTransaction(Transaction transactionNew, Transaction transactionOld)
     {
+        if (transactionNew is null)
+        {
+            return new Result<int>(new ArgumentNullException(nameof(transactionNew)));
+        }
+        if (transactionOld is null)
+        {
+            return new Result<int>(new ArgumentNullException(nameof(transactionOld)));
+        }
         var context = Context;
 
         var validation = ValidateTransaction(transactionNew, transactionOld);
@@ -259,16 +267,24 @@ public partial class TransactionService : ObservableObject, ITransactionService
 
         if (!comparison.MutationsChanged)
         {
-            await UpdateTransactionMetadataAsync(transactionNew, transactionOld, context);
-            return transactionOld.Id;
+            try
+            {
+                await UpdateTransactionMetadataAsync(transactionNew, transactionOld, context);
+                return transactionOld.Id;
+            }
+            catch (Exception ex)
+            {
+                RejectChanges();
+                return new Result<int>(ex);
+            }
+            finally
+            {
+                context.ChangeTracker?.Clear();
+            }
         }
 
         //*** Normal Edit flow -> proccess the modified mutations
         context.ChangeTracker?.Clear();
-        if (transactionOld == null || transactionNew == null)
-        {
-            return 0;
-        }
         try
         {
             var transactionToEdit = await context.Transactions
@@ -737,80 +753,134 @@ public partial class TransactionService : ObservableObject, ITransactionService
 
     public async Task<List<Transaction>> GetTransactionsByAsset(int assetId)
     {
-        var context = Context;
-        if (assetId <= 0) { return new List<Transaction>(); }
-        try
+        if (assetId <= 0) { return []; }
+
+        var assetTransactions = await Context.Transactions
+            .Where(transaction => transaction.Mutations.Any(mutation => mutation.Asset.Id == assetId))
+            .Include(transaction => transaction.Mutations)
+                .ThenInclude(mutation => mutation.Asset)
+                    .ThenInclude(asset => asset.Coin)
+            .Include(transaction => transaction.Mutations)
+                .ThenInclude(mutation => mutation.Asset)
+                    .ThenInclude(asset => asset.Account)
+            .OrderByDescending(transaction => transaction.Id)
+            .ToListAsync();
+
+        foreach (var item in assetTransactions)
         {
-            var assetTransactions = await context.Mutations
-                .Where(c => c.Asset.Id == assetId)
-                .Include(t => t.Transaction)
-                .ThenInclude(m => m.Mutations)
-                .ThenInclude(a => a.Asset)
-                .ThenInclude(ac => ac.Account)
-                .GroupBy(g => g.Transaction.Id)
+            item.RequestedAsset = item.Mutations
+                .FirstOrDefault(mutation => mutation.Asset.Id == assetId)?.Asset ?? new Asset();
 
-                .Select(grouped => new Transaction
-                {
-                    Id = grouped.Key,
-                    RequestedAsset = grouped.Select(a => a.Asset).SingleOrDefault(w => w.Id == assetId) ?? new Asset(),
-                    TimeStamp = grouped.Select(t => t.Transaction.TimeStamp).SingleOrDefault(),
-                    Note = grouped.Select(t => t.Transaction.Note).SingleOrDefault() ?? string.Empty,
-                    Mutations = grouped.Select(t => t.Transaction.Mutations).SingleOrDefault() ?? new List<Mutation>(),
-                })
-                .OrderByDescending(o => o.Id)
-                .ToListAsync();
-
-            foreach (var item in assetTransactions)
-            {
-                item.ExtractDetailsFromMutations();
-            }
-            assetTransactions ??= [];
-
-            return assetTransactions;
+            item.ExtractDetailsFromMutations();
         }
-        catch (Exception)
-        {
-            return new List<Transaction>();
-        }
+
+        return assetTransactions;
     }
+
+    //public async Task<List<Transaction>> GetTransactionsByAsset(int assetId)
+    //{
+    //    var context = Context;
+    //    if (assetId <= 0) { return new List<Transaction>(); }
+    //    //try
+    //    //{
+    //        var assetTransactions = await context.Mutations
+    //            .Where(c => c.Asset.Id == assetId)
+    //            .Include(t => t.Transaction)
+    //            .ThenInclude(m => m.Mutations)
+    //            .ThenInclude(a => a.Asset)
+    //            .ThenInclude(ac => ac.Account)
+    //            .GroupBy(g => g.Transaction.Id)
+
+    //            .Select(grouped => new Transaction
+    //            {
+    //                Id = grouped.Key,
+    //                RequestedAsset = grouped.Select(a => a.Asset).SingleOrDefault(w => w.Id == assetId) ?? new Asset(),
+    //                TimeStamp = grouped.Select(t => t.Transaction.TimeStamp).SingleOrDefault(),
+    //                Note = grouped.Select(t => t.Transaction.Note).SingleOrDefault() ?? string.Empty,
+    //                Mutations = grouped.Select(t => t.Transaction.Mutations).SingleOrDefault() ?? new List<Mutation>(),
+    //            })
+    //            .OrderByDescending(o => o.Id)
+    //            .ToListAsync();
+
+    //        foreach (var item in assetTransactions)
+    //        {
+    //            item.ExtractDetailsFromMutations();
+    //        }
+    //        assetTransactions ??= [];
+
+    //        return assetTransactions;
+    //    //}
+    //    //catch (Exception)
+    //    //{
+    //    //    return new List<Transaction>();
+    //    //}
+    //}
 
     public async Task<List<Transaction>> GetTransactionsByCoin(int coinId)
     {
-        var context = Context;
         if (coinId <= 0) { return []; }
-        try
-        {
-            var coinTransactions = await context.Mutations
-                .Where(c => c.Asset.Coin.Id == coinId)
-                .Include(t => t.Transaction)
-                .ThenInclude(m => m.Mutations)
-                .ThenInclude(a => a.Asset)
-                .ThenInclude(ac => ac.Account)
-                .GroupBy(g => g.Transaction.Id)
 
-                .Select(grouped => new Transaction
-                {
-                    Id = grouped.Key,
-                    RequestedAsset = grouped.Select(a => a.Asset).SingleOrDefault(w => w.Coin.Id == coinId) ?? new Asset(),
-                    TimeStamp = grouped.Select(t => t.Transaction.TimeStamp).SingleOrDefault(),
-                    Note = grouped.Select(t => t.Transaction.Note).SingleOrDefault() ?? string.Empty,
-                    Mutations = grouped.Select(t => t.Transaction.Mutations).SingleOrDefault() ?? new List<Mutation>(),
-                })
-                .OrderByDescending(o => o.Id)
-                .ToListAsync();
+        var coinTransactions = await Context.Transactions
+            .Where(transaction => transaction.Mutations.Any(mutation => mutation.Asset.Coin.Id == coinId))
+            .Include(transaction => transaction.Mutations)
+                .ThenInclude(mutation => mutation.Asset)
+                    .ThenInclude(asset => asset.Coin)
+            .Include(transaction => transaction.Mutations)
+                .ThenInclude(mutation => mutation.Asset)
+                    .ThenInclude(asset => asset.Account)
+            .OrderByDescending(transaction => transaction.Id)
+            .ToListAsync();
 
-            foreach (var item in coinTransactions)
-            {
-                item.ExtractDetailsFromMutations();
-            }
-            coinTransactions ??= [];
-            return coinTransactions;
-        }
-        catch (Exception)
+        foreach (var item in coinTransactions)
         {
-            return new List<Transaction>();
+            item.RequestedAsset = item.Mutations
+                .Where(mutation => mutation.Asset.Coin.Id == coinId)
+                .Select(mutation => mutation.Asset)
+                .FirstOrDefault() ?? new Asset();
+
+            item.ExtractDetailsFromMutations();
         }
+
+        return coinTransactions;
     }
+
+    //public async Task<List<Transaction>> GetTransactionsByCoin(int coinId)
+    //{
+    //    var context = Context;
+    //    if (coinId <= 0) { return []; }
+    //    //try
+    //    //{
+    //        var coinTransactions = await context.Mutations
+    //            .Where(c => c.Asset.Coin.Id == coinId)
+    //            .Include(t => t.Transaction)
+    //            .ThenInclude(m => m.Mutations)
+    //            .ThenInclude(a => a.Asset)
+    //            .ThenInclude(ac => ac.Account)
+    //            .GroupBy(g => g.Transaction.Id)
+
+    //            .Select(grouped => new Transaction
+    //            {
+    //                Id = grouped.Key,
+    //                RequestedAsset = grouped.Select(a => a.Asset).SingleOrDefault(w => w.Coin.Id == coinId) ?? new Asset(),
+    //                TimeStamp = grouped.Select(t => t.Transaction.TimeStamp).SingleOrDefault(),
+    //                Note = grouped.Select(t => t.Transaction.Note).SingleOrDefault() ?? string.Empty,
+    //                Mutations = grouped.Select(t => t.Transaction.Mutations).SingleOrDefault() ?? new List<Mutation>(),
+    //            })
+    //            .OrderByDescending(o => o.Id)
+    //            .ToListAsync();
+
+    //        foreach (var item in coinTransactions)
+    //        {
+    //            item.ExtractDetailsFromMutations();
+    //        }
+    //        coinTransactions ??= [];
+    //        return coinTransactions;
+    //    //}
+    //    //catch (Exception ex)
+    //    //{
+    //    //    return new List<Transaction>();
+    //    //}
+    //}
 
     public async Task<Result<bool>> IsCoinStablecoin(string symbolName)
     {
@@ -1191,6 +1261,7 @@ public partial class TransactionService : ObservableObject, ITransactionService
     private static async Task UpdateTransactionMetadataAsync(Transaction transactionNew, Transaction _transactionToEdit, PortfolioContext context)
     {
         //*** proccess only transaction info, no mutations
+       
         var transactionToEdit = await context.Transactions
             .Include(x => x.Mutations)
             .SingleAsync(x => x.Id == _transactionToEdit.Id);
@@ -1603,39 +1674,66 @@ public partial class TransactionService : ObservableObject, ITransactionService
     private async Task EnsureTransactionDateIsCoveredByMarketChartsAsync(Transaction transaction)
     {
         var transactionDate = DateOnly.FromDateTime(transaction.TimeStamp);
+        var earliestBackfillableDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-364);
+        var context = Context;
 
         var charts = transaction.Mutations
-            .Select(mutation => mutation.Asset.Coin)
-            .Select(coin =>
+            .Select(mutation =>
             {
+                var coin = mutation.Asset.Coin;
                 if (string.IsNullOrWhiteSpace(coin.ApiId))
                 {
                     throw new InvalidOperationException($"Coin '{coin.Name}' has no CoinGecko API id.");
                 }
 
                 var suffix = coin.Name.Contains("_pre-listing") ? "-prelisting" : "";
-                return (Coin: coin, ChartId: coin.ApiId + suffix);
+                return new
+                {
+                    Coin = coin,
+                    ChartId = coin.ApiId + suffix,
+                    IsNewAsset = mutation.Direction == MutationDirection.In && FindExistingAsset(context, mutation) is null
+                };
             })
             .GroupBy(item => item.ChartId, StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First());
+            .Select(group => new
+            {
+                Coin = group.First().Coin,
+                ChartId = group.Key,
+                IsNewAsset = group.All(item => item.IsNewAsset)
+            });
 
         foreach (var item in charts)
         {
             var fileName = Path.Combine(_appConstants.ChartsFolder, $"MarketChart_{item.ChartId}.json");
 
-            if (!File.Exists(fileName))
+            if (!File.Exists(fileName) && !item.IsNewAsset)
             {
                 throw new FileNotFoundException($"MarketChart for {item.Coin.Name} was not found.", fileName);
             }
 
-            await using var stream = File.OpenRead(fileName);
-            var prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
+            decimal?[][]? prices = null;
+            if (File.Exists(fileName) && new FileInfo(fileName).Length > 0)
+            {
+                await using var stream = File.OpenRead(fileName);
+                prices = await System.Text.Json.JsonSerializer.DeserializeAsync<decimal?[][]>(stream);
+            }
 
-            var firstAvailableDate = prices?
+            if (prices is null || prices.Length == 0)
+            {
+                if (transactionDate < earliestBackfillableDate)
+                {
+                    throw new InvalidOperationException(
+                        $"Transaction date {transactionDate:yyyy-MM-dd} is outside the 365-day history window that can be populated for {item.Coin.Name}.");
+                }
+
+                continue;
+            }
+
+            var firstAvailableDate = prices
                 .Where(row => row is { Length: >= 2 } && row[0].HasValue && row[1].HasValue)
                 .Select(row => DateOnly.FromDateTime(DateTime.UnixEpoch.AddMilliseconds((double)row[0]!.Value)))
                 .DefaultIfEmpty(DateOnly.MinValue)
-                .Min() ?? DateOnly.MinValue;
+                .Min();
 
             if (firstAvailableDate == DateOnly.MinValue)
             {

@@ -81,7 +81,6 @@ public partial class App : Application
 
     protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        await AppConstants.GetCryptoAddressesForDonationDialog();
         Splash = new SplashScreen();
         Splash.Activate();
         await Task.Delay(1000);
@@ -106,6 +105,7 @@ public partial class App : Application
             return;
         }
 
+        await AppConstants.GetCryptoAddressesForDonationDialog();
         // Start exchange-rate refresh as early as possible so the main page can display current data immediately.
         var exchangeRateService = Container.GetRequiredService<IExchangeRateService>();
         await exchangeRateService.CopyExchangeRatesMarketChartIfNeeded();

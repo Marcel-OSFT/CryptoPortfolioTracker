@@ -29,6 +29,25 @@ public partial class Settings : ObservableObject
         }
     }
 
+    public bool IsDarkThemeSuggestionPending
+    {
+        get => _store.Get(nameof(IsDarkThemeSuggestionPending), false);
+        set
+        {
+            _store.Set(nameof(IsDarkThemeSuggestionPending), value);
+            OnPropertyChanged(nameof(IsDarkThemeSuggestionPending));
+        }
+    }
+    public bool HasSeenDarkThemeSuggestion
+    {
+        get => _store.Get(nameof(HasSeenDarkThemeSuggestion), false);
+        set
+        {
+            _store.Set(nameof(HasSeenDarkThemeSuggestion), value);
+            OnPropertyChanged(nameof(HasSeenDarkThemeSuggestion));
+        }
+    }
+
     public string AppCultureLanguage
     {
         get => _store.Get("AppCultureLanguage", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower() == "nl" ? "nl" : "en-US");

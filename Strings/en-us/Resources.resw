@@ -708,10 +708,10 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>Dark</value>
   </data>
   <data name="Settings_AppTheme.Description" xml:space="preserve">
-    <value>Select Dark or Light color theme for the application.</value>
+    <value>Select Dark or Light color theme for the application. Dark theme may be easier on the eyes in low light and reduces the light emitted by your screen. The app is also primarily developed and tested using Dark theme.</value>
   </data>
   <data name="Settings_AppTheme.Header" xml:space="preserve">
-    <value>Theme</value>
+    <value> (preferably Dark)</value>
   </data>
   <data name="Settings_AppCulture.Description" xml:space="preserve">
     <value>Select the language you prefer for this app.</value>
@@ -1718,5 +1718,17 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
   </data>
   <data name="AboutDialog_DevelopmentSupport_Button.Text" xml:space="preserve">
     <value>Support the development</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Title" xml:space="preserve">
+    <value>Try Dark theme?</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Message" xml:space="preserve">
+    <value>Dark theme may be easier on the eyes in low light and reduces the light emitted by your screen. The app is also primarily developed and tested using Dark theme.</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Switch" xml:space="preserve">
+    <value>Switch to Dark</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_NotNow" xml:space="preserve">
+    <value>Not now</value>
   </data>
 </root>

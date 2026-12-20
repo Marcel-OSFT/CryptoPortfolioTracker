@@ -199,6 +199,21 @@
     <Content Update="Assets\bitcoin1_HeaderImage.jpg">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Update="Assets\Donation\bitcoin-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\ethereum-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\solana-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\usdc-arbitrum-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\usdc-bsc-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Update="Assets\MarketChart_ExchangeRates.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

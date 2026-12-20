@@ -710,10 +710,10 @@ Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfo
     <value>Donker</value>
   </data>
   <data name="Settings_AppTheme.Description" xml:space="preserve">
-    <value>Selecteer een donker of licht kleurenthema voor de toepassing.</value>
+    <value>Selecteer een donker of licht kleurenthema voor de toepassing. Het donkere thema kan prettiger zijn voor uw ogen bij weinig omgevingslicht en vermindert het licht dat uw scherm uitstraalt. De app wordt bovendien voornamelijk met het donkere thema ontwikkeld en getest.</value>
   </data>
   <data name="Settings_AppTheme.Header" xml:space="preserve">
-    <value>Thema</value>
+    <value>Thema (bij voorkeur Donker)</value>
   </data>
   <data name="Settings_AppCulture.Description" xml:space="preserve">
     <value>Selecteer uw taal voorkeur voor deze app.</value>
@@ -1718,5 +1718,17 @@ Begin met de volgende stappen:
   </data>
   <data name="AboutDialog_DevelopmentSupport_Button.Text" xml:space="preserve">
     <value>Steun de ontwikkeling</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Title" xml:space="preserve">
+    <value>Donker thema proberen?</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Message" xml:space="preserve">
+    <value>Het donkere thema kan prettiger zijn voor uw ogen bij weinig omgevingslicht en vermindert het licht dat uw scherm uitstraalt. De app wordt bovendien voornamelijk met het donkere thema ontwikkeld en getest.</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Switch" xml:space="preserve">
+    <value>Overschakelen naar donker</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_NotNow" xml:space="preserve">
+    <value>Niet nu</value>
   </data>
 </root>

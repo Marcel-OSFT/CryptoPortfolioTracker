@@ -10,6 +10,7 @@
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     x:Name="Root"
     Loaded="MainPage_Loaded"
+    Unloaded="MainPage_Unloaded"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -28,6 +29,25 @@
             <!--<Setter Property="MinHeight" Value="36" />-->
             <Setter Property="Margin" Value="0" />
         </Style>
+        <Storyboard x:Key="DonateHeartBeat" RepeatBehavior="00:01:00">
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DonateHeartScale" Storyboard.TargetProperty="ScaleX">
+                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.10" Value="1.28" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.18" Value="0.96" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.28" Value="1.22" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.38" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.80" Value="1" />
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="DonateHeartScale" Storyboard.TargetProperty="ScaleY">
+                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.10" Value="1.28" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.18" Value="0.96" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.28" Value="1.22" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.38" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.80" Value="1" />
+            </DoubleAnimationUsingKeyFrames>
+        </Storyboard>
+
     </Page.Resources>
 
     
@@ -212,9 +232,15 @@
                     </NavigationViewItem.Resources>
                     <NavigationViewItem.Icon>
                         <FontIcon
+                            x:Name="DonateHeartIcon"
                             FontFamily="Segoe MDL2 Assets"
                             Foreground="#EEBC3F"
-                            Glyph="&#xEB52;" />
+                            Glyph="&#xEB52;"
+                            RenderTransformOrigin="0.5,0.5">
+                            <FontIcon.RenderTransform>
+                                <ScaleTransform x:Name="DonateHeartScale" />
+                            </FontIcon.RenderTransform>
+                        </FontIcon>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
 

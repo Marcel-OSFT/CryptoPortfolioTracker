@@ -235,9 +235,19 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         //*** Tab 0 = Chart, Tab 1 = Transactions by Account, Tab 3 = Transactions by Coin
         ChartData = await _graphService.GetChartDataForAsset(SelectedAsset.Coin.ApiId, _appState.Currency);
 
-        ListTransactions = [with((await _transactionService.GetTransactionsByCoin(SelectedAsset.Coin.Id))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList())];
+        try
+        {
+            ListTransactions = [with((await _transactionService.GetTransactionsByCoin(SelectedAsset.Coin.Id))
+                .Select(ModelMapper.MapToDisplay)
+                .ToList())];
+        }
+        catch (Exception ex)
+        {
+            Logger?.Error(ex, "Exception occured while populating All Transactions for {SelectedAsset}", SelectedAsset.Coin.Name);
+            ListTransactions = [];
+        }
+
+
 
         ListAssetAccounts = [with((await _accountService.PopulateAccountsByAssetList(SelectedAsset.Coin.Id)).ToList())];
 
@@ -248,9 +258,17 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
             var firstAccount = ListAssetAccounts[0];
             if (firstAccount is not null)
             {
-                ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(firstAccount.AssetId))
-                    .Select(ModelMapper.MapToDisplay)
-                    .ToList())];
+                try
+                {
+                    ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(firstAccount.AssetId))
+                        .Select(ModelMapper.MapToDisplay)
+                        .ToList())];
+                }
+                catch (Exception ex)
+                {
+                    Logger?.Error(ex, "Exception occured while populating Asset Transactions for {SelectedAsset}", SelectedAsset.Coin.Name);
+                    ListAssetTransactions = [];
+                }
             }
         }
         //get the data regarding In and Out transactions for the ChartsControl
@@ -560,9 +578,13 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         ListAssetTransactions = null;
         ListAssetTransactions = temp1;
 
-        var temp2 = ListAssetTotals;
+        var temp2 = ListTransactions;
+        ListTransactions = null;
+        ListTransactions = temp2;
+
+        var temp3 = ListAssetTotals;
         ListAssetTotals = null;
-        ListAssetTotals = temp2;
+        ListAssetTotals = temp3;
     }
 
     partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
@@ -862,11 +884,16 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
             case UpdateAction.Remove:
                 await _transactionService.RemoveFromListAssetTransactions(modifiedTransaction);
                 var transactionToDelete = ListAssetTransactions?.FirstOrDefault(x => x.Id == modifiedTransaction.Id);
-                if (transactionToDelete is null) return;
-                ListAssetTransactions?.Remove(transactionToDelete);
+                if (transactionToDelete is not null)
+                {
+                    ListAssetTransactions?.Remove(transactionToDelete);
+                }
+                
                 transactionToDelete = ListTransactions?.FirstOrDefault(x => x.Id == modifiedTransaction.Id);
-                if (transactionToDelete is null) return;
-                ListTransactions?.Remove(transactionToDelete);
+                if (transactionToDelete is not null)
+                {
+                    ListTransactions?.Remove(transactionToDelete);
+                }
                 break;
         }
     }
