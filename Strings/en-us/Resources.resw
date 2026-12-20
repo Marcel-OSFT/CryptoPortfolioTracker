@@ -708,10 +708,10 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>Dark</value>
   </data>
   <data name="Settings_AppTheme.Description" xml:space="preserve">
-    <value>Select Dark or Light color theme for the application.</value>
+    <value>Select Dark or Light color theme for the application. Dark theme may be easier on the eyes in low light and reduces the light emitted by your screen. The app is also primarily developed and tested using Dark theme.</value>
   </data>
   <data name="Settings_AppTheme.Header" xml:space="preserve">
-    <value>Theme</value>
+    <value> (preferably Dark)</value>
   </data>
   <data name="Settings_AppCulture.Description" xml:space="preserve">
     <value>Select the language you prefer for this app.</value>
@@ -870,28 +870,22 @@ Build up your assets by adding transactions using the 'Add Transaction' button a
     <value>About</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub2.Text" xml:space="preserve">
-    <value>CoinGecko’s Public API has a rate limit of 5 to 15 calls per minute, depending on usage conditions worldwide. Most of the time it turns out to be around 5 requests per minute. When a 'Too Many Requests' occurs then a 30 seconds timeout is build in before re-trying the request.</value>
+    <value>The public API has a usage limit. Depending on global traffic, it can typically process between 5 and 15 requests per minute. If this limit is exceeded, the application will wait 30 seconds before retrying the request.</value>
   </data>
   <data name="AboutDialog_CoinGecko_Title.Text" xml:space="preserve">
-    <value>CoinGecko public API</value>
+    <value>CoinGecko Market data</value>
   </data>
   <data name="AboutDialog_Contact_Sub1.Text" xml:space="preserve">
-    <value>The navigation menu on the left has an 'Help' option which opens a PDF document in your browser. This document is updated regularly, if needed.</value>
+    <value>You can access the manual via the Help option in the navigation menu. It is displayed in your browser as a PDF document and is updated regularly.</value>
   </data>
   <data name="AboutDialog_Contact_Sub2a.Text" xml:space="preserve">
-    <value>Need for additional support or do you have a question, comment or request? Please feel free to send me an email (</value>
+    <value>Do you have a question, comment, or suggestion? Feel free to contact me via email: </value>
   </data>
   <data name="AboutDialog_Contact_Sub2b.Text" xml:space="preserve">
-    <value>) or contact me on Discord (</value>
+    <value> or Discord: </value>
   </data>
   <data name="AboutDialog_Contact_Title.Text" xml:space="preserve">
     <value>Contact and Support</value>
-  </data>
-  <data name="AboutDialog_Donation_Sub.Text" xml:space="preserve">
-    <value>If you find this app valuable and would like to support further development, you can make a donation to one of the following addresses:</value>
-  </data>
-  <data name="AboutDialog_Donation_Title.Text" xml:space="preserve">
-    <value>Donation</value>
   </data>
   <data name="AboutDialog_Version.Text" xml:space="preserve">
     <value>Version</value>
@@ -1645,7 +1639,7 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
     <value>Quantity was limited to the available maximum</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
-    <value>This app is retrieving its data using the public API provided by CoinGecko, a Crypto market data aggregator.</value>
+    <value>CryptoPortfolioTracker retrieves current market and price data via the public API of CoinGecko, a provider of crypto market data.</value>
   </data>
   <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
     <value>Amount</value>
@@ -1679,5 +1673,62 @@ Go to Help and What's New  for more documentation about the Crypto Portfolio Tra
   </data>
   <data name="AssetsChart_Outgoing" xml:space="preserve">
     <value>Outgoing</value>
+  </data>
+  <data name="GraphView_NoData.Text" xml:space="preserve">
+    <value>No data available yet.</value>
+  </data>
+  <data name="PieControl_NoData.Text" xml:space="preserve">
+    <value>No data available yet.</value>
+  </data>
+  <data name="AssetsChart_EmptyMessage.Text" xml:space="preserve">
+    <value>No data available yet. During the day, the MarketUpdateService Task will populate the data.</value>
+  </data>
+  <data name="Navigation_Donate.Content" xml:space="preserve">
+    <value>Support Development</value>
+  </data>
+  <data name="SupportDialog_SubTitle.Text" xml:space="preserve">
+    <value>Support independent development</value>
+  </data>
+  <data name="SupportDialog_Explainer.Text" xml:space="preserve">
+    <value>CryptoPortfolioTracker is independently developed and maintained. A lot of time and effort goes into improving the application, adding new features and keeping it compatible with the latest technologies.</value>
+  </data>
+  <data name="SupportDialog_Explainer2.Text" xml:space="preserve">
+    <value>If you enjoy using the application and would like to support its continued development, a voluntary donation is greatly appreciated. Thank you!</value>
+  </data>
+  <data name="SupportDialog_OptionsTitle.Text" xml:space="preserve">
+    <value>Choose the currency and network you want to use:</value>
+  </data>
+  <data name="SupportDialog_CopyBtn.Content" xml:space="preserve">
+    <value>Copy address</value>
+  </data>
+  <data name="SupportDialog_QrMsg.Text" xml:space="preserve">
+    <value>Only scan this QR code if the currency and network above match your wallet.</value>
+  </data>
+  <data name="SupportDialog_ThankYou.Text" xml:space="preserve">
+    <value>Thank you for supporting CryptoPortfolioTracker!</value>
+  </data>
+  <data name="AboutDialog_Description.Text" xml:space="preserve">
+    <value>Manage your crypto portfolios and easily track your transactions, current values, and returns.</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Title.Text" xml:space="preserve">
+    <value>Contribute to further development</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Sub.Text" xml:space="preserve">
+    <value>Do you find CryptoPortfolioTracker valuable? A voluntary donation helps support the further development and maintenance of the application.</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Button.Text" xml:space="preserve">
+    <value>Support the development</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Title" xml:space="preserve">
+    <value>Try Dark theme?</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Message" xml:space="preserve">
+    <value>Dark theme may be easier on the eyes in low light and reduces the light emitted by your screen. The app is also primarily developed and tested using Dark theme.</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Switch" xml:space="preserve">
+    <value>Switch to Dark</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_NotNow" xml:space="preserve">
+    <value>Not now</value>
   </data>
 </root>

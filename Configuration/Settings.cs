@@ -21,11 +21,30 @@ public partial class Settings : ObservableObject
 
     public ElementTheme AppTheme
     {
-        get => _store.Get("AppTheme", ElementTheme.Default);
+        get => _store.Get("AppTheme", ElementTheme.Dark);
         set
         {
             _store.Set("AppTheme", value);
             OnPropertyChanged(nameof(AppTheme));
+        }
+    }
+
+    public bool IsDarkThemeSuggestionPending
+    {
+        get => _store.Get(nameof(IsDarkThemeSuggestionPending), false);
+        set
+        {
+            _store.Set(nameof(IsDarkThemeSuggestionPending), value);
+            OnPropertyChanged(nameof(IsDarkThemeSuggestionPending));
+        }
+    }
+    public bool HasSeenDarkThemeSuggestion
+    {
+        get => _store.Get(nameof(HasSeenDarkThemeSuggestion), false);
+        set
+        {
+            _store.Set(nameof(HasSeenDarkThemeSuggestion), value);
+            OnPropertyChanged(nameof(HasSeenDarkThemeSuggestion));
         }
     }
 

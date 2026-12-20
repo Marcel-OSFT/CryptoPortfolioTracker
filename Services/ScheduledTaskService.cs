@@ -8,6 +8,7 @@ namespace CryptoPortfolioTracker.Services
         private readonly Func<string, string> _getLocalizedString;
         private readonly string _scheduledTaskName;
         private readonly string _taskDescription;
+        private bool _taskNeedsUpdatedSettings;
 
         public ScheduledTaskService(string scheduledTaskName, string exePath, string triggerTime, string taskDescription, Func<string, string> getLocalizedString)
         {
@@ -19,7 +20,7 @@ namespace CryptoPortfolioTracker.Services
 
         public async System.Threading.Tasks.Task SetupScheduledTaskAsync(Window? splash)
         {
-            var registered = await IsTaskRegisteredAsync();
+            var registered = await IsTaskProperlyRegisteredAsync();
             if (!registered)
             {
                 if (!AdminCheck.IsRunAsAdmin())
@@ -27,12 +28,12 @@ namespace CryptoPortfolioTracker.Services
                     var dialog = new ContentDialog
                     {
                         Title = _getLocalizedString("Messages_ScheduledTask_Title"),
-                        Content = _getLocalizedString("Messages_ScheduledTask_Explainer"),
+                        Content = _taskNeedsUpdatedSettings ? _getLocalizedString("Messages_ScheduledTaskMod_Explainer") : _getLocalizedString("Messages_ScheduledTask_Explainer"),
                         XamlRoot = splash?.Content.XamlRoot,
                         CloseButtonText = "OK"
                     };
                     await dialog.ShowAsync();
-                    RestartAsAdmin();
+                    await RestartAsAdmin();
                 }
                 else
                 {
@@ -41,14 +42,48 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
-        private async Task<bool> IsTaskRegisteredAsync()
+        private System.Threading.Tasks.Task<bool> IsTaskProperlyRegisteredAsync()
         {
-            using (TaskService ts = new TaskService())
+            using TaskService ts = new TaskService();
+            TaskFolder folder = ts.GetFolder(@"\");
+            var task = folder.Tasks.FirstOrDefault(t => t.Name == _scheduledTaskName);
+
+            if (task is null)
             {
-                TaskFolder folder = ts.GetFolder(@"\");
-                var task = folder.Tasks.FirstOrDefault(t => t.Name == _scheduledTaskName);
-                return (task != null);
+                _taskNeedsUpdatedSettings = false;
+                return System.Threading.Tasks.Task.FromResult(false);
             }
+
+            _taskNeedsUpdatedSettings = !HasExpectedSettings(task);
+            return System.Threading.Tasks.Task.FromResult(!_taskNeedsUpdatedSettings);
+        }
+
+        private bool HasExpectedSettings(Microsoft.Win32.TaskScheduler.Task task)
+        {
+            var definition = task.Definition;
+            var action = definition.Actions.OfType<ExecAction>().SingleOrDefault();
+            var trigger = definition.Triggers.OfType<DailyTrigger>().SingleOrDefault();
+
+            return definition.RegistrationInfo.Description == _taskDescription
+                && definition.Principal.LogonType == TaskLogonType.InteractiveToken
+                && System.Security.Principal.WindowsIdentity.GetCurrent().Name.Contains(definition.Principal.UserId, StringComparison.OrdinalIgnoreCase)
+                && definition.Principal.RunLevel == TaskRunLevel.Highest
+                && definition.Actions.Count == 1
+                && action is not null
+#if !DEBUG
+                && string.Equals(Path.GetFullPath(action.Path), Path.GetFullPath(_exePath), StringComparison.OrdinalIgnoreCase)
+#endif
+                && definition.Triggers.Count == 1
+                && trigger is not null
+                && trigger.DaysInterval == 1
+                && trigger.StartBoundary.TimeOfDay == TimeSpan.FromHours(3)
+                && trigger.Repetition.Interval == TimeSpan.FromHours(1)
+                && trigger.Repetition.Duration == TimeSpan.FromHours(20)
+                && !definition.Settings.DisallowStartIfOnBatteries
+                && !definition.Settings.StopIfGoingOnBatteries
+                && !definition.Settings.RunOnlyIfIdle
+                && !definition.Settings.IdleSettings.StopOnIdleEnd
+                && definition.Settings.StartWhenAvailable;
         }
 
         private void RegisterScheduledTask()
@@ -70,6 +105,7 @@ namespace CryptoPortfolioTracker.Services
                 td.Settings.StopIfGoingOnBatteries = false;
                 td.Settings.RunOnlyIfIdle = false;
                 td.Settings.IdleSettings.StopOnIdleEnd = false;
+                td.Settings.StartWhenAvailable = true;
 
                 ts.RootFolder.RegisterTaskDefinition(_scheduledTaskName, td);
             }

@@ -6,6 +6,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32.TaskScheduler;
 using QuestPDF.Companion;
+using Microsoft.UI.Xaml.Media.Animation;
 using Task = System.Threading.Tasks.Task;
 
 namespace CryptoPortfolioTracker;
@@ -35,6 +36,7 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     private readonly IMessenger _messenger;
     private readonly DispatcherTimer _notificationTimer;
     private readonly IQuestPdfService _pdfService;
+    private readonly bool _showDarkThemeSuggestionThisLaunch;
 
     //[ObservableProperty]
     private SolidColorBrush _exchangeRateStatusBrush;
@@ -98,6 +100,16 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     public MainPage(IGraphUpdateService graphUpdateService, IPriceUpdateService priceUpdateService, IMessenger messenger, IQuestPdfService pdfService, IExchangeRateService exchangeRateService, IDialogService dialogService, Settings appSettings)
     {
         _appSettings = appSettings;
+        _showDarkThemeSuggestionThisLaunch = appSettings.IsDarkThemeSuggestionPending;
+
+        if (appSettings.HasSeenDarkThemeSuggestion)
+        {
+            appSettings.IsDarkThemeSuggestionPending = false;
+        }
+        else if (!_showDarkThemeSuggestionThisLaunch && appSettings.AppTheme == ElementTheme.Light)
+        {
+            appSettings.IsDarkThemeSuggestionPending = true;
+        }
         _exchangeRateService = exchangeRateService;
         _graphUpdateService = graphUpdateService;
         _priceUpdateService = priceUpdateService;
@@ -325,8 +337,15 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
 
     private async void MainPage_Loaded(object sender, RoutedEventArgs e)
     {
+        ((Storyboard)Resources["DonateHeartBeat"]).Begin();
+        
         _dialogService.XamlRoot = this.XamlRoot;
         _exchangeRateStatusTimer.Start();
+
+        if (_showDarkThemeSuggestionThisLaunch)
+        {
+            await ShowDarkThemeSuggestionIfNeeded();
+        }
 
         navigationView.SelectedItem = navigationView.MenuItems.OfType<NavigationViewItem>().First(x => x.Name == "AssetsView");
         DispatcherQueue.TryEnqueue(() => StatusGrid.Focus(FocusState.Programmatic));
@@ -351,7 +370,31 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
             if (_appSettings.IsCheckForUpdate)
             {
                 await CheckUpdateNow();
+                
             }
+        }
+    }
+
+    private async Task ShowDarkThemeSuggestionIfNeeded()
+    {
+        if (_appSettings.AppTheme != ElementTheme.Light || _appSettings.HasSeenDarkThemeSuggestion)
+        {
+            return;
+        }
+
+        var result = await _dialogService.ShowMessageAsync(
+            loc.GetLocalizedString("Messages_DarkThemeSuggestion_Title"),
+            loc.GetLocalizedString("Messages_DarkThemeSuggestion_Message"),
+            loc.GetLocalizedString("Messages_DarkThemeSuggestion_Switch"),
+            loc.GetLocalizedString("Messages_DarkThemeSuggestion_NotNow"));
+
+        _appSettings.HasSeenDarkThemeSuggestion = true;
+        _appSettings.IsDarkThemeSuggestionPending = false;
+
+        if (result == ContentDialogResult.Primary)
+        {
+            _appSettings.AppTheme = ElementTheme.Dark;
+            RequestedTheme = ElementTheme.Dark;
         }
     }
 
@@ -413,6 +456,11 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
                     case "About":
                         {
                             await _dialogService.ShowAsync<AboutDialog, bool>();
+                            break;
+                        }
+                    case "Donate":
+                        {
+                            await _dialogService.ShowAsync<SupportDevelopmentDialog, bool>();
                             break;
                         }
                 }
@@ -524,4 +572,9 @@ public partial class MainPage : Page, IRecipient<ExchangeRateMissingMessage>
     }
 
     #endregion Private Methods
+
+    private void MainPage_Unloaded(object sender, RoutedEventArgs e)
+    {
+        ((Storyboard)Resources["DonateHeartBeat"]).Stop();
+    }
 }

@@ -6,6 +6,7 @@ using LanguageExt.Common;
 using Newtonsoft.Json;
 using Polly;
 using Polly.Retry;
+using WinRT.CryptoPortfolioTrackerVtableClasses;
 
 namespace CryptoPortfolioTracker.Services
 {
@@ -32,10 +33,11 @@ namespace CryptoPortfolioTracker.Services
         private readonly Dictionary<int, double> _dailyExchangeRateLookup = new();
         private readonly List<DailyExchangeRate> _dailyExchangeRates = new();
         private readonly IMessenger _messenger;
+        private readonly Settings _appSettings;
         private double _eurUsdRate;
         private DateTime _lastMissingRateWarningUtc = DateTime.MinValue;
         private DateTimeOffset _lastUpdated;
-        private bool hasLoadRatesCalled = false;
+        //private bool hasLoadRatesCalled = false;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -72,11 +74,17 @@ namespace CryptoPortfolioTracker.Services
 
         private static ILogger Logger { get; set; } = Log.Logger.ForContext(Constants.SourceContextPropertyName, typeof(ExchangeRateService).Name.PadRight(22));
 
-        public ExchangeRateService(IMessenger messenger)
+        public ExchangeRateService(IMessenger messenger, Settings appSettings)
         {
             _messenger = messenger;
+            _appSettings = appSettings;
         }
 
+        /// <summary>
+        /// Copies the default provided exchange rates market chart if needed. one time operation.
+        /// source: Assets\MarketChart_ExchangeRates.json
+        /// destination: local_user\MarketCharts\MarketChart_ExchangeRates.json
+        /// </summary>
         public async Task CopyExchangeRatesMarketChartIfNeeded()
         {
             var sourceFilePath = Path.Combine(AppConstants.AppPath + "\\Assets\\MarketChart_ExchangeRates.json");
@@ -88,10 +96,13 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
+        /// <summary>
+        /// Loads the daily exchange rates for the period starting at the specified date.
+        /// </summary>
+        /// <param name="fromDate">The earliest date for which exchange rates should be loaded.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
         public async Task LoadDailyExchangeRates(DateTime fromDate)
         {
-            hasLoadRatesCalled = true;
-
             var sourceFilePath = Path.Combine(AppConstants.ChartsFolder, "MarketChart_ExchangeRates.json");
             if (!File.Exists(sourceFilePath))
             {
@@ -198,28 +209,34 @@ namespace CryptoPortfolioTracker.Services
             }
         }
 
+        /// <summary>
+        /// Attempts to retrieve the daily exchange rate for the specified date.
+        /// </summary>
+        /// <param name="date">The date for which to retrieve the exchange rate.</param>
+        /// <param name="rate">When this method succeeds, contains the exchange rate for the specified date.</param>
+        /// <returns><see langword="true"/> if a rate was found; otherwise, <see langword="false"/>.</returns>
         public bool TryGetDailyRate(DateOnly date, out double rate)
         {
-            if (!hasLoadRatesCalled)
-            {
-                rate = 0;
-                return false;
-            }
-
-            if (_dailyExchangeRateLookup.TryGetValue(date.DayNumber, out rate))
+            if (_dailyExchangeRateLookup is not null && _dailyExchangeRateLookup.TryGetValue(date.DayNumber, out rate))
             {
                 return true;
             }
 
             if (_dailyExchangeRates.Count == 0)
             {
-                var now = DateTime.UtcNow;
-                if (now - _lastMissingRateWarningUtc > TimeSpan.FromMinutes(1))
+                if (_lastMissingRateWarningUtc != default(DateTime))
                 {
-                    _messenger.Send(new ExchangeRateMissingMessage(date, "No historical exchange rate data has been loaded."));
-                    _lastMissingRateWarningUtc = now;
+                    var now = DateTime.UtcNow;
+                    if (now - _lastMissingRateWarningUtc > TimeSpan.FromMinutes(1))
+                    {
+                        _messenger.Send(new ExchangeRateMissingMessage(date, "No historical exchange rate data has been loaded."));
+                        _lastMissingRateWarningUtc = now;
+                    }
                 }
-
+                else
+                {
+                    _lastMissingRateWarningUtc = DateTime.UtcNow;
+                }
                 rate = 0;
                 return false;
             }
@@ -231,7 +248,7 @@ namespace CryptoPortfolioTracker.Services
             rate = closestRate.Rate;
 
             var warningTime = DateTime.UtcNow;
-            if (warningTime - _lastMissingRateWarningUtc > TimeSpan.FromMinutes(1))
+            if (_appSettings.Currency != "usd" && warningTime - _lastMissingRateWarningUtc > TimeSpan.FromMinutes(1))
             {
                 _messenger.Send(new ExchangeRateMissingMessage(
                     date,

@@ -710,10 +710,10 @@ Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfo
     <value>Donker</value>
   </data>
   <data name="Settings_AppTheme.Description" xml:space="preserve">
-    <value>Selecteer een donker of licht kleurenthema voor de toepassing.</value>
+    <value>Selecteer een donker of licht kleurenthema voor de toepassing. Het donkere thema kan prettiger zijn voor uw ogen bij weinig omgevingslicht en vermindert het licht dat uw scherm uitstraalt. De app wordt bovendien voornamelijk met het donkere thema ontwikkeld en getest.</value>
   </data>
   <data name="Settings_AppTheme.Header" xml:space="preserve">
-    <value>Thema</value>
+    <value>Thema (bij voorkeur Donker)</value>
   </data>
   <data name="Settings_AppCulture.Description" xml:space="preserve">
     <value>Selecteer uw taal voorkeur voor deze app.</value>
@@ -872,28 +872,22 @@ Ga naar 'Help' en 'Wat is er nieuw?' for meer documentatie over de Crypto Portfo
     <value>Over</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub2.Text" xml:space="preserve">
-    <value>De openbare API van CoinGecko heeft een snelheidslimiet van 5 tot 15 oproepen per minuut, afhankelijk van de gebruiksomstandigheden wereldwijd. Meestal blijkt het rond de 5 verzoeken per minuut te zijn. Wanneer er een 'Too Many Requests' optreedt, wordt er een time-out van 30 seconden aangehouden voordat het verzoek opnieuw wordt geprobeerd.</value>
+    <value>De openbare API kent een gebruikslimiet. Afhankelijk van de wereldwijde drukte kunnen doorgaans 5 tot 15 verzoeken per minuut worden verwerkt. Bij overschrijding wacht de applicatie 30 seconden voordat het verzoek opnieuw wordt geprobeerd.</value>
   </data>
   <data name="AboutDialog_CoinGecko_Title.Text" xml:space="preserve">
-    <value>CoinGecko openbare API</value>
+    <value>CoinGecko marktgegevens</value>
   </data>
   <data name="AboutDialog_Contact_Sub1.Text" xml:space="preserve">
-    <value>Het navigatiemenu aan de linkerkant heeft een 'Help'-optie waarmee een PDF-document in uw browser wordt geopend. Dit document wordt indien nodig regelmatig bijgewerkt.</value>
+    <value>Via de optie Help in het navigatiemenu kun je de handleiding openen. Deze wordt als PDF-document in je browser weergegeven en regelmatig bijgewerkt.</value>
   </data>
   <data name="AboutDialog_Contact_Sub2a.Text" xml:space="preserve">
-    <value>Heeft u behoefte aan extra ondersteuning of heeft u een vraag, opmerking of verzoek? Stuur mij gerust een e-mail (</value>
+    <value>Heb je een vraag, opmerking of suggestie? Neem gerust contact met mij op via e-mail: </value>
   </data>
   <data name="AboutDialog_Contact_Sub2b.Text" xml:space="preserve">
-    <value>) of neem contact met mij op via Discord (</value>
+    <value> of Discord: </value>
   </data>
   <data name="AboutDialog_Contact_Title.Text" xml:space="preserve">
     <value>Contact en ondersteuning</value>
-  </data>
-  <data name="AboutDialog_Donation_Sub.Text" xml:space="preserve">
-    <value>Als u deze app waardevol vindt en de verdere ontwikkeling wilt ondersteunen, kunt u een donatie doen op één van de volgende adressen:</value>
-  </data>
-  <data name="AboutDialog_Donation_Title.Text" xml:space="preserve">
-    <value>Donatie</value>
   </data>
   <data name="AboutDialog_Version.Text" xml:space="preserve">
     <value>Versie</value>
@@ -1645,7 +1639,7 @@ Begin met de volgende stappen:
     <value>De hoeveelheid was beperkt tot het beschikbare maximum</value>
   </data>
   <data name="AboutDialog_CoinGecko_Sub1.Text" xml:space="preserve">
-    <value>Deze app haalt zijn gegevens op met behulp van de openbare API van CoinGecko, een Crypto-marktgegevensaggregator.</value>
+    <value>CryptoPortfolioTracker haalt actuele markt- en koersgegevens op via de openbare API van CoinGecko, een aanbieder van cryptomarktgegevens.</value>
   </data>
   <data name="TransactionDialog_FeeQtyHeader" xml:space="preserve">
     <value>Hoeveelheid</value>
@@ -1679,5 +1673,62 @@ Begin met de volgende stappen:
   </data>
   <data name="AssetsChart_Outgoing" xml:space="preserve">
     <value>Uitgaand</value>
+  </data>
+  <data name="GraphView_NoData.Text" xml:space="preserve">
+    <value>Nog geen data beschikbaar.</value>
+  </data>
+  <data name="PieControl_NoData.Text" xml:space="preserve">
+    <value>Nog geen data beschikbaar.</value>
+  </data>
+  <data name="AssetsChart_EmptyMessage.Text" xml:space="preserve">
+    <value>Er zijn nog geen gegevens beschikbaar. Gedurende de dag zal de taak MarketUpdateService de gegevens aanvullen.</value>
+  </data>
+  <data name="Navigation_Donate.Content" xml:space="preserve">
+    <value>Steun de ontwikkeling</value>
+  </data>
+  <data name="SupportDialog_SubTitle.Text" xml:space="preserve">
+    <value>Ondersteun onafhankelijke ontwikkeling</value>
+  </data>
+  <data name="SupportDialog_Explainer.Text" xml:space="preserve">
+    <value>CryptoPortfolioTracker wordt onafhankelijk ontwikkeld en onderhouden. Er wordt veel tijd en moeite gestoken in het verbeteren van de applicatie, het toevoegen van nieuwe functies en het compatibel houden met de nieuwste technologieën.</value>
+  </data>
+  <data name="SupportDialog_Explainer2.Text" xml:space="preserve">
+    <value>Als u de applicatie met veel plezier gebruikt en de verdere ontwikkeling ervan wilt ondersteunen, wordt een vrijwillige donatie zeer op prijs gesteld. Bedankt!</value>
+  </data>
+  <data name="SupportDialog_OptionsTitle.Text" xml:space="preserve">
+    <value>Kies de valuta en het netwerk die je wilt gebruiken:</value>
+  </data>
+  <data name="SupportDialog_CopyBtn.Content" xml:space="preserve">
+    <value>Adres kopiëren</value>
+  </data>
+  <data name="SupportDialog_QrMsg.Text" xml:space="preserve">
+    <value>Scan deze QR-code alleen als de valuta en het netwerk hierboven overeenkomen met je wallet.</value>
+  </data>
+  <data name="SupportDialog_ThankYou.Text" xml:space="preserve">
+    <value>Bedankt voor je steun aan CryptoPortfolioTracker!</value>
+  </data>
+  <data name="AboutDialog_Description.Text" xml:space="preserve">
+    <value>Beheer je cryptoportefeuilles en volg eenvoudig je transacties, actuele waarden en rendement.</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Title.Text" xml:space="preserve">
+    <value>Draag bij aan de verdere ontwikkeling</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Sub.Text" xml:space="preserve">
+    <value>Vind je CryptoPortfolioTracker waardevol? Met een vrijwillige donatie help je de verdere ontwikkeling en het onderhoud van de applicatie te ondersteunen.</value>
+  </data>
+  <data name="AboutDialog_DevelopmentSupport_Button.Text" xml:space="preserve">
+    <value>Steun de ontwikkeling</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Title" xml:space="preserve">
+    <value>Donker thema proberen?</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Message" xml:space="preserve">
+    <value>Het donkere thema kan prettiger zijn voor uw ogen bij weinig omgevingslicht en vermindert het licht dat uw scherm uitstraalt. De app wordt bovendien voornamelijk met het donkere thema ontwikkeld en getest.</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_Switch" xml:space="preserve">
+    <value>Overschakelen naar donker</value>
+  </data>
+  <data name="Messages_DarkThemeSuggestion_NotNow" xml:space="preserve">
+    <value>Niet nu</value>
   </data>
 </root>

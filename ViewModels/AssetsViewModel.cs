@@ -174,11 +174,11 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                 await (await _transactionService.DeleteTransaction(domainTransaction))
                          .Match(Succ: async s =>
                          {
-                             await RemoveFromListAssetTransactions(domainTransaction);
+                             await _graphService.RegisterModification(domainTransaction.TimeStamp);
+                             await UpdateListAssetTransactions(domainTransaction, UpdateAction.Remove);
                              await UpdateListAssetAccount(domainTransaction);
                              await UpdateListAssetTotals(domainTransaction);
                              RaiseAssetOrderChanged(); //*** this will keep the selected item in view
-                             await _graphService.RegisterModification(domainTransaction);
                          },
                             Fail: async err =>
                             {
@@ -235,9 +235,19 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         //*** Tab 0 = Chart, Tab 1 = Transactions by Account, Tab 3 = Transactions by Coin
         ChartData = await _graphService.GetChartDataForAsset(SelectedAsset.Coin.ApiId, _appState.Currency);
 
-        ListTransactions = [with((await _transactionService.GetTransactionsByCoin(SelectedAsset.Coin.Id))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList())];
+        try
+        {
+            ListTransactions = [with((await _transactionService.GetTransactionsByCoin(SelectedAsset.Coin.Id))
+                .Select(ModelMapper.MapToDisplay)
+                .ToList())];
+        }
+        catch (Exception ex)
+        {
+            Logger?.Error(ex, "Exception occured while populating All Transactions for {SelectedAsset}", SelectedAsset.Coin.Name);
+            ListTransactions = [];
+        }
+
+
 
         ListAssetAccounts = [with((await _accountService.PopulateAccountsByAssetList(SelectedAsset.Coin.Id)).ToList())];
 
@@ -248,9 +258,17 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
             var firstAccount = ListAssetAccounts[0];
             if (firstAccount is not null)
             {
-                ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(firstAccount.AssetId))
-                    .Select(ModelMapper.MapToDisplay)
-                    .ToList())];
+                try
+                {
+                    ListAssetTransactions = [with((await _transactionService.GetTransactionsByAsset(firstAccount.AssetId))
+                        .Select(ModelMapper.MapToDisplay)
+                        .ToList())];
+                }
+                catch (Exception ex)
+                {
+                    Logger?.Error(ex, "Exception occured while populating Asset Transactions for {SelectedAsset}", SelectedAsset.Coin.Name);
+                    ListAssetTransactions = [];
+                }
             }
         }
         //get the data regarding In and Out transactions for the ChartsControl
@@ -289,7 +307,7 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         var loc = Localizer.Get();
         try
         {
-            Logger.Information("Showing Transaction Dialog for Adding");
+            Logger?.Information("Showing Transaction Dialog for Adding");
 
             var transaction = await _dialogService.ShowAsync<TransactionDialog, Transaction>(new TransactionDialogParameters(DialogAction.Add, null));
 
@@ -301,9 +319,10 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                     {
                         await UpdateListAssetTotals(transaction);
                         //check if new transaction is anti-dated
+                        // if so then portfoliograph needs to be recalculated from that date onwards
                         if (transaction.TimeStamp.Date < DateTime.Now.Date)
                         {
-                            await _graphService.RegisterModification(transaction, null);
+                            await _graphService.RegisterModification(transaction.TimeStamp, default);
                         }
                     },
                         Fail: async err =>
@@ -334,21 +353,24 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         var loc = Localizer.Get();
         try
         {
-            Logger.Information("Showing Transaction Dialog for Editing");
+            Logger?.Information("Showing Transaction Dialog for Editing");
             var modifiedTransaction = await _dialogService.ShowAsync<TransactionDialog, Transaction>(new TransactionDialogParameters(DialogAction.Edit, domainTransactionToEdit));
 
             if (modifiedTransaction != null)
             {
-                Logger.Information("Editing Transaction ({0}) - {1}", transactionToEdit.Id, transactionToEdit.Details.TransactionType);
+                Logger?.Information("Editing Transaction ({0}) - {1}", transactionToEdit.Id, transactionToEdit.Details.TransactionType);
+                var timeStampA = domainTransactionToEdit.TimeStamp;
+                var timeStampB = modifiedTransaction.TimeStamp; 
+
                 await (await _transactionService.EditTransaction(modifiedTransaction, domainTransactionToEdit))
                         .Match(Succ: async newAsset =>
                         {
+                            await _graphService.RegisterModification(timeStampA, timeStampB);
                             await UpdateListAssetTotals(modifiedTransaction);
                             await UpdateListAssetAccount(modifiedTransaction);
-                            await UpdateListAssetTransactions(modifiedTransaction);
+                            await UpdateListAssetTransactions(modifiedTransaction, UpdateAction.Update);
                             RaiseAssetOrderChanged(); //*** this will keep the selected item in view
 
-                            await _graphService.RegisterModification(modifiedTransaction, domainTransactionToEdit);
                         },
                             Fail: async err =>
                             {
@@ -356,14 +378,14 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
                                 loc.GetLocalizedString("Messages_TransactionUpdateFailed_Title"),
                                 err.Message,
                                 loc.GetLocalizedString("Common_CloseButton"));
-                                Logger.Error(err, "Editing Transaction failed");
+                                Logger?.Error(err, "Editing Transaction failed");
                             });
                 await _assetService.CalculateAssetsTotalValues();
             }
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to show Transaction Dialog");
+            Logger?.Error(ex, "Failed to show Transaction Dialog");
 
             await _dialogService.ShowMessageAsync(
                 loc.GetLocalizedString("Messages_TransactionDialogFailed_Title"),
@@ -556,9 +578,13 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         ListAssetTransactions = null;
         ListAssetTransactions = temp1;
 
-        var temp2 = ListAssetTotals;
+        var temp2 = ListTransactions;
+        ListTransactions = null;
+        ListTransactions = temp2;
+
+        var temp3 = ListAssetTotals;
         ListAssetTotals = null;
-        ListAssetTotals = temp2;
+        ListAssetTotals = temp3;
     }
 
     partial void OnIsHidingZeroBalancesChanged(bool oldValue, bool newValue)
@@ -651,21 +677,26 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         OnPropertyChanged(nameof(TotalCostBase));
     }
 
-    private async Task RemoveFromListAssetTransactions(Transaction removedTransaction)
-    {
-        await _transactionService.RemoveFromListAssetTransactions(removedTransaction);
+    //private async Task RemoveFromListAssetTransactions(Transaction removedTransaction)
+    //{
+    //    await _transactionService.RemoveFromListAssetTransactions(removedTransaction);
 
-        var transactionToDelete = ListAssetTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
-        ListAssetTransactions.Remove(transactionToDelete);
+    //    var transactionToDelete = ListAssetTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
+    //    ListAssetTransactions.Remove(transactionToDelete);
 
-        transactionToDelete = ListTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
-        ListTransactions.Remove(transactionToDelete);
-    }
+    //    transactionToDelete = ListTransactions.FirstOrDefault(x => x.Id == removedTransaction.Id);
+    //    ListTransactions.Remove(transactionToDelete);
+    //}
 
     private async Task<(AssetAccount? Remove, AssetAccount? Add, List<AssetAccount> Update)> ResolveAffectedAssetAccounts(Transaction transaction)
     {
+        //*** get the coin ID of the selected asset
+        var requestedCoinId = SelectedAsset?.Coin.Id;
+
+
         //*** get required info
         var affectedAssetAccountIds = transaction.Mutations
+            .Where(x => x.Asset.Coin.Id == requestedCoinId)
             .Select(x => x.Asset.Id).ToHashSet();
 
         var contextAssetAccounts = (await _accountService.GetAssetAccountsByIds(affectedAssetAccountIds)).IfFail(_ => []);
@@ -836,15 +867,43 @@ public sealed partial class AssetsViewModel : BaseViewModel, IRecipient<UpdatePr
         }
     }
 
-    private async Task UpdateListAssetTransactions(Transaction modifiedTransaction)
+    private async Task UpdateListAssetTransactions(Transaction modifiedTransaction, UpdateAction action)
     {
-        var updatedList = (await _transactionService.UpdateListAssetTransactions(modifiedTransaction))
-            .Select(ModelMapper.MapToDisplay)
-            .ToList();
+        if (modifiedTransaction is null) return;
 
-        await ReplaceOrAddUpdatedItems(ListAssetTransactions, updatedList, x => x.Id);
-        await ReplaceOrAddUpdatedItems(ListTransactions, updatedList, x => x.Id);
+        switch (action)
+        {
+            case UpdateAction.Add:
+                // *** Adding a Transaction won't take place while Details window is open, so we don't need to handle it here.
+                break;
+            case UpdateAction.Update:
+                await _transactionService.UpdateListAssetTransactions(modifiedTransaction);
+                await ReplaceOrAddUpdatedItems(ListAssetTransactions, [ModelMapper.MapToDisplay(modifiedTransaction)], x => x.Id);
+                await ReplaceOrAddUpdatedItems(ListTransactions, [ModelMapper.MapToDisplay(modifiedTransaction)], x => x.Id);
+                break;
+            case UpdateAction.Remove:
+                await _transactionService.RemoveFromListAssetTransactions(modifiedTransaction);
+                var transactionToDelete = ListAssetTransactions?.FirstOrDefault(x => x.Id == modifiedTransaction.Id);
+                if (transactionToDelete is not null)
+                {
+                    ListAssetTransactions?.Remove(transactionToDelete);
+                }
+                
+                transactionToDelete = ListTransactions?.FirstOrDefault(x => x.Id == modifiedTransaction.Id);
+                if (transactionToDelete is not null)
+                {
+                    ListTransactions?.Remove(transactionToDelete);
+                }
+                break;
+        }
     }
 
     #endregion Private Methods
+
+    enum UpdateAction
+    {
+        Add,
+        Update,
+        Remove
+    }
 }

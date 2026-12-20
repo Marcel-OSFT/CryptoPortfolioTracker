@@ -96,6 +96,7 @@
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageReference Include="System.Diagnostics.EventLog" Version="11.0.0" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <PackageReference Include="TaskScheduler" Version="2.12.2" />
     <PackageReference Include="WinUI3Localizer" Version="2.3.0" />
     <PackageReference Include="WinUIEx" Version="2.9.3" />
@@ -198,6 +199,21 @@
     <Content Update="Assets\bitcoin1_HeaderImage.jpg">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Update="Assets\Donation\bitcoin-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\ethereum-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\solana-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\usdc-arbitrum-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Assets\Donation\usdc-bsc-qr.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Update="Assets\MarketChart_ExchangeRates.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
@@ -246,6 +262,9 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Update="Dialogs\MarketChartMergeDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Update="Dialogs\SupportDevelopmentDialog.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <None Update="Fonts\Segoe Fluent Icons.ttf">
@@ -334,12 +353,6 @@
   <Target Name="MATPrerequisite" BeforeTargets="PrepareForBuild" Condition="!Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets')" Label="MultilingualAppToolkit">
     <Warning Text="$(MSBuildProjectFile) is Multilingual build enabled, but the Multilingual App Toolkit is unavailable during the build. If building with Visual Studio, please check to ensure that toolkit is properly installed." />
   </Target>-->
-
-  <ItemGroup>
-    <PRIResource Update="Strings\en-US\Resources.resw">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </PRIResource>
-  </ItemGroup>
 	<!-- Copy all "Resources.resw" files in the "Strings" folder to the output folder. -->
 	<ItemGroup>
 		<Content Include="Strings\**\*.resw">
@@ -367,6 +380,11 @@
 	  <None Remove="Controls\PortfolioHeaderControl.xaml" />
 	  <None Remove="Dialogs\AuthenticationDialog.xaml" />
 	  <None Remove="Dialogs\MarketChartMergeDialog.xaml" />
+	  <None Remove="Dialogs\SupportDevelopmentDialog.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+	  <PRIResource Remove="Strings\en-US\Resources.resw" />
+	  <PRIResource Remove="Strings\nl\Resources.resw" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Include="ClassDiagram1.png" />
@@ -404,7 +422,13 @@
 		<Message Text="Removed Non-Windows runtimes from Publish" Importance="high" />
 	</Target>
 
-	
+	<Target Name="CopyAppPriToPublish" AfterTargets="Publish">
+		<PropertyGroup>
+			<_AppPriFile>$(TargetDir)$(AssemblyName).pri</_AppPriFile>
+		</PropertyGroup>
+		<Error Condition="!Exists('$(_AppPriFile)')" Text="Generated PRI file not found: $(_AppPriFile)" />
+		<Copy SourceFiles="$(_AppPriFile)" DestinationFiles="$(PublishDir)$(AssemblyName).pri" SkipUnchangedFiles="true" />
+	</Target>
 	
 	
 	

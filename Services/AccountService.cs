@@ -23,9 +23,9 @@ public interface IAccountService
 
     public Task<Result<bool>> EditAccount(Account newAccount, Account accountToEdit);
 
-    Task<Result<AssetAccount>> GetAccountByAsset(int assetId);
+    //Task<Result<AssetAccount>> GetAccountByAsset(int assetId);
 
-    AssetAccount GetAffectedAccount(Transaction transaction);
+    //AssetAccount GetAffectedAccount(Transaction transaction);
 
     Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(System.Collections.Generic.HashSet<int> Ids);
 
@@ -186,43 +186,43 @@ public partial class AccountService : ObservableObject, IAccountService
         return _result;
     }
 
-    public async Task<Result<AssetAccount>> GetAccountByAsset(int assetId)
-    {
-        var context = Context;
-        if (assetId <= 0) { return new AssetAccount(); }
-        AssetAccount? assetAccount;
-        try
-        {
-            assetAccount = await context.Assets
-                .AsNoTracking()
-                .Where(c => c.Id == assetId)
-                .Include(x => x.Coin)
-                .Include(a => a.Account)
-                .Select(assets => new AssetAccount
-                {
-                    Qty = assets.Qty,
-                    Name = assets.Account.Name,
-                    Symbol = assets.Coin.Symbol,
-                    AssetId = assets.Id,
-                }).SingleOrDefaultAsync();
-        }
-        catch (Exception ex)
-        {
-            return new Result<AssetAccount>(ex);
-        }
+    //public async Task<Result<AssetAccount>> GetAccountByAsset(int assetId)
+    //{
+    //    var context = Context;
+    //    if (assetId <= 0) { return new AssetAccount(); }
+    //    AssetAccount? assetAccount;
+    //    try
+    //    {
+    //        assetAccount = await context.Assets
+    //            .AsNoTracking()
+    //            .Where(c => c.Id == assetId)
+    //            .Include(x => x.Coin)
+    //            .Include(a => a.Account)
+    //            .Select(assets => new AssetAccount
+    //            {
+    //                Qty = assets.Qty,
+    //                Name = assets.Account.Name,
+    //                Symbol = assets.Coin.Symbol,
+    //                AssetId = assets.Id,
+    //            }).SingleOrDefaultAsync();
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        return new Result<AssetAccount>(ex);
+    //    }
 
-        return new Result<AssetAccount>(assetAccount);
-    }
+    //    return new Result<AssetAccount>(assetAccount);
+    //}
 
-    public AssetAccount GetAffectedAccount(Transaction transaction)
-    {
-        if (ListAssetAccounts == null && transaction.RequestedAsset == null)
-        {
-            throw new InvalidOperationException("ListAssetAccounts or RequestedAsset is null");
-        }
+    //public AssetAccount GetAffectedAccount(Transaction transaction)
+    //{
+    //    if (ListAssetAccounts == null && transaction.RequestedAsset == null)
+    //    {
+    //        throw new InvalidOperationException("ListAssetAccounts or RequestedAsset is null");
+    //    }
 
-        return ListAssetAccounts.Single(t => t.AssetId == transaction.RequestedAsset.Id);
-    }
+    //    return ListAssetAccounts.Single(t => t.AssetId == transaction.RequestedAsset.Id);
+    //}
 
     public async Task<Result<List<AssetAccount>>> GetAssetAccountsByIds(System.Collections.Generic.HashSet<int> Ids)
     {

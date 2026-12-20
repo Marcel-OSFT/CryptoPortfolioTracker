@@ -34,7 +34,7 @@ public partial class GraphV1
             if (value != modifyFromDate)
             {
                 modifyFromDate = value;
-                IsModificationRequested = modifyFromDate.Equals(DateOnly.MinValue) ? false : true;
+                IsModificationRequested = !modifyFromDate.Equals(DateOnly.MinValue);
             }
         }
     }
@@ -67,7 +67,7 @@ public partial class GraphV2
             if (value != modifyFromDate)
             {
                 modifyFromDate = value;
-                IsModificationRequested = modifyFromDate.Equals(DateOnly.MinValue) ? false : true;
+                IsModificationRequested = !modifyFromDate.Equals(DateOnly.MinValue);
             }
         }
     }

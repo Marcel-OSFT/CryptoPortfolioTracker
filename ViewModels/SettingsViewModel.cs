@@ -39,7 +39,15 @@ public partial class SettingsViewModel : BaseViewModel
 
     partial void OnAppCultureIndexChanged(int value) => SetCulturePreferenceFromIndex(value);
 
-    partial void OnAppThemeChanged(ElementTheme value) => AppSettings.AppTheme = value;
+    partial void OnAppThemeChanged(ElementTheme value)
+    {
+        AppSettings.AppTheme = value;
+
+        if (MainWindow.Current?.Content is FrameworkElement root)
+        {
+            root.RequestedTheme = value;
+        }
+    }
 
     partial void OnNumberFormatIndexChanged(int value) => SetNumberSeparatorsFromIndex(value);
 
