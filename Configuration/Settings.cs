@@ -21,7 +21,7 @@ public partial class Settings : ObservableObject
 
     public ElementTheme AppTheme
     {
-        get => _store.Get("AppTheme", ElementTheme.Default);
+        get => _store.Get("AppTheme", ElementTheme.Dark);
         set
         {
             _store.Set("AppTheme", value);

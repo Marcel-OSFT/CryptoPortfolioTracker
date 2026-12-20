@@ -70,17 +70,13 @@ public static class AppConstants
         AppConstants.IconsPath = Path.Combine(AppConstants.AppDataPath, "LibraryIcons");
         AppConstants.AuthStateFile = Path.Combine(AppConstants.AppDataPath, "authstate.json");
 
-        if (Debugger.IsAttached)
-        {
-            // Development mode (running from IDE)
-            AppConstants.ScheduledTaskExe = "C:\\Program Files\\Crypto Portfolio Tracker\\MarketChartsUpdateService.exe";
-        }
-        else
-        {
-            // Production mode
-            AppConstants.ScheduledTaskExe = Path.Combine(AppConstants.AppPath, "MarketChartsUpdateService.exe");
-        }
-
+#if DEBUG
+        // Development mode (running from IDE)
+        AppConstants.ScheduledTaskExe = "C:\\Program Files\\Crypto Portfolio Tracker\\MarketChartsUpdateService.exe";
+#else
+        // Production mode
+        AppConstants.ScheduledTaskExe = Path.Combine(AppConstants.AppPath, "MarketChartsUpdateService.exe");
+#endif
     }
 
     public static async Task GetCryptoAddressesForDonationDialog()
@@ -116,6 +112,8 @@ public static class AppConstants
             BtcAddress = ParseAddress(address_data[0], "BTC");
             EthAddress = ParseAddress(address_data[1], "ETH");
             UsdcBscAddress = ParseAddress(address_data[2], "USDC (bsc)");
+            UsdcArbAddress = ParseAddress(address_data[3], "USDC (arb)");
+            SolAddress = ParseAddress(address_data[4], "SOL");
 
         }
         /* Delete the temporary file after using it */

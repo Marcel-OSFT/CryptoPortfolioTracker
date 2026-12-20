@@ -14,6 +14,7 @@ public sealed partial class SupportDevelopmentDialog : BaseDialog, IDialog<bool>
     public SupportDevelopmentDialog()
     {
         InitializeComponent();
+        SetDialogTitleAndButtons();
     }
 
     private void DonationCurrencySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -74,5 +75,13 @@ public sealed partial class SupportDevelopmentDialog : BaseDialog, IDialog<bool>
                !address.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase);
     }
 
+    private void SetDialogTitleAndButtons()
+    {
+        Title = string.Empty;
+        PrimaryButtonText = loc.GetLocalizedString("Common_CloseButton");
+        IsPrimaryButtonEnabled = true;
+    }
+
     private sealed record DonationOption(string Name, string Address, string QrUri);
+
 }
