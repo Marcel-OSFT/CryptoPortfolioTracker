@@ -1,10 +1,17 @@
+
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Take control of your crypto portfolio with CryptoPortfolioTracker. Track assets, accounts and transactions in a powerful Windows desktop application.">
+
+    <meta name="description"
+          content="Take control of your crypto portfolio with CryptoPortfolioTracker. Track assets, accounts and transactions in a powerful Windows desktop application."
+          data-en="Take control of your crypto portfolio with CryptoPortfolioTracker. Track assets, accounts and transactions in a powerful Windows desktop application."
+          data-nl="Beheer je cryptoportfolio met CryptoPortfolioTracker. Volg je bezittingen, accounts en transacties in een krachtige Windows-desktopapplicatie.">
+
     <title>CryptoPortfolioTracker — Your crypto. Your data. Your overview.</title>
+
     <style>
         :root {
             --ink: #17191d;
@@ -336,7 +343,7 @@
 
         .overview-screenshots {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2,1fr);
             gap: 24px;
             margin-top: 42px;
         }
@@ -361,12 +368,6 @@
             font-size: 12px;
             text-align: center;
             padding: 10px 4px 2px;
-        }
-
-        @media (max-width: 680px) {
-            .overview-screenshots {
-                grid-template-columns: 1fr;
-            }
         }
 
         .showcase-copy .eyebrow {
@@ -502,6 +503,28 @@
             margin-top: 20px;
         }
 
+        .smartscreen-notice {
+            max-width: 620px;
+            margin: 28px auto 0;
+            padding: 14px 18px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 8px;
+            background: rgba(255,255,255,.035);
+            text-align: left;
+        }
+
+            .smartscreen-notice > strong {
+                color: #d3a82f;
+                font-size: 13px;
+            }
+
+            .smartscreen-notice p {
+                color: #969da7;
+                font-size: 12px;
+                line-height: 1.6;
+                margin: 6px 0 0;
+            }
+
         footer {
             border-top: 1px solid var(--line);
             padding: 24px 0;
@@ -514,6 +537,36 @@
                 justify-content: space-between;
                 gap: 18px;
                 flex-wrap: wrap;
+            }
+
+        .language-switch {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-left: 18px;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+            .language-switch button {
+                background: none;
+                border: none;
+                padding: 5px 2px;
+                color: var(--muted);
+                font: inherit;
+                cursor: pointer;
+                transition: color .2s ease;
+            }
+
+                .language-switch button:hover,
+                .language-switch button.active {
+                    color: var(--gold-bright);
+                    font-weight: 700;
+                }
+
+            .language-switch span {
+                color: var(--muted);
+                opacity: .5;
             }
 
         @media (max-width: 900px) {
@@ -549,8 +602,22 @@
                 padding: 15px 0;
             }
 
+            .nav {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
             .navlinks {
                 display: none;
+            }
+
+            .language-switch {
+                margin-left: auto;
+                margin-right: 5px;
+            }
+
+            .nav > .button {
+                padding: 10px 13px;
             }
 
             .hero {
@@ -565,7 +632,11 @@
                 grid-template-columns: 1fr 1fr;
             }
 
-            .cards, .showcase, .feature-strip, .transaction-gallery {
+            .cards,
+            .showcase,
+            .feature-strip,
+            .transaction-gallery,
+            .overview-screenshots {
                 grid-template-columns: 1fr;
             }
 
@@ -577,40 +648,34 @@
                 font-size: 10px;
             }
         }
-
-        .smartscreen-notice {
-            max-width: 620px;
-            margin: 28px auto 0;
-            padding: 14px 18px;
-            border: 1px solid rgba(255,255,255,.12);
-            border-radius: 8px;
-            background: rgba(255,255,255,.035);
-            text-align: left;
-        }
-
-            .smartscreen-notice strong {
-                color: #d3a82f;
-                font-size: 13px;
-            }
-
-            .smartscreen-notice p {
-                color: #969da7;
-                font-size: 12px;
-                line-height: 1.6;
-                margin: 6px 0 0;
-            }
     </style>
 </head>
+
 <body>
     <header class="topbar">
         <div class="wrap nav">
             <a class="brand" href="#" aria-label="CryptoPortfolioTracker home">
-                <span class="brand-mark">₿</span><span>CryptoPortfolioTracker</span>
+                <img class="brand-logo" src="assets/logo.png" alt="">
+                <span>CryptoPortfolioTracker</span>
             </a>
+
             <nav class="navlinks" aria-label="Main navigation">
-                <a href="#features">Features</a><a href="#portfolio">Portfolio</a><a href="#transactions">Transactions</a><a href="#download">Download</a>
+                <a href="#features" data-en="Features" data-nl="Functies">Features</a>
+                <a href="#portfolio" data-en="Portfolio" data-nl="Portfolio">Portfolio</a>
+                <a href="#transactions" data-en="Transactions" data-nl="Transacties">Transactions</a>
+                <a href="#download" data-en="Download" data-nl="Downloaden">Download</a>
             </nav>
-            <a class="button" href="#download">Download <span aria-hidden="true">→</span></a>
+
+            <div class="language-switch" aria-label="Select language">
+                <button type="button" data-lang="en" class="active" aria-label="English">EN</button>
+                <span>|</span>
+                <button type="button" data-lang="nl" aria-label="Nederlands">NL</button>
+            </div>
+
+            <a class="button" href="#download">
+                <span data-en="Download" data-nl="Downloaden">Download</span>
+                <span aria-hidden="true">→</span>
+            </a>
         </div>
     </header>
 
@@ -618,58 +683,175 @@
         <section class="hero">
             <div class="wrap hero-grid">
                 <div>
-                    <div class="eyebrow">A smarter way to track your crypto</div>
-                    <h1>Your crypto.<br><em>Your data.</em><br>Your overview.</h1>
-                    <p class="hero-copy">Take control of your crypto portfolio with a powerful Windows desktop application. Keep track of your assets, accounts and transactions — without connecting your exchanges or wallets.</p>
-                    <div class="hero-actions">
-                        <a class="button" href="#download">Explore the app <span aria-hidden="true">↓</span></a>
-                        <a class="button outline" href="#features">Discover features</a>
+                    <div class="eyebrow"
+                         data-en="A smarter way to track your crypto"
+                         data-nl="Een slimmere manier om je crypto te volgen">
+                        A smarter way to track your crypto
                     </div>
-                    <div class="micro">Manual transaction entry · Market prices via CoinGecko · Windows desktop app</div>
+
+                    <h1>
+                        <span data-en="Your crypto." data-nl="Jouw crypto.">Your crypto.</span><br>
+                        <em data-en="Your data." data-nl="Jouw data.">Your data.</em><br>
+                        <span data-en="Your overview." data-nl="Jouw overzicht.">Your overview.</span>
+                    </h1>
+
+                    <p class="hero-copy"
+                       data-en="Take control of your crypto portfolio with a powerful Windows desktop application. Keep track of your assets, accounts and transactions — without connecting your exchanges or wallets."
+                       data-nl="Beheer je cryptoportfolio met een krachtige Windows-desktopapplicatie. Houd je bezittingen, accounts en transacties bij — zonder je exchanges of wallets te koppelen.">
+                        Take control of your crypto portfolio with a powerful Windows desktop application. Keep track of your assets, accounts and transactions — without connecting your exchanges or wallets.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a class="button" href="#download">
+                            <span data-en="Explore the app" data-nl="Ontdek de app">Explore the app</span>
+                            <span aria-hidden="true">↓</span>
+                        </a>
+                        <a class="button outline" href="#features"
+                           data-en="Discover features" data-nl="Ontdek de functies">
+                            Discover features
+                        </a>
+                    </div>
+
+                    <div class="micro"
+                         data-en="Manual transaction entry · Market prices via CoinGecko · Windows desktop app"
+                         data-nl="Transacties handmatig invoeren · Marktprijzen via CoinGecko · Windows-desktopapp">
+                        Manual transaction entry · Market prices via CoinGecko · Windows desktop app
+                    </div>
                 </div>
+
                 <div class="screen-frame">
-                    <img src="assets/dashboard.webp" alt="CryptoPortfolioTracker dashboard showing portfolio value, RSI bubbles, distribution and performance">
-                    <div class="screen-caption"><span>CryptoPortfolioTracker — Dashboard</span><span>Version 2.0.0</span></div>
+                    <img src="assets/dashboard.webp"
+                         alt="CryptoPortfolioTracker dashboard showing portfolio value, RSI bubbles, distribution and performance">
+                    <div class="screen-caption">
+                        <span>CryptoPortfolioTracker — Dashboard</span>
+                        <span>Version 2.0.0</span>
+                    </div>
                 </div>
             </div>
         </section>
 
         <div class="trustbar">
             <div class="wrap trust-items">
-                <div class="trust-item"><span class="check">✓</span> No exchange connections required</div>
-                <div class="trust-item"><span class="check">✓</span> No wallet integrations required</div>
-                <div class="trust-item"><span class="check">✓</span> Multiple portfolios</div>
-                <div class="trust-item"><span class="check">✓</span> Backup &amp; restore</div>
+                <div class="trust-item">
+                    <span class="check">✓</span>
+                    <span data-en="No exchange connections required" data-nl="Geen exchange-koppelingen nodig">No exchange connections required</span>
+                </div>
+                <div class="trust-item">
+                    <span class="check">✓</span>
+                    <span data-en="No wallet integrations required" data-nl="Geen wallet-integraties nodig">No wallet integrations required</span>
+                </div>
+                <div class="trust-item">
+                    <span class="check">✓</span>
+                    <span data-en="Multiple portfolios" data-nl="Meerdere portfolio's">Multiple portfolios</span>
+                </div>
+                <div class="trust-item">
+                    <span class="check">✓</span>
+                    <span data-en="Backup &amp; restore" data-nl="Back-up &amp; herstel">Backup &amp; restore</span>
+                </div>
             </div>
         </div>
 
         <section class="section-light" id="features">
             <div class="wrap">
                 <div class="section-head">
-                    <div class="eyebrow">Why CryptoPortfolioTracker?</div>
-                    <h2>More insight. Less spreadsheet work.</h2>
-                    <p>Designed for people who want a clear picture of their crypto investments while staying in control of how their transactions are recorded.</p>
+                    <div class="eyebrow"
+                         data-en="Why CryptoPortfolioTracker?"
+                         data-nl="Waarom CryptoPortfolioTracker?">
+                        Why CryptoPortfolioTracker?
+                    </div>
+
+                    <h2 data-en="More insight. Less spreadsheet work."
+                        data-nl="Meer inzicht. Minder spreadsheetwerk.">
+                        More insight. Less spreadsheet work.
+                    </h2>
+
+                    <p data-en="Designed for people who want a clear picture of their crypto investments while staying in control of how their transactions are recorded."
+                       data-nl="Ontwikkeld voor iedereen die een duidelijk beeld wil van zijn crypto-investeringen en zelf de controle wil houden over de registratie van transacties.">
+                        Designed for people who want a clear picture of their crypto investments while staying in control of how their transactions are recorded.
+                    </p>
                 </div>
+
                 <div class="cards">
-                    <article class="feature"><div class="feature-icon">⌕</div><h3>Your portfolio, in one place</h3><p>Bring your assets, accounts and transaction history together in a single, structured overview.</p></article>
-                    <article class="feature"><div class="feature-icon">◈</div><h3>You stay in control</h3><p>Enter and manage your transactions yourself. You do not need to grant the app access to an exchange or wallet.</p></article>
-                    <article class="feature"><div class="feature-icon">↗</div><h3>Market data at a glance</h3><p>Follow portfolio value and asset prices with market data retrieved from CoinGecko.</p></article>
+                    <article class="feature">
+                        <div class="feature-icon">⌕</div>
+                        <h3 data-en="Your portfolio, in one place" data-nl="Je portfolio op één plek">Your portfolio, in one place</h3>
+                        <p data-en="Bring your assets, accounts and transaction history together in a single, structured overview."
+                           data-nl="Breng je bezittingen, accounts en transactiegeschiedenis samen in één overzichtelijke omgeving.">
+                            Bring your assets, accounts and transaction history together in a single, structured overview.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">◈</div>
+                        <h3 data-en="You stay in control" data-nl="Jij houdt de controle">You stay in control</h3>
+                        <p data-en="Enter and manage your transactions yourself. You do not need to grant the app access to an exchange or wallet."
+                           data-nl="Voer je transacties zelf in en beheer ze naar eigen inzicht. Je hoeft de app geen toegang te geven tot een exchange of wallet.">
+                            Enter and manage your transactions yourself. You do not need to grant the app access to an exchange or wallet.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">↗</div>
+                        <h3 data-en="Market data at a glance" data-nl="Marktgegevens in één oogopslag">Market data at a glance</h3>
+                        <p data-en="Follow portfolio value and asset prices with market data retrieved from CoinGecko."
+                           data-nl="Volg de waarde van je portfolio en de koersen van je assets met marktgegevens van CoinGecko.">
+                            Follow portfolio value and asset prices with market data retrieved from CoinGecko.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">€$</div>
+                        <h3 data-en="USD &amp; EUR Support" data-nl="Ondersteuning voor USD &amp; EUR">USD &amp; EUR Support</h3>
+                        <p data-en="View your portfolio, asset values and performance in either US Dollars (USD) or Euros (EUR), including historical values."
+                           data-nl="Bekijk je portfolio, assetwaarden en prestaties in Amerikaanse dollars (USD) of euro's (EUR), inclusief historische waardes.">
+                            View your portfolio, asset values and performance in either US Dollars (USD) or Euros (EUR), including historical values.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">文</div>
+                        <h3 data-en="Two Languages" data-nl="Tweetalig">Two Languages</h3>
+                        <p data-en="Use CryptoPortfolioTracker in English or Dutch. The interface is available in both languages."
+                           data-nl="Gebruik CryptoPortfolioTracker in het Engels of Nederlands. De gebruikersinterface is beschikbaar in beide talen.">
+                            Use CryptoPortfolioTracker in English or Dutch. The interface is available in both languages.
+                        </p>
+                    </article>
                 </div>
             </div>
         </section>
 
         <section class="section-dark" id="portfolio">
             <div class="wrap showcase">
-                <div class="showcase-image"><img src="assets/dashboard.webp" alt="Dashboard with portfolio chart, RSI bubbles, distribution and values and gains"></div>
+                <div class="showcase-image">
+                    <img src="assets/dashboard.webp"
+                         alt="Dashboard with portfolio chart, RSI bubbles, distribution and values and gains">
+                </div>
+
                 <div class="showcase-copy">
-                    <div class="eyebrow">Your portfolio at a glance</div>
-                    <h2>See the bigger picture.</h2>
-                    <p>The Dashboard brings the most important portfolio information together, helping you understand both the current value and the development of your investments.</p>
+                    <div class="eyebrow"
+                         data-en="Your portfolio at a glance"
+                         data-nl="Je portfolio in één oogopslag">
+                        Your portfolio at a glance
+                    </div>
+
+                    <h2 data-en="See the bigger picture." data-nl="Bekijk het complete plaatje.">
+                        See the bigger picture.
+                    </h2>
+
+                    <p data-en="The Dashboard brings the most important portfolio information together, helping you understand both the current value and the development of your investments."
+                       data-nl="Het Dashboard brengt de belangrijkste portfolio-informatie samen. Zo krijg je inzicht in zowel de actuele waarde als de ontwikkeling van je investeringen.">
+                        The Dashboard brings the most important portfolio information together, helping you understand both the current value and the development of your investments.
+                    </p>
+
                     <ul class="bullets">
-                        <li>Portfolio value chart and performance figures</li>
-                        <li>RSI Bubbles for a visual market overview</li>
-                        <li>Distribution across your portfolio, accounts and narratives</li>
-                        <li>Top winners and losers at a glance</li>
+                        <li data-en="Portfolio value chart and performance figures"
+                            data-nl="Portfoliowaardegrafiek en prestatiecijfers">Portfolio value chart and performance figures</li>
+                        <li data-en="RSI Bubbles for a visual market overview"
+                            data-nl="RSI Bubbles voor een visueel marktoverzicht">RSI Bubbles for a visual market overview</li>
+                        <li data-en="Distribution across your portfolio, accounts and narratives"
+                            data-nl="Verdeling over je portfolio, accounts en narratives">Distribution across your portfolio, accounts and narratives</li>
+                        <li data-en="Top winners and losers at a glance"
+                            data-nl="Grootste stijgers en dalers in één oogopslag">Top winners and losers at a glance</li>
                     </ul>
                 </div>
             </div>
@@ -678,21 +860,59 @@
         <section class="section-light" id="assets">
             <div class="wrap">
                 <div class="section-head">
-                    <div class="eyebrow">Organise your holdings</div>
-                    <h2>Manage assets and accounts your way.</h2>
-                    <p>Keep track of which assets you own and where you hold them. Use multiple portfolios to keep different collections of investments separate.</p>
-                </div>
-                <div class="cards">
-                    <article class="feature"><div class="feature-icon">▤</div><h3>Asset overview</h3><p>Review your holdings, quantities, market values and cost bases in one place.</p></article>
-                    <article class="feature"><div class="feature-icon">▥</div><h3>Accounts overview</h3><p>Organise holdings by exchange, wallet or other account locations you define.</p></article>
-                    <article class="feature"><div class="feature-icon">◎</div><h3>Coin Library</h3><p>Maintain the assets you want to track and configure stablecoins for your own portfolio.</p></article>
-                </div>
-                <div class="overview-screenshots">
+                    <div class="eyebrow"
+                         data-en="Organise your holdings"
+                         data-nl="Organiseer je bezittingen">
+                        Organise your holdings
+                    </div>
 
+                    <h2 data-en="Manage assets and accounts your way."
+                        data-nl="Beheer assets en accounts op jouw manier.">
+                        Manage assets and accounts your way.
+                    </h2>
+
+                    <p data-en="Keep track of which assets you own and where you hold them. Use multiple portfolios to keep different collections of investments separate."
+                       data-nl="Houd bij welke assets je bezit en waar je ze aanhoudt. Gebruik meerdere portfolio's om verschillende verzamelingen investeringen gescheiden te beheren.">
+                        Keep track of which assets you own and where you hold them. Use multiple portfolios to keep different collections of investments separate.
+                    </p>
+                </div>
+
+                <div class="cards">
+                    <article class="feature">
+                        <div class="feature-icon">▤</div>
+                        <h3 data-en="Asset overview" data-nl="Assets-overzicht">Asset overview</h3>
+                        <p data-en="Review your holdings, quantities, market values and cost bases in one place."
+                           data-nl="Bekijk je bezittingen, hoeveelheden, marktwaardes en kostprijzen op één plek.">
+                            Review your holdings, quantities, market values and cost bases in one place.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">▥</div>
+                        <h3 data-en="Accounts overview" data-nl="Accounts-overzicht">Accounts overview</h3>
+                        <p data-en="Organise holdings by exchange, wallet or other account locations you define."
+                           data-nl="Organiseer je bezittingen per exchange, wallet of andere accountlocatie die je zelf instelt.">
+                            Organise holdings by exchange, wallet or other account locations you define.
+                        </p>
+                    </article>
+
+                    <article class="feature">
+                        <div class="feature-icon">◎</div>
+                        <h3 data-en="Coin Library" data-nl="Coin Library">Coin Library</h3>
+                        <p data-en="Maintain the assets you want to track and configure stablecoins for your own portfolio."
+                           data-nl="Beheer de assets die je wilt volgen en configureer stablecoins voor je eigen portfolio.">
+                            Maintain the assets you want to track and configure stablecoins for your own portfolio.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="overview-screenshots">
                     <div class="overview-screenshot">
                         <img src="assets/assets-overview.webp"
                              alt="CryptoPortfolioTracker Assets Overview showing crypto holdings, quantities, market values and cost basis">
-                        <div class="overview-screenshot-caption">
+                        <div class="overview-screenshot-caption"
+                             data-en="CryptoPortfolioTracker — Assets Overview"
+                             data-nl="CryptoPortfolioTracker — Assets-overzicht">
                             CryptoPortfolioTracker — Assets Overview
                         </div>
                     </div>
@@ -700,71 +920,213 @@
                     <div class="overview-screenshot">
                         <img src="assets/accounts-overview.webp"
                              alt="CryptoPortfolioTracker Accounts Overview showing crypto holdings organised by account">
-                        <div class="overview-screenshot-caption">
+                        <div class="overview-screenshot-caption"
+                             data-en="CryptoPortfolioTracker — Accounts Overview"
+                             data-nl="CryptoPortfolioTracker — Accounts-overzicht">
                             CryptoPortfolioTracker — Accounts Overview
                         </div>
                     </div>
-
                 </div>
+            </div>
         </section>
 
         <section class="section-dark" id="transactions">
             <div class="wrap">
                 <div class="transaction-intro">
-                    <div class="eyebrow">Transaction management</div>
-                    <h2>Keep every transaction accounted for.</h2>
-                    <p>Record the activity behind your portfolio and let the application calculate how it affects your holdings and cost basis. From a clear transaction history to a detailed entry dialog, you stay in control of every record.</p>
+                    <div class="eyebrow"
+                         data-en="Transaction management"
+                         data-nl="Transactiebeheer">
+                        Transaction management
+                    </div>
+
+                    <h2 data-en="Keep every transaction accounted for."
+                        data-nl="Houd al je transacties overzichtelijk bij.">
+                        Keep every transaction accounted for.
+                    </h2>
+
+                    <p data-en="Record the activity behind your portfolio and let the application calculate how it affects your holdings and cost basis. From a clear transaction history to a detailed entry dialog, you stay in control of every record."
+                       data-nl="Leg alle activiteiten binnen je portfolio vast en laat de applicatie berekenen wat de invloed is op je bezittingen en kostprijzen. Van een overzichtelijke transactiegeschiedenis tot een uitgebreid invoervenster: jij houdt de controle over elke registratie.">
+                        Record the activity behind your portfolio and let the application calculate how it affects your holdings and cost basis. From a clear transaction history to a detailed entry dialog, you stay in control of every record.
+                    </p>
                 </div>
+
                 <div class="transaction-gallery">
                     <article class="transaction-card">
-                        <img src="assets/Transactions.webp" alt="CryptoPortfolioTracker transaction overview showing transfers, buys and sells across accounts">
-                        <h3>Transaction overview</h3>
-                        <p>Review your transaction history, including transaction types, coins, quantities, values and accounts.</p>
+                        <img src="assets/Transactions.webp"
+                             alt="CryptoPortfolioTracker transaction overview showing transfers, buys and sells across accounts">
+
+                        <h3 data-en="Transaction overview" data-nl="Transactieoverzicht">
+                            Transaction overview
+                        </h3>
+
+                        <p data-en="Review your transaction history, including transaction types, coins, quantities, values and accounts."
+                           data-nl="Bekijk je transactiegeschiedenis, inclusief transactietypes, coins, hoeveelheden, waardes en accounts.">
+                            Review your transaction history, including transaction types, coins, quantities, values and accounts.
+                        </p>
                     </article>
+
                     <article class="transaction-card">
-                        <img src="assets/TransactionDialog.webp" alt="CryptoPortfolioTracker Add Transaction dialog for entering a buy transaction">
-                        <h3>Detailed transaction entry</h3>
-                        <p>Enter deposits, withdrawals, transfers, conversions, buys and sells, including fees, date, time and notes.</p>
+                        <img src="assets/TransactionDialog.webp"
+                             alt="CryptoPortfolioTracker Add Transaction dialog for entering a buy transaction">
+
+                        <h3 data-en="Detailed transaction entry" data-nl="Uitgebreide transactie-invoer">
+                            Detailed transaction entry
+                        </h3>
+
+                        <p data-en="Enter deposits, withdrawals, transfers, conversions, buys and sells, including fees, date, time and notes."
+                           data-nl="Voer stortingen, opnames, transfers, conversies, aankopen en verkopen in, inclusief kosten, datum, tijd en notities.">
+                            Enter deposits, withdrawals, transfers, conversions, buys and sells, including fees, date, time and notes.
+                        </p>
                     </article>
                 </div>
+
                 <ul class="bullets" style="max-width:760px;margin:32px auto 0">
-                    <li>Track transfers between your own accounts</li>
-                    <li>Include transaction fees and their associated assets</li>
-                    <li>Review, edit or delete transaction records</li>
+                    <li data-en="Track transfers between your own accounts"
+                        data-nl="Volg transfers tussen je eigen accounts">Track transfers between your own accounts</li>
+                    <li data-en="Include transaction fees and their associated assets"
+                        data-nl="Neem transactiekosten en de bijbehorende assets mee">Include transaction fees and their associated assets</li>
+                    <li data-en="Review, edit or delete transaction records"
+                        data-nl="Bekijk, bewerk of verwijder transacties">Review, edit or delete transaction records</li>
                 </ul>
             </div>
+
             <div class="wrap feature-strip">
-                <div class="strip-item"><h3>Multiple portfolios</h3><p>Keep separate portfolios for different strategies or purposes.</p></div>
-                <div class="strip-item"><h3>Backup &amp; restore</h3><p>Create backups so you can safeguard and restore your portfolio data.</p></div>
-                <div class="strip-item"><h3>Local market charts</h3><p>Explore historical asset prices and portfolio activity in the app.</p></div>
+                <div class="strip-item">
+                    <h3 data-en="Multiple portfolios" data-nl="Meerdere portfolio's">Multiple portfolios</h3>
+                    <p data-en="Keep separate portfolios for different strategies or purposes."
+                       data-nl="Houd aparte portfolio's aan voor verschillende strategieën of doeleinden.">
+                        Keep separate portfolios for different strategies or purposes.
+                    </p>
+                </div>
+
+                <div class="strip-item">
+                    <h3 data-en="Backup &amp; restore" data-nl="Back-up &amp; herstel">Backup &amp; restore</h3>
+                    <p data-en="Create backups so you can safeguard and restore your portfolio data."
+                       data-nl="Maak back-ups om je portfoliodata veilig te stellen en later te herstellen.">
+                        Create backups so you can safeguard and restore your portfolio data.
+                    </p>
+                </div>
+
+                <div class="strip-item">
+                    <h3 data-en="Local market charts" data-nl="Lokale koersgrafieken">Local market charts</h3>
+                    <p data-en="Explore historical asset prices and portfolio activity in the app."
+                       data-nl="Bekijk historische assetkoersen en portfolio-activiteit in de applicatie.">
+                        Explore historical asset prices and portfolio activity in the app.
+                    </p>
+                </div>
             </div>
         </section>
 
         <section class="download" id="download">
             <div class="wrap download-inner">
-                <div class="eyebrow">Take control of your overview</div>
-                <h2>Ready to leave the spreadsheet behind?</h2>
-                <p>Discover a dedicated desktop tool for tracking your crypto portfolio, your way.</p>
-                <a class="button" href="https://github.com/Marcel-OSFT/CryptoPortfolioTracker/releases/latest" target="_blank" rel="noopener">Download for Windows <span aria-hidden="true">→</span></a>
+                <div class="eyebrow"
+                     data-en="Take control of your overview"
+                     data-nl="Neem de controle over je overzicht">
+                    Take control of your overview
+                </div>
+
+                <h2 data-en="Ready to leave the spreadsheet behind?"
+                    data-nl="Klaar om Excel achter je te laten?">
+                    Ready to leave the spreadsheet behind?
+                </h2>
+
+                <p data-en="Discover a dedicated desktop tool for tracking your crypto portfolio, your way."
+                   data-nl="Ontdek een speciale desktopapplicatie waarmee je je cryptoportfolio op jouw manier beheert.">
+                    Discover a dedicated desktop tool for tracking your crypto portfolio, your way.
+                </p>
+
+                <a class="button"
+                   href="https://github.com/Marcel-OSFT/CryptoPortfolioTracker/releases/latest"
+                   target="_blank" rel="noopener">
+                    <span data-en="Download for Windows" data-nl="Download voor Windows">Download for Windows</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+
                 <div class="smartscreen-notice">
-                    <strong>Microsoft Defender SmartScreen notice</strong>
-                    <p>
-                        Windows may display a Microsoft Defender SmartScreen warning when you
-                        start the installer. This can happen because the application is
-                        distributed independently and is not listed in the Microsoft Store.
-                        If you downloaded the installer from our official website, you can
-                        review the publisher information and choose
-                        <strong>More info → Run anyway</strong> to continue.
+                    <strong data-en="Microsoft Defender SmartScreen notice"
+                            data-nl="Melding van Microsoft Defender SmartScreen">
+                        Microsoft Defender SmartScreen notice
+                    </strong>
+
+                    <p data-en="Windows may display a Microsoft Defender SmartScreen warning when you start the installer. This can happen because the application is distributed independently and is not listed in the Microsoft Store. If you downloaded the installer from our official website, you can review the publisher information and choose More info → Run anyway to continue."
+                       data-nl="Windows kan een waarschuwing van Microsoft Defender SmartScreen tonen wanneer je het installatieprogramma start. Dit kan gebeuren omdat de applicatie onafhankelijk wordt verspreid en niet in de Microsoft Store staat. Als je het installatiebestand van onze officiële website hebt gedownload, kun je de uitgeversinformatie controleren en vervolgens kiezen voor Meer informatie → Toch uitvoeren.">
+                        Windows may display a Microsoft Defender SmartScreen warning when you start the installer. This can happen because the application is distributed independently and is not listed in the Microsoft Store. If you downloaded the installer from our official website, you can review the publisher information and choose More info → Run anyway to continue.
                     </p>
                 </div>
-                <div class="download-meta"><span>Version 2.0.0</span><span>Released 15 December 2026</span><span>Windows desktop application</span></div>
+
+                <div class="download-meta">
+                    <span>Version 2.0.0</span>
+                    <span data-en="Released 21 December 2026" data-nl="Uitgebracht op 21 december 2026">Released 21 December 2026</span>
+                    <span data-en="Windows desktop application" data-nl="Windows-desktopapplicatie">Windows desktop application</span>
+                </div>
             </div>
         </section>
     </main>
 
     <footer>
-        <div class="wrap foot"><span>© <span id="year">2026</span> CryptoPortfolioTracker</span><span>Your crypto. Your data. Your overview.</span></div>
+        <div class="wrap foot">
+            <span>© <span id="year">2026</span> CryptoPortfolioTracker</span>
+            <span>Your crypto. Your data. Your overview.</span>
+        </div>
     </footer>
-    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+
+    <script>
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        const translations = {
+            en: {
+                title: "CryptoPortfolioTracker — Your crypto. Your data. Your overview."
+            },
+            nl: {
+                title: "CryptoPortfolioTracker — Jouw crypto. Jouw data. Jouw overzicht."
+            }
+        };
+
+        function setLanguage(lang) {
+            if (!translations[lang]) {
+                lang = "en";
+            }
+
+            document.documentElement.lang = lang;
+            document.title = translations[lang].title;
+
+            const description = document.querySelector('meta[name="description"]');
+            if (description) {
+                description.content = description.getAttribute("data-" + lang);
+            }
+
+            document.querySelectorAll("[data-en][data-nl]").forEach(element => {
+                element.textContent = element.getAttribute("data-" + lang);
+            });
+
+            document.querySelectorAll(".language-switch button").forEach(button => {
+                const isActive = button.dataset.lang === lang;
+                button.classList.toggle("active", isActive);
+                button.setAttribute("aria-pressed", isActive ? "true" : "false");
+            });
+
+            try {
+                localStorage.setItem("preferredLanguage", lang);
+            } catch (error) {
+                // The page still works if browser storage is unavailable.
+            }
+        }
+
+        document.querySelectorAll(".language-switch button").forEach(button => {
+            button.addEventListener("click", () => {
+                setLanguage(button.dataset.lang);
+            });
+        });
+
+        let savedLanguage = "en";
+
+        try {
+            savedLanguage = localStorage.getItem("preferredLanguage") || "en";
+        } catch (error) {
+            // Default to English if browser storage is unavailable.
+        }
+
+        setLanguage(savedLanguage);
+    </script>
 </body>
 </html>
