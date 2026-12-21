@@ -37,7 +37,7 @@ public partial class SettingsViewModel : BaseViewModel
 
     partial void OnCurrencyIndexChanged(int value) => SetCurrencyFromIndex(value);
 
-    partial void OnAppCultureIndexChanged(int value) => SetCulturePreferenceFromIndex(value);
+    //partial void OnAppCultureIndexChanged(int value) => SetCulturePreferenceFromIndex(value);
 
     partial void OnAppThemeChanged(ElementTheme value)
     {
@@ -101,11 +101,22 @@ public partial class SettingsViewModel : BaseViewModel
         }
     }
 
-    private void SetCulturePreferenceFromIndex(int index)
+    public async Task ChangeAppCultureAsync(int index)
     {
-        string language = index == 0 ? "nl" : "en-US";
-        AppSettings.AppCultureLanguage = language;
+        if (index is < 0 or > 1)
+        {
+            return;
+        }
+
+        AppCultureIndex = index;
+        await AppSettings.SetAppCultureLanguageAsync(index == 0 ? "nl" : "en-US");
     }
+
+    //private void SetCulturePreferenceFromIndex(int index)
+    //{
+    //    string language = index == 0 ? "nl" : "en-US";
+    //    AppSettings.AppCultureLanguage = language;
+    //}
 
     private void SetCurrencyFromIndex(int index)
     {

@@ -48,20 +48,18 @@ public partial class Settings : ObservableObject
         }
     }
 
-    public string AppCultureLanguage
+    public string AppCultureLanguage => _store.Get("AppCultureLanguage", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("nl", StringComparison.OrdinalIgnoreCase) ? "nl" : "en-US");
+
+    public async Task SetAppCultureLanguageAsync(string language)
     {
-        get => _store.Get("AppCultureLanguage", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower() == "nl" ? "nl" : "en-US");
-        set
+        var culture = language.Equals("nl", StringComparison.OrdinalIgnoreCase) ? "nl" : "en-US";
+
+        _store.Set("AppCultureLanguage", culture);
+        OnPropertyChanged(nameof(AppCultureLanguage));
+
+        if (App.Localizer is not null)
         {
-            _store.Set("AppCultureLanguage", value.ToLower());
-            OnPropertyChanged(nameof(AppCultureLanguage));
-
-            if (App.Localizer == null)
-            {
-                return;
-            }
-
-            App.Localizer.SetLanguage(value.ToLower());
+            await App.Localizer.SetLanguage(culture);
         }
     }
     public string Currency

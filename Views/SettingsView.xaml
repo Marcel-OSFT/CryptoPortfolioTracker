@@ -146,7 +146,7 @@
                                     l:Uids.Uid="Settings_AppCulture"
                                     HeaderIcon="{ui:FontIcon Glyph=&#xF2B7;}"
                                     IsEnabled="true">
-                                    <ComboBox x:Name="comboBoxAC" SelectedIndex="{Binding AppCultureIndex, Mode=TwoWay}">
+                                    <ComboBox x:Name="comboBoxAC" SelectedIndex="{Binding AppCultureIndex, Mode=TwoWay}" SelectionChanged="ComboBoxAC_SelectionChanged">
                                         <ComboBoxItem Content="Nederlands" Tag="nl" />
                                         <ComboBoxItem Content="English" Tag="en" />
                                     </ComboBox>

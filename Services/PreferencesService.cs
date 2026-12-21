@@ -21,7 +21,7 @@ public class PreferencesService
         }
         // Basic UI / culture settings
         _settings.AppTheme = userPreferences.AppTheme;
-        _settings.AppCultureLanguage = userPreferences.AppCultureLanguage;
+        await _settings.SetAppCultureLanguageAsync(userPreferences.AppCultureLanguage);
 
         // Identity / intervals
         _settings.UserID = userPreferences.UserID;

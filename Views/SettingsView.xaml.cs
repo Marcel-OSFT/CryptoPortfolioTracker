@@ -13,4 +13,9 @@ public partial class SettingsView : Page
         DataContext = _viewModel;
         VersionNumber.Text = AppConstants.ProductVersion;
     }
+
+    private async void ComboBoxAC_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        await _viewModel.ChangeAppCultureAsync(comboBoxAC.SelectedIndex);
+    }
 }
