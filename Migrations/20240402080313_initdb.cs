@@ -18,17 +18,17 @@ namespace CryptoPortfolioTracker.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // check if the database has already been created
-            // it could be that the initdb migration isn't properly registered
+            //// check if the database has already been created
+            //// it could be that the initdb migration isn't properly registered
 
-            // check if Coins tabel exist
-            var service = App.Container.GetService<PortfolioService>();
+            //// check if Coins tabel exist
+            //var service = App.Container.GetService<PortfolioService>();
 
-            string tableName = "Coins";
-            var query = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{tableName}';";
-            bool tablesExists = service.Context.Database.ExecuteSqlRaw(query) > 0;
+            //string tableName = "Coins";
+            //var query = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{tableName}';";
+            //bool tablesExists = service.Context.Database.ExecuteSqlRaw(query) > 0;
 
-            if (tablesExists) return;
+            //if (tablesExists) return;
 
             migrationBuilder.CreateTable(
             name: "Accounts",

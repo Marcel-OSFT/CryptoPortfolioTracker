@@ -33,8 +33,10 @@ namespace CryptoPortfolioTracker.Infrastructure
         public DbSet<Narrative> Narratives { get; set; }
         public DbSet<Mutation> Mutations { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
-
         public DbSet<PriceLevel> PriceLevels { get; set; }
+
+        public DbSet<BalanceSnapshot> BalanceSnapshots { get; set; }
+        public DbSet<BalanceCalculationStatus> BalanceCalculationStatuses { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -46,6 +48,9 @@ namespace CryptoPortfolioTracker.Infrastructure
             builder.ApplyConfiguration(new AssetEntityTypeConfiguration());
             builder.ApplyConfiguration(new MutationEntityTypeConfiguration());
             builder.ApplyConfiguration(new PriceLevelEntityTypeConfiguration());
+
+            builder.ApplyConfiguration(new BalanceSnapshotEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BalanceCalculationStatusEntityTypeConfiguration());
 
         }
 

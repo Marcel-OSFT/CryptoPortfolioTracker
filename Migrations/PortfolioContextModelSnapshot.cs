@@ -15,7 +15,7 @@ namespace CryptoPortfolioTracker.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "7.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("CryptoPortfolioTracker.Models.Account", b =>
                 {
@@ -73,6 +73,52 @@ namespace CryptoPortfolioTracker.Migrations
                     b.HasIndex("CoinId");
 
                     b.ToTable("Assets", (string)null);
+                });
+
+            modelBuilder.Entity("CryptoPortfolioTracker.Models.BalanceCalculationStatus", b =>
+                {
+                    b.Property<int>("CoinId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("DirtyFromDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDirty")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CoinId");
+
+                    b.ToTable("BalanceCalculationStatus", (string)null);
+                });
+
+            modelBuilder.Entity("CryptoPortfolioTracker.Models.BalanceSnapshot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Balance")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("CoinId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("SnapshotDate")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CoinId");
+
+                    b.HasIndex("SnapshotDate", "AccountId", "CoinId")
+                        .IsUnique();
+
+                    b.ToTable("BalanceSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("CryptoPortfolioTracker.Models.Coin", b =>
@@ -282,6 +328,36 @@ namespace CryptoPortfolioTracker.Migrations
 
                     b.HasOne("CryptoPortfolioTracker.Models.Coin", "Coin")
                         .WithMany("Assets")
+                        .HasForeignKey("CoinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Coin");
+                });
+
+            modelBuilder.Entity("CryptoPortfolioTracker.Models.BalanceCalculationStatus", b =>
+                {
+                    b.HasOne("CryptoPortfolioTracker.Models.Coin", "Coin")
+                        .WithOne()
+                        .HasForeignKey("CryptoPortfolioTracker.Models.BalanceCalculationStatus", "CoinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Coin");
+                });
+
+            modelBuilder.Entity("CryptoPortfolioTracker.Models.BalanceSnapshot", b =>
+                {
+                    b.HasOne("CryptoPortfolioTracker.Models.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CryptoPortfolioTracker.Models.Coin", "Coin")
+                        .WithMany()
                         .HasForeignKey("CoinId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

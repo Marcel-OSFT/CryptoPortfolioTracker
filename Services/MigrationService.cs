@@ -1,5 +1,6 @@
 ﻿using CryptoPortfolioTracker.Models.Legacy;
 using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
 using System.Text.Json;
 
 namespace CryptoPortfolioTracker.Services
@@ -26,7 +27,8 @@ namespace CryptoPortfolioTracker.Services
     public class MigrationService(IExchangeRateService exchangeRateService) : IMigrationService
     {
         #region Private Fields
-
+        private const string InitialMigration = "20240402080313_initdb";
+        private const string InitialProductVersion = "7.0.15";
         private readonly IExchangeRateService _exchangeRateService = exchangeRateService;
 
         #endregion Private Fields
@@ -117,6 +119,9 @@ namespace CryptoPortfolioTracker.Services
 
         public async Task ApplyDatabaseMigrations(PortfolioContext context)
         {
+            // Repair legacy migration history before running EF migrations.
+            await RepairInitialMigrationHistory(context);
+
             var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
 
             if (pendingMigrations.Any())
@@ -393,6 +398,282 @@ namespace CryptoPortfolioTracker.Services
                 Logger.Information("Graph data successfully migrated to version 3");
             }
         }
+
+
+        
+
+        //private async Task RepairInitialMigrationHistory(PortfolioContext context)
+        //{
+        //    var appliedMigrations = await context.Database
+        //        .GetAppliedMigrationsAsync();
+
+        //    if (appliedMigrations.Contains(InitialMigration))
+        //        return;
+
+        //    var connection = context.Database.GetDbConnection();
+
+        //    await connection.OpenAsync();
+
+        //    try
+        //    {
+        //        var requiredTables = new[]
+        //        {
+        //            "Accounts",
+        //            "Coins",
+        //            "Transactions",
+        //            "Assets",
+        //            "Mutations"
+        //        };
+
+        //        var existingTables = new List<string>();
+
+        //        foreach (var table in requiredTables)
+        //        {
+        //            await using var command = connection.CreateCommand();
+
+        //            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$table;";
+
+        //            var parameter = command.CreateParameter();
+        //            parameter.ParameterName = "$table";
+        //            parameter.Value = table;
+        //            command.Parameters.Add(parameter);
+
+        //            var result = await command.ExecuteScalarAsync();
+
+        //            if (Convert.ToInt32(result) > 0)
+        //                existingTables.Add(table);
+        //        }
+
+        //        if (existingTables.Count == 0)
+        //            return;
+
+        //        if (existingTables.Count != requiredTables.Length)
+        //        {
+        //            throw new InvalidOperationException(
+        //                "The database contains an incomplete initial schema. " +
+        //                "Automatic migration was stopped to protect existing data.");
+        //        }
+
+        //        // Register initdb as already applied.
+        //        await using var insertCommand = connection.CreateCommand();
+
+        //        insertCommand.CommandText = """
+        //                                    INSERT INTO "__EFMigrationsHistory"
+        //                                        ("MigrationId", "ProductVersion")
+        //                                    VALUES
+        //                                        ($migrationId, '10.0.15');
+        //                                    """;
+
+        //        var migrationParameter = insertCommand.CreateParameter();
+        //        migrationParameter.ParameterName = "$migrationId";
+        //        migrationParameter.Value = InitialMigration;
+        //        insertCommand.Parameters.Add(migrationParameter);
+
+        //        await insertCommand.ExecuteNonQueryAsync();
+        //    }
+        //    finally
+        //    {
+        //        await connection.CloseAsync();
+        //    }
+        //}
+
+      
+
+        private static readonly Dictionary<string, string[]> InitialSchema =
+            new()
+            {
+                ["Accounts"] =
+                [
+                    "Id", "Name", "About"
+                ],
+                ["Coins"] =
+                [
+                    "Id", "ApiId", "Name", "Symbol", "Rank", "ImageUri", "Price", "Ath", "Change52Week", "Change1Month", "MarketCap", "About", "Change24Hr", "Note", "IsAsset"
+                ],
+                ["Transactions"] =
+                [
+                    "TransactionId", "TimeStamp", "Note"
+                ],
+                ["Assets"] =
+                [
+                    "Id", "Qty", "AverageCostPrice", "RealizedPnL", "CoinId", "AccountId"
+                ],
+                ["Mutations"] =
+                [
+                    "Id", "Type", "Qty", "Price", "Direction", "AssetId", "TransactionId"
+                ]
+            };
+
+        private async Task RepairInitialMigrationHistory(PortfolioContext context)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await context.Database.OpenConnectionAsync();
+
+            try
+            {
+                // Check whether the EF migration history table exists.
+                bool historyExists = await TableExists(connection, "__EFMigrationsHistory");
+
+                var appliedMigrations = new HashSet<string>();
+
+                if (historyExists)
+                {
+                    await using var command = connection.CreateCommand();
+
+                    command.CommandText = """SELECT "MigrationId" FROM "__EFMigrationsHistory";""";
+
+                    await using var reader = await command.ExecuteReaderAsync();
+
+                    while (await reader.ReadAsync())
+                        appliedMigrations.Add(reader.GetString(0));
+                }
+
+                // Initial migration is already registered.
+                if (appliedMigrations.Contains(InitialMigration))
+                    return;
+
+                // Check the original database tables.
+                var existingTables = new HashSet<string>();
+
+                foreach (var table in InitialSchema.Keys)
+                {
+                    if (await TableExists(connection, table))
+                        existingTables.Add(table);
+                }
+
+                // No original tables exist.
+                if (existingTables.Count == 0)
+                {
+                    if (appliedMigrations.Count > 0)
+                    {
+                        throw new InvalidOperationException("Migration history exists, but the original database tables are missing.");
+                    }
+
+                    return;
+                }
+
+                // Some, but not all, original tables exist.
+                if (existingTables.Count != InitialSchema.Count)
+                {
+                    throw new InvalidOperationException("The database contains an incomplete initial schema. " + "Automatic migration was stopped to protect existing data.");
+                }
+
+                // Verify that all expected columns exist.
+                foreach (var (table, expectedColumns) in InitialSchema)
+                {
+                    var actualColumns = await GetTableColumns(connection, table);
+
+                    var missingColumns = expectedColumns
+                        .Except(actualColumns)
+                        .ToArray();
+
+                    if (missingColumns.Length > 0)
+                    {
+                        throw new InvalidOperationException(
+                            $"Table '{table}' is missing expected columns: " + $"{string.Join(", ", missingColumns)}");
+                    }
+                }
+
+                // The original schema exists, but initdb is not registered.
+                // Register it as applied without executing its Up() method.
+                await using var transaction = await connection.BeginTransactionAsync();
+
+                try
+                {
+                    if (!historyExists)
+                    {
+                        await using var createCommand = connection.CreateCommand();
+                        createCommand.Transaction = transaction;
+
+                        createCommand.CommandText = """
+                                                        CREATE TABLE "__EFMigrationsHistory" (
+                                                            "MigrationId" TEXT NOT NULL
+                                                                CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
+                                                            "ProductVersion" TEXT NOT NULL
+                                                        );
+                                                        """;
+
+                        await createCommand.ExecuteNonQueryAsync();
+                    }
+
+                    await using var insertCommand = connection.CreateCommand();
+                    insertCommand.Transaction = transaction;
+
+                    insertCommand.CommandText = """
+                                                INSERT INTO "__EFMigrationsHistory"
+                                                    ("MigrationId", "ProductVersion")
+                                                VALUES
+                                                    ($migrationId, $productVersion);
+                                                """;
+
+                    var migrationParameter = insertCommand.CreateParameter();
+                    migrationParameter.ParameterName = "$migrationId";
+                    migrationParameter.Value = InitialMigration;
+                    insertCommand.Parameters.Add(migrationParameter);
+
+                    var versionParameter = insertCommand.CreateParameter();
+                    versionParameter.ParameterName = "$productVersion";
+                    versionParameter.Value = InitialProductVersion;
+                    insertCommand.Parameters.Add(versionParameter);
+
+                    await insertCommand.ExecuteNonQueryAsync();
+
+                    await transaction.CommitAsync();
+
+                    Logger?.Information(
+                        "Repaired migration history: registered {0} as applied.",
+                        InitialMigration);
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+            finally
+            {
+                await context.Database.CloseConnectionAsync();
+            }
+        }
+
+        private static async Task<bool> TableExists( DbConnection connection, string tableName)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = """
+                                    SELECT COUNT(*)
+                                    FROM sqlite_master
+                                    WHERE type = 'table' AND name = $tableName;
+                                    """;
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "$tableName";
+            parameter.Value = tableName;
+            command.Parameters.Add(parameter);
+
+            var result = await command.ExecuteScalarAsync();
+
+            return Convert.ToInt32(result) > 0;
+        }
+
+        private static async Task<HashSet<string>> GetTableColumns( DbConnection connection, string tableName)
+        {
+            await using var command = connection.CreateCommand();
+
+            // tableName comes exclusively from our static InitialSchema dictionary.
+            command.CommandText = $"PRAGMA table_info(\"{tableName}\");";
+
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+                columns.Add(reader.GetString(1));
+
+            return columns;
+        }
+
 
         #endregion Private Methods
     }

@@ -27,8 +27,4 @@ namespace CryptoPortfolioTracker.Infrastructure
         }
     }
 
-
-
-
-
 }
