@@ -25,10 +25,24 @@ namespace CryptoPortfolioTracker.Services
             {
                 if (!AdminCheck.IsRunAsAdmin())
                 {
+                    var explainer = _taskNeedsUpdatedSettings
+                                        ? _getLocalizedString("Messages_ScheduledTaskMod_Explainer")
+                                        : _getLocalizedString("Messages_ScheduledTask_Explainer");
+
                     var dialog = new ContentDialog
                     {
                         Title = _getLocalizedString("Messages_ScheduledTask_Title"),
-                        Content = _taskNeedsUpdatedSettings ? _getLocalizedString("Messages_ScheduledTaskMod_Explainer") : _getLocalizedString("Messages_ScheduledTask_Explainer"),
+                        Content = new ScrollViewer
+                        {
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            VerticalScrollMode = ScrollMode.Auto,
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                            Content = new TextBlock
+                            {
+                                Text = explainer,
+                                TextWrapping = TextWrapping.Wrap
+                            }
+                        },
                         XamlRoot = splash?.Content.XamlRoot,
                         CloseButtonText = "OK"
                     };

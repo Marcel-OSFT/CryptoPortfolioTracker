@@ -655,5 +655,13 @@ public sealed partial class TransactionDialog : BaseDialog, INotifyPropertyChang
         return await _transactionFactory.WrapUpAsync(details, TransactionViewModel.TimeStamp, TransactionViewModel.Note, editedTransaction?.RequestedAsset, editedTransaction?.Id ?? 0);
     }
     #endregion Private Methods
+
+    private void DatePicker_DateChanged(object sender, DatePickerValueChangedEventArgs e)
+    {
+        var today = new DateTimeOffset(DateTime.Today);
+        if (e.NewDate.Date > today.Date)
+            DatePicker.Date = today;
+    }
+
 }
 

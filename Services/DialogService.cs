@@ -40,7 +40,7 @@
             {
                 var dialog = ActivatorUtilities.CreateInstance<TDialog>(_serviceProvider, parameters);
 
-                dialog.RequestedTheme = _settings.AppTheme;
+                dialog.RequestedTheme = typeof(TDialog) == typeof(CryptoPortfolioTracker.Dialogs.WhatsNewDialog) ? ElementTheme.Light : _settings.AppTheme;
                 dialog.XamlRoot = XamlRoot;
 
                 await dialog.ShowAsync();

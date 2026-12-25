@@ -58,6 +58,8 @@ public partial class TransactionDialogViewModel : ObservableObject
     [ObservableProperty] public partial string TransactionText { get; set; } = string.Empty;
     [ObservableProperty] public partial TransactionKind TransactionType { get; set; }
 
+    public DateTimeOffset MaxTransactionDate { get; } = new(DateTime.Today);
+
     partial void OnFeeCoinChanged(string oldValue, string newValue) => FeeCoinChanged?.Invoke();
 
     partial void OnFeeQtyChanged(double value)

@@ -2,19 +2,19 @@
     x:Class="CryptoPortfolioTracker.Dialogs.TransactionDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:CryptoPortfolioTracker.Dialogs"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:converters="using:CryptoPortfolioTracker.Converters"
     xmlns:controls="using:CryptoPortfolioTracker.Controls"
-    xmlns:l="using:WinUI3Localizer"
-     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:converters="using:CryptoPortfolioTracker.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:CommunityToolkit.WinUI"
+    xmlns:l="using:WinUI3Localizer"
+    xmlns:local="using:CryptoPortfolioTracker.Dialogs"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    x:Name="Root"
     CloseButtonClick="CloseButton_Cancel"
     DefaultButton="Primary"
-    PrimaryButtonClick="PrimaryButton_AcceptTransaction"
-    x:Name="Root"
+    IsPrimaryButtonEnabled="{x:Bind TransactionViewModel.DialogValidator.IsAllEntriesValid, Mode=TwoWay}"
     Loaded="Dialog_Loaded"
-    IsPrimaryButtonEnabled="{x:Bind TransactionViewModel.DialogValidator.IsAllEntriesValid, Mode=TwoWay}">
+    PrimaryButtonClick="PrimaryButton_AcceptTransaction">
 
     <local:BaseDialog.Resources>
         <converters:FormatValueToString x:Key="FormatValueToString" />
@@ -49,28 +49,31 @@
 
         <Storyboard x:Name="QuantityLimitFlashQtyA">
             <ColorAnimation
-            Storyboard.TargetName="TBoxQtyA"
-            Storyboard.TargetProperty="(Control.Background).(SolidColorBrush.Color)"
-            From="#FFFFC107"
-            To="Transparent"
-            Duration="0:0:5"
-            AutoReverse="True"
-            FillBehavior="Stop" />
+                AutoReverse="True"
+                FillBehavior="Stop"
+                Storyboard.TargetName="TBoxQtyA"
+                Storyboard.TargetProperty="(Control.Background).(SolidColorBrush.Color)"
+                From="#FFFFC107"
+                To="Transparent"
+                Duration="0:0:5" />
         </Storyboard>
 
         <Storyboard x:Name="QuantityLimitFlashQtyFee">
             <ColorAnimation
-            Storyboard.TargetName="TBoxQtyFee"
-            Storyboard.TargetProperty="(Control.Background).(SolidColorBrush.Color)"
-            From="#FFFFC107"
-            To="Transparent"
-            Duration="0:0:5"
-            AutoReverse="True"
-            FillBehavior="Stop" />
+                AutoReverse="True"
+                FillBehavior="Stop"
+                Storyboard.TargetName="TBoxQtyFee"
+                Storyboard.TargetProperty="(Control.Background).(SolidColorBrush.Color)"
+                From="#FFFFC107"
+                To="Transparent"
+                Duration="0:0:5" />
         </Storyboard>
     </local:BaseDialog.Resources>
 
-    <ScrollViewer MaxHeight="780" VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        MaxHeight="780"
+        VerticalScrollBarVisibility="Auto"
+        VerticalScrollMode="Auto">
         <Grid Width="820" Margin="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -80,22 +83,29 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <muxc:InfoBar x:Name="NotificationInfoBar" Background="DarkGoldenrod"
-                l:Uids.Uid="TransactionDialog_Notification"
+            <muxc:InfoBar
+                x:Name="NotificationInfoBar"
                 Grid.Row="1"
-                IsOpen="False"
                 Margin="16"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Severity="Warning"
-                Canvas.ZIndex="10" />
+                l:Uids.Uid="TransactionDialog_Notification"
+                Background="DarkGoldenrod"
+                Canvas.ZIndex="10"
+                IsOpen="False"
+                Severity="Warning" />
 
-            <Border Grid.Row="0" BorderThickness="1" CornerRadius="18" Padding="10" Margin="0,0,0,10">
+            <Border
+                Grid.Row="0"
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderThickness="1"
+                CornerRadius="18">
                 <Border.Background>
-                    <SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.14" />
+                    <SolidColorBrush Opacity="0.14" Color="{ThemeResource SystemAccentColor}" />
                 </Border.Background>
                 <Border.BorderBrush>
-                    <SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.35" />
+                    <SolidColorBrush Opacity="0.35" Color="{ThemeResource SystemAccentColor}" />
                 </Border.BorderBrush>
                 <Grid ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
@@ -103,103 +113,190 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2" IsTabStop="False">
-                        <TextBlock Text="{x:Bind TransactionViewModel.DialogTitle, Mode=OneWay}" Style="{StaticResource HeaderTitleStyle}" VerticalAlignment="Center" Margin="0,0,0,-2" />
-                        <RadioButtons l:Uids.Uid="TransactionDialog_TransactionType" x:Name="TransactionTypeRadioButtons" IsTabStop="False" Width="710" MaxColumns="6"
-                                      FontWeight="SemiBold" HorizontalAlignment="Left" Margin="0,-4,0,-2" SelectionChanged="TransactionType_SelectionChanged">
-                            <RadioButton l:Uids.Uid="TransactionType_Deposit"  Margin="0,0,0,0"   IsTabStop="False" />
-                            <RadioButton l:Uids.Uid="TransactionType_Withdraw" Margin="-10,0,0,0" IsTabStop="False" />
-                            <RadioButton l:Uids.Uid="TransactionType_Transfer" Margin="-20,0,0,0" IsTabStop="False" />
-                            <RadioButton l:Uids.Uid="TransactionType_Convert"  Margin="-30,0,0,0" IsTabStop="False" />
-                            <RadioButton l:Uids.Uid="TransactionType_Buy"      Margin="-40,0,0,0" IsTabStop="False" />
-                            <RadioButton l:Uids.Uid="TransactionType_Sell"     Margin="-50,0,0,0" IsTabStop="False" />
+                    <StackPanel
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        IsTabStop="False"
+                        Spacing="2">
+                        <TextBlock
+                            Margin="0,0,0,-2"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource HeaderTitleStyle}"
+                            Text="{x:Bind TransactionViewModel.DialogTitle, Mode=OneWay}" />
+                        <RadioButtons
+                            x:Name="TransactionTypeRadioButtons"
+                            Width="710"
+                            Margin="0,-4,0,-2"
+                            HorizontalAlignment="Left"
+                            l:Uids.Uid="TransactionDialog_TransactionType"
+                            FontWeight="SemiBold"
+                            IsTabStop="False"
+                            MaxColumns="6"
+                            SelectionChanged="TransactionType_SelectionChanged">
+                            <RadioButton
+                                Margin="0,0,0,0"
+                                l:Uids.Uid="TransactionType_Deposit"
+                                IsTabStop="False" />
+                            <RadioButton
+                                Margin="-10,0,0,0"
+                                l:Uids.Uid="TransactionType_Withdraw"
+                                IsTabStop="False" />
+                            <RadioButton
+                                Margin="-20,0,0,0"
+                                l:Uids.Uid="TransactionType_Transfer"
+                                IsTabStop="False" />
+                            <RadioButton
+                                Margin="-30,0,0,0"
+                                l:Uids.Uid="TransactionType_Convert"
+                                IsTabStop="False" />
+                            <RadioButton
+                                Margin="-40,0,0,0"
+                                l:Uids.Uid="TransactionType_Buy"
+                                IsTabStop="False" />
+                            <RadioButton
+                                Margin="-50,0,0,0"
+                                l:Uids.Uid="TransactionType_Sell"
+                                IsTabStop="False" />
                         </RadioButtons>
                     </StackPanel>
 
-                    <Border Grid.Column="1" Width="120" Height="70" Padding="5,5" CornerRadius="12" BorderThickness="1" VerticalAlignment="Center">
+                    <Border
+                        Grid.Column="1"
+                        Width="120"
+                        Height="70"
+                        Padding="5,5"
+                        VerticalAlignment="Center"
+                        BorderThickness="1"
+                        CornerRadius="12">
                         <Border.Background>
-                            <SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.12" />
+                            <SolidColorBrush Opacity="0.12" Color="{ThemeResource SystemAccentColor}" />
                         </Border.Background>
                         <Border.BorderBrush>
-                            <SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.45" />
+                            <SolidColorBrush Opacity="0.45" Color="{ThemeResource SystemAccentColor}" />
                         </Border.BorderBrush>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Selected type" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="{x:Bind TransactionViewModel.SelectedTypeDisplay, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="2">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Selected type" />
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                Text="{x:Bind TransactionViewModel.SelectedTypeDisplay, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
                 </Grid>
             </Border>
 
-            <Grid x:Name="FocusTarget" IsTabStop="True" TabIndex="0" Grid.Row="1" ColumnSpacing="10" Margin="0,0,0,10" HorizontalAlignment="Left">
+            <Grid
+                x:Name="FocusTarget"
+                Grid.Row="1"
+                Margin="0,0,0,10"
+                HorizontalAlignment="Left"
+                ColumnSpacing="10"
+                IsTabStop="True"
+                TabIndex="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="390" />
                     <ColumnDefinition Width="30" />
                     <ColumnDefinition Width="390" />
                 </Grid.ColumnDefinitions>
 
-                <!-- ******  From Card  ***** -->
-                <Border Grid.Column="0" Width="380" HorizontalAlignment="Left" Style="{StaticResource SectionCardStyle}">
+                <!--  ******  From Card  *****  -->
+                <Border
+                    Grid.Column="0"
+                    Width="380"
+                    HorizontalAlignment="Left"
+                    Style="{StaticResource SectionCardStyle}">
                     <StackPanel>
 
                         <StackPanel HorizontalAlignment="Stretch">
-                            <TextBlock  Text ="{x:Bind TransactionViewModel.HeaderCoinA, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
-                            <controls:AutoSuggestBoxWithValidation x:Name="ASBoxCoinA" Margin="0,0,0,10"
-                                TabIndex="1"
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind TransactionViewModel.HeaderCoinA, Mode=OneWay}" />
+                            <controls:AutoSuggestBoxWithValidation
+                                x:Name="ASBoxCoinA"
+                                Margin="0,0,0,10"
+                                AnimateBorder="True"
+                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[0], Mode=TwoWay}"
                                 ItemsSource="{x:Bind TransactionViewModel.ListCoinA, Mode=TwoWay}"
                                 MyText="{x:Bind TransactionViewModel.CoinA, Mode=TwoWay}"
-                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[0], Mode=TwoWay}"
-                                TextChanged="ASBoxCoinA_TextChanged"
                                 SuggestionChosen="ASBoxCoinA_SuggestionChosen"
                                 SuggestionChosenOnEnter="ASBoxCoinA_SuggestionChosenOnEnter"
-                                AnimateBorder="True" />
-                            <!--Header="{x:Bind HeaderCoinA, Mode=OneWay}"-->
+                                TabIndex="1"
+                                TextChanged="ASBoxCoinA_TextChanged" />
+                            <!--  Header="{x:Bind HeaderCoinA, Mode=OneWay}"  -->
                         </StackPanel>
                         <StackPanel HorizontalAlignment="Stretch">
-                            <TextBlock  Text ="{x:Bind TransactionViewModel.HeaderAccountFrom, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
-                            <controls:AutoSuggestBoxWithValidation x:Name="ASBoxAccountFrom" Margin="0,0,0,0"
-                                TabIndex="2"
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind TransactionViewModel.HeaderAccountFrom, Mode=OneWay}" />
+                            <controls:AutoSuggestBoxWithValidation
+                                x:Name="ASBoxAccountFrom"
+                                Margin="0,0,0,0"
+                                AnimateBorder="True"
+                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[2], Mode=TwoWay}"
                                 ItemsSource="{x:Bind TransactionViewModel.ListAccountFrom, Mode=TwoWay}"
                                 MyText="{x:Bind TransactionViewModel.AccountFrom, Mode=TwoWay}"
-                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[2], Mode=TwoWay}"
-                                TextChanged="ASBoxAccountFrom_TextChanged"
                                 SuggestionChosen="ASBoxAccountFrom_SuggestionChosen"
                                 SuggestionChosenOnEnter="ASBoxAccountFrom_SuggestionChosenOnEnter"
-                                AnimateBorder="True" />
-                            <!--Header="{x:Bind HeaderAccountFrom, Mode=OneWay}"-->
+                                TabIndex="2"
+                                TextChanged="ASBoxAccountFrom_TextChanged" />
+                            <!--  Header="{x:Bind HeaderAccountFrom, Mode=OneWay}"  -->
                         </StackPanel>
                         <Grid Margin="0,10,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Orientation="Vertical" HorizontalAlignment="Left">
-                                <TextBlock  Text ="{x:Bind converters:Functions.FormatMaxQty(TransactionViewModel.MaxQtyA, 'QtyA'), Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:RegExTextBox x:Name="TBoxQtyA" TabIndex="3" Margin="0,0,0,0"
-                                    RegEx="RegExPositiveDecimal"
-                                    IsZeroAllowed="False"
+                            <StackPanel
+                                Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                Orientation="Vertical">
+                                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind converters:Functions.FormatMaxQty(TransactionViewModel.MaxQtyA, 'QtyA'), Mode=OneWay}" />
+                                <controls:RegExTextBox
+                                    x:Name="TBoxQtyA"
+                                    Width="180"
+                                    Margin="0,0,0,0"
                                     DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
-                                    Text="{x:Bind TransactionViewModel.QtyA, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                                     IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[4], Mode=TwoWay}"
-                                    Style="{StaticResource MK_TextBoxStyle}"
+                                    IsZeroAllowed="False"
+                                    KeyDown="RegExTextBox_KeyDown"
+                                    LostFocus="TBoxQtyA_LostFocus"
                                     PointerPressed="QtyOrPrice_pressed"
-                                    LostFocus="TBoxQtyA_LostFocus" KeyDown="RegExTextBox_KeyDown"
-                                    Width="180" />
-                                <!--Header="{x:Bind converters:Functions.FormatMaxQtyA(MaxQtyA), Mode=OneWay}"-->
-                            </StackPanel>
-                            <StackPanel Grid.Column="1"  x:Name="FromCardPrice"  Orientation="Vertical" HorizontalAlignment="Right">
-                                <TextBlock  l:Uids.Uid="TransactionDialog_PriceAHeader" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:RegExTextBox l:Uids.Uid="TransactionDialog_PriceA" x:Name="TBoxPriceA" TabIndex="4" Margin="0,0,0,0"
                                     RegEx="RegExPositiveDecimal"
-                                    IsZeroAllowed="{x:Bind TransactionViewModel.IsEarnings, Mode=OneWay}"
+                                    Style="{StaticResource MK_TextBoxStyle}"
+                                    TabIndex="3"
+                                    Text="{x:Bind TransactionViewModel.QtyA, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}" />
+                                <!--  Header="{x:Bind converters:Functions.FormatMaxQtyA(MaxQtyA), Mode=OneWay}"  -->
+                            </StackPanel>
+                            <StackPanel
+                                x:Name="FromCardPrice"
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Orientation="Vertical">
+                                <TextBlock l:Uids.Uid="TransactionDialog_PriceAHeader" Style="{StaticResource SectionTitleStyle}" />
+                                <controls:RegExTextBox
+                                    x:Name="TBoxPriceA"
+                                    Width="150"
+                                    Margin="0,0,0,0"
+                                    l:Uids.Uid="TransactionDialog_PriceA"
                                     DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
                                     IsEnabled="{x:Bind converters:Functions.InvertBool(Earnings.IsChecked), Mode=OneWay}"
-                                    Text="{x:Bind TransactionViewModel.PriceA, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.00######}'}"
                                     IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[5], Mode=TwoWay}"
-                                    Style="{StaticResource MK_TextBoxStyle}"
-                                    Width="150"
-                                    TextChanged="TBoxPriceA_TextChanged" KeyDown="RegExTextBox_KeyDown"
+                                    IsZeroAllowed="{x:Bind TransactionViewModel.IsEarnings, Mode=OneWay}"
+                                    KeyDown="RegExTextBox_KeyDown"
                                     PointerPressed="QtyOrPrice_pressed"
+                                    RegEx="RegExPositiveDecimal"
+                                    Style="{StaticResource MK_TextBoxStyle}"
+                                    TabIndex="4"
+                                    Text="{x:Bind TransactionViewModel.PriceA, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.00######}'}"
+                                    TextChanged="TBoxPriceA_TextChanged"
                                     ToolTipService.ToolTip="The price of the underlying coin" />
                             </StackPanel>
                         </Grid>
@@ -207,82 +304,117 @@
                 </Border>
 
                 <Grid Grid.Column="1" VerticalAlignment="Center">
-                    <AppBarButton Label="" Click="LinkAccountsButton_Click" x:Name="LinkAccountsButton" l:Uids.Uid="TransactionDialog_AccountLink" IsTabStop="False"
-                        Style="{StaticResource MK_AppBarButtonStyle}"
+                    <AppBarButton
+                        x:Name="LinkAccountsButton"
+                        Margin="-3,30,0,0"
+                        l:Uids.Uid="TransactionDialog_AccountLink"
+                        Click="LinkAccountsButton_Click"
+                        IsTabStop="False"
+                        Label=""
                         Opacity="{x:Bind converters:Functions.TrueToOpacityOne(TransactionViewModel.IsAccountsLinked), Mode=OneWay}"
-                        Margin="-3,30,0,0">
+                        Style="{StaticResource MK_AppBarButtonStyle}">
                         <AppBarButton.Icon>
                             <FontIcon Glyph="&#xE71B;" />
                         </AppBarButton.Icon>
                     </AppBarButton>
                 </Grid>
 
-                <CheckBox x:Name="Earnings" l:Uids.Uid="TransactionDialog_Earnings"
-                        Grid.Column="2"
-                        Margin="0,0,0,0"
-                        VerticalContentAlignment="Center"
-                        IsChecked="{x:Bind TransactionViewModel.IsEarnings, Mode=TwoWay}"
-                        Visibility="{x:Bind TransactionViewModel.EarningsCheckBoxVisibility, Mode=OneWay}" />
+                <CheckBox
+                    x:Name="Earnings"
+                    Grid.Column="2"
+                    Margin="0,0,0,0"
+                    VerticalContentAlignment="Center"
+                    l:Uids.Uid="TransactionDialog_Earnings"
+                    IsChecked="{x:Bind TransactionViewModel.IsEarnings, Mode=TwoWay}"
+                    Visibility="{x:Bind TransactionViewModel.EarningsCheckBoxVisibility, Mode=OneWay}" />
 
-                <!-- ******  To Card  ***** -->
-                <Border x:Name="ToCard" Grid.Column="2" Width="380" HorizontalAlignment="Left" Style="{StaticResource SectionCardStyle}">
+                <!--  ******  To Card  *****  -->
+                <Border
+                    x:Name="ToCard"
+                    Grid.Column="2"
+                    Width="380"
+                    HorizontalAlignment="Left"
+                    Style="{StaticResource SectionCardStyle}">
                     <StackPanel>
                         <StackPanel x:Name="ToCardCoin" HorizontalAlignment="Stretch">
-                            <TextBlock  Text ="{x:Bind TransactionViewModel.HeaderCoinB, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind TransactionViewModel.HeaderCoinB, Mode=OneWay}" />
 
-                            <controls:AutoSuggestBoxWithValidation x:Name="ASBoxCoinB" Margin="0,0,0,10"
-                                TabIndex="5"
+                            <controls:AutoSuggestBoxWithValidation
+                                x:Name="ASBoxCoinB"
+                                Margin="0,0,0,10"
+                                AnimateBorder="True"
+                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[1], Mode=TwoWay}"
                                 ItemsSource="{x:Bind TransactionViewModel.ListCoinB, Mode=OneWay}"
                                 MyText="{x:Bind TransactionViewModel.CoinB, Mode=TwoWay}"
-                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[1], Mode=TwoWay}"
-                                AnimateBorder="True" />
+                                TabIndex="5" />
                         </StackPanel>
                         <StackPanel x:Name="ToCardAccount" HorizontalAlignment="Stretch">
-                            <TextBlock  Text ="{x:Bind TransactionViewModel.HeaderAccountTo, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
-                            <controls:AutoSuggestBoxWithValidation x:Name="ASBoxAccountTo" Margin="0,0,0,0"
-                                TabIndex="6"
+                            <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind TransactionViewModel.HeaderAccountTo, Mode=OneWay}" />
+                            <controls:AutoSuggestBoxWithValidation
+                                x:Name="ASBoxAccountTo"
+                                Margin="0,0,0,0"
+                                AnimateBorder="True"
+                                IsEnabled="{x:Bind converters:Functions.InvertBool(TransactionViewModel.IsAccountsLinked), Mode=OneWay}"
+                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[3], Mode=TwoWay}"
                                 ItemsSource="{x:Bind TransactionViewModel.ListAccountTo, Mode=TwoWay}"
                                 MyText="{x:Bind TransactionViewModel.AccountTo, Mode=TwoWay}"
-                                IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[3], Mode=TwoWay}"
-                                IsEnabled="{x:Bind converters:Functions.InvertBool(TransactionViewModel.IsAccountsLinked), Mode=OneWay}"
-                                AnimateBorder="True" />
+                                TabIndex="6" />
                         </StackPanel>
                         <Grid x:Name="ToCardQtyAndPrice" Margin="0,10,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Orientation="Vertical" HorizontalAlignment="Stretch">
-                                <TextBlock  l:Uids.Uid="TransactionDialog_QtyBHeader" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:RegExTextBox l:Uids.Uid="TransactionDialog_QtyB" x:Name="TBoxQtyB" TabIndex="7" Margin="0,0,0,0" HorizontalAlignment="Left"
-                                    RegEx="RegExPositiveDecimal"
-                                    IsZeroAllowed="False"
+                            <StackPanel
+                                Grid.Column="0"
+                                HorizontalAlignment="Stretch"
+                                Orientation="Vertical">
+                                <TextBlock l:Uids.Uid="TransactionDialog_QtyBHeader" Style="{StaticResource SectionTitleStyle}" />
+                                <controls:RegExTextBox
+                                    x:Name="TBoxQtyB"
+                                    Width="180"
+                                    Margin="0,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    l:Uids.Uid="TransactionDialog_QtyB"
                                     DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
-                                    Text="{x:Bind TransactionViewModel.QtyB, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                                     IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[6], Mode=TwoWay}"
-                                    Style="{StaticResource MK_TextBoxStyle}"
-                                    PointerPressed="QtyOrPrice_pressed" KeyDown="RegExTextBox_KeyDown"
-                                    Width="180" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Vertical" HorizontalAlignment="Right">
-                                <TextBlock  l:Uids.Uid="TransactionDialog_PriceBHeader" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:RegExTextBox l:Uids.Uid="TransactionDialog_PriceB" x:Name="TBoxPriceB" IsTabStop="False" Margin="0,0,0,0"
-                                    RegEx="RegExPositiveDecimal"
                                     IsZeroAllowed="False"
-                                    DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
-                                    Text="{x:Bind TransactionViewModel.PriceB, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.00######}'}"
-                                    IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[7], Mode=TwoWay}"
+                                    KeyDown="RegExTextBox_KeyDown"
+                                    PointerPressed="QtyOrPrice_pressed"
+                                    RegEx="RegExPositiveDecimal"
                                     Style="{StaticResource MK_TextBoxStyle}"
+                                    TabIndex="7"
+                                    Text="{x:Bind TransactionViewModel.QtyB, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Orientation="Vertical">
+                                <TextBlock l:Uids.Uid="TransactionDialog_PriceBHeader" Style="{StaticResource SectionTitleStyle}" />
+                                <controls:RegExTextBox
+                                    x:Name="TBoxPriceB"
                                     Width="150"
-                                    IsEnabled="False" />
+                                    Margin="0,0,0,0"
+                                    l:Uids.Uid="TransactionDialog_PriceB"
+                                    DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
+                                    IsEnabled="False"
+                                    IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[7], Mode=TwoWay}"
+                                    IsTabStop="False"
+                                    IsZeroAllowed="False"
+                                    RegEx="RegExPositiveDecimal"
+                                    Style="{StaticResource MK_TextBoxStyle}"
+                                    Text="{x:Bind TransactionViewModel.PriceB, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.00######}'}" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <!-- ******  Fee and Date Card  ***** -->
-            <Border Grid.Row="2" Style="{StaticResource SectionCardStyle}" Margin="0,0,0,10">
+            <!--  ******  Fee and Date Card  *****  -->
+            <Border
+                Grid.Row="2"
+                Margin="0,0,0,10"
+                Style="{StaticResource SectionCardStyle}">
                 <StackPanel>
 
                     <Grid ColumnSpacing="12">
@@ -290,58 +422,84 @@
                             <ColumnDefinition Width="450" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel x:Name="FeePanel" Grid.Column="0" Orientation="Horizontal" Spacing="20" HorizontalAlignment="Stretch">
+                        <StackPanel
+                            x:Name="FeePanel"
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            Orientation="Horizontal"
+                            Spacing="20">
 
-                            <StackPanel Orientation="Vertical" HorizontalAlignment="Right">
-                                <TextBlock  l:Uids.Uid="TransactionDialog_FeeCoinHeader" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:AutoSuggestBoxWithValidation x:Name="ASBoxFeeCoin" l:Uids.Uid="TransactionDialog_FeeCoin"
-                                    TabIndex="8"
+                            <StackPanel HorizontalAlignment="Right" Orientation="Vertical">
+                                <TextBlock l:Uids.Uid="TransactionDialog_FeeCoinHeader" Style="{StaticResource SectionTitleStyle}" />
+                                <controls:AutoSuggestBoxWithValidation
+                                    x:Name="ASBoxFeeCoin"
+                                    Width="200"
+                                    l:Uids.Uid="TransactionDialog_FeeCoin"
+                                    AnimateBorder="True"
+                                    IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[9], Mode=TwoWay}"
                                     ItemsSource="{x:Bind TransactionViewModel.ListFeeCoin, Mode=TwoWay}"
                                     MyText="{x:Bind TransactionViewModel.FeeCoin, Mode=TwoWay}"
-                                    IsEntryMatched="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[9], Mode=TwoWay}"
-                                    AnimateBorder="True"
-                                    Width="200" />
+                                    TabIndex="8" />
                             </StackPanel>
 
                             <StackPanel Orientation="Vertical">
-                                <TextBlock  Text ="{x:Bind converters:Functions.FormatMaxQty(TransactionViewModel.MaxFeeQty, 'Fee'), Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
-                                <controls:RegExTextBox x:Name="TBoxQtyFee" TabIndex="9" l:Uids.Uid="TransactionDialog_FeeQty"
-                                    RegEx="RegExPositiveDecimal"
-                                    IsZeroAllowed="True"
+                                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind converters:Functions.FormatMaxQty(TransactionViewModel.MaxFeeQty, 'Fee'), Mode=OneWay}" />
+                                <controls:RegExTextBox
+                                    x:Name="TBoxQtyFee"
+                                    Width="130"
+                                    l:Uids.Uid="TransactionDialog_FeeQty"
                                     DecimalSeparator="{x:Bind TransactionViewModel.DecimalSeparator, Mode=OneWay}"
-                                    Text="{x:Bind TransactionViewModel.FeeQty, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}"
                                     IsEntryValid="{x:Bind TransactionViewModel.DialogValidator.EntryCollection[8], Mode=TwoWay}"
-                                    Style="{StaticResource MK_TextBoxStyle}" LostFocus="TBoxFeeQty_LostFocus"
-                                    PointerPressed="QtyOrPrice_pressed" KeyDown="RegExTextBox_KeyDown"
-                                    Width="130" />
+                                    IsZeroAllowed="True"
+                                    KeyDown="RegExTextBox_KeyDown"
+                                    LostFocus="TBoxFeeQty_LostFocus"
+                                    PointerPressed="QtyOrPrice_pressed"
+                                    RegEx="RegExPositiveDecimal"
+                                    Style="{StaticResource MK_TextBoxStyle}"
+                                    TabIndex="9"
+                                    Text="{x:Bind TransactionViewModel.FeeQty, Mode=TwoWay, Converter={StaticResource FormatValueToString}, ConverterParameter='{}{0:0.########}'}" />
                             </StackPanel>
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <StackPanel Orientation="Vertical">
-                                <TextBlock Style="{StaticResource SectionTitleStyle}" l:Uids.Uid="TransactionDialog_DatePickerHeader" />
-                                <DatePicker x:Name="DatePicker" TabIndex="10" Margin="0,0,0,0" Date="{x:Bind TransactionViewModel.Date, Mode=TwoWay}" Style="{StaticResource MK_DatePickerStyle}" />
+                                <TextBlock l:Uids.Uid="TransactionDialog_DatePickerHeader" Style="{StaticResource SectionTitleStyle}" />
+
+                                <CalendarDatePicker
+                                    x:Name="DatePicker"
+                                    Date="{x:Bind TransactionViewModel.Date, Mode=TwoWay}"
+                                    MaxDate="{x:Bind TransactionViewModel.MaxTransactionDate}"
+                                    DateFormat="{}{day.integer} {month.full} {year.full}"
+                                    TabIndex="10" />
+
                             </StackPanel>
-                            <StackPanel Orientation="Vertical" Margin="20,0,0,0">
-                                <TextBlock Style="{StaticResource SectionTitleStyle}" l:Uids.Uid="TransactionDialog_TimePickerHeader" />
-                                <TimePicker x:Name="TimePicker" TabIndex="11"  Time="{x:Bind TransactionViewModel.Time, Mode=TwoWay}" ClockIdentifier="24HourClock" Style="{StaticResource MK_TimePickerStyle}" />
+                            <StackPanel Margin="20,0,0,0" Orientation="Vertical">
+                                <TextBlock l:Uids.Uid="TransactionDialog_TimePickerHeader" Style="{StaticResource SectionTitleStyle}" />
+                                <TimePicker
+                                    x:Name="TimePicker"
+                                    ClockIdentifier="24HourClock"
+                                    Style="{StaticResource MK_TimePickerStyle}"
+                                    TabIndex="11"
+                                    Time="{x:Bind TransactionViewModel.Time, Mode=TwoWay}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- ******  Note Card  ***** -->
+            <!--  ******  Note Card  *****  -->
             <Border Grid.Row="3" Style="{StaticResource SectionCardStyle}">
                 <StackPanel HorizontalAlignment="Stretch">
-                    <TextBlock  l:Uids.Uid="TransactionDialog_NoteHeader" Style="{StaticResource SectionTitleStyle}" />
-                    <TextBox x:Name="TBoxNote" l:Uids.Uid="TransactionDialog_Note.PlaceholderText" TabIndex="12"
-
+                    <TextBlock l:Uids.Uid="TransactionDialog_NoteHeader" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBox
+                        x:Name="TBoxNote"
                         Height="60"
-                        Text="{x:Bind TransactionViewModel.Note, Mode=TwoWay}"
-                        TextWrapping="Wrap"
+                        l:Uids.Uid="TransactionDialog_Note.PlaceholderText"
                         AcceptsReturn="True"
-                        Style="{StaticResource MK_TextBoxStyle}" />
+                        Style="{StaticResource MK_TextBoxStyle}"
+                        TabIndex="12"
+                        Text="{x:Bind TransactionViewModel.Note, Mode=TwoWay}"
+                        TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </Grid>
